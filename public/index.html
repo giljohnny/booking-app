@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a56db">
-<title>Your Business</title>
+<title>Booking</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e}
@@ -17,14 +17,13 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .nl:hover{color:var(--w)}
 .lang-btn{color:rgba(255,255,255,0.5);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:.3rem .7rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
 .lang-btn:hover{background:rgba(255,255,255,0.2);color:var(--w)}
-.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;background:linear-gradient(160deg,var(--bdp) 0%,#1a1a5e 50%,var(--bdp) 100%);position:relative;overflow:hidden}
-.hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");pointer-events:none}
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;background:linear-gradient(160deg,var(--bdp) 0%,#1a1a5e 50%,#0d0d3d 100%);position:relative;overflow:hidden}
 .logo-svg{width:64px;height:64px;margin-bottom:2rem;opacity:.9}
 .hero h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,8vw,5rem);font-weight:300;line-height:1.1;color:var(--w);margin-bottom:1rem}
 .hero h1 em{font-style:italic;color:rgba(255,255,255,0.65)}
 .hero p{font-size:1rem;color:rgba(255,255,255,0.5);max-width:360px;line-height:1.6;margin-bottom:2.5rem}
 .btn-p{display:inline-block;background:var(--w);color:var(--bdp);padding:.85rem 2.4rem;border-radius:8px;font-size:.9rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:all .2s}
-.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,0.3)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(26,86,219,0.3)}
 .btn-g{display:inline-block;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.7);padding:.75rem 1.8rem;border-radius:8px;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;transition:all .2s;margin-left:.8rem}
 .btn-g:hover{border-color:var(--w);color:var(--w)}
 .svcs{padding:5rem 2rem;max-width:900px;margin:auto}
@@ -39,7 +38,6 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .cta{background:var(--bdp);padding:4rem 2rem;text-align:center}
 .cta h2{font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:300;margin-bottom:1.5rem;color:var(--w)}
 footer{padding:2rem;text-align:center;color:var(--mu);font-size:.78rem;border-top:1px solid var(--bo)}
-footer a{color:var(--mu);text-decoration:none}
 </style>
 </head>
 <body>
@@ -49,7 +47,7 @@ footer a{color:var(--mu);text-decoration:none}
     <a href="/book" class="nl" data-en="Book Now" data-el="Κράτηση">Book Now</a>
     <a href="/my-bookings" class="nl" data-en="My Bookings" data-el="Οι Κρατήσεις μου">My Bookings</a>
     <a id="authLink" href="/login" class="nl" data-en="Sign In" data-el="Σύνδεση">Sign In</a>
-    <button class="lang-btn" onclick="toggleLang()">EL</button>
+    <button class="lang-btn" id="langBtn">EL</button>
   </div>
 </nav>
 
@@ -60,8 +58,8 @@ footer a{color:var(--mu);text-decoration:none}
     <path d="M24 38 Q32 24 40 38" stroke="rgba(255,255,255,0.4)" stroke-width="1" fill="none"/>
     <circle cx="32" cy="18" r="3" fill="rgba(255,255,255,0.75)"/>
   </svg>
-  <h1 data-en="The art of <em>looking</em><br>your finest" data-el="Η τέχνη να <em>δείχνεις</em><br>στα καλύτερά σου">The art of <em>looking</em><br>your finest</h1>
-  <p data-en="Premium hair and grooming services. Book your appointment online in seconds." data-el="Υπηρεσίες κομμωτηρίου premium. Κλείστε ραντεβού online σε δευτερόλεπτα.">Premium hair and grooming services. Book your appointment online in seconds.</p>
+  <h1 data-en-html="The art of <em>looking</em><br>your finest" data-el-html="Η τέχνη να <em>δείχνεις</em><br>στα καλύτερά σου">The art of <em>looking</em><br>your finest</h1>
+  <p data-en="Premium services. Book online in seconds." data-el="Υπηρεσίες premium. Κλείστε ραντεβού online σε δευτερόλεπτα.">Premium services. Book online in seconds.</p>
   <div>
     <a href="/book" class="btn-p" data-en="Book Appointment" data-el="Κλείστε Ραντεβού">Book Appointment</a>
     <a href="/login" class="btn-g" data-en="Sign In" data-el="Σύνδεση">Sign In</a>
@@ -75,81 +73,81 @@ footer a{color:var(--mu);text-decoration:none}
 </section>
 
 <section class="cta">
-  <h2 data-en="Ready for your next look?" data-el="Έτοιμοι για την επόμενη εμφάνισή σας;">Ready for your next look?</h2>
+  <h2 data-en="Ready to book?" data-el="Έτοιμοι;">Ready to book?</h2>
   <a href="/book" class="btn-p" data-en="Book Now" data-el="Κράτηση Τώρα">Book Now</a>
 </section>
 
 <footer>
-  <p id="footerText">© 2025 Your Business</p>
+  <p id="footerText">© 2025 <span id="bizName2">Your Business</span></p>
 </footer>
 
 <script>
+// ── i18n ───────────────────────────────────────────────────────────────────────
 var LANG = localStorage.getItem('lang') || 'en';
+var _svcs = [];
 
 function applyLang() {
   document.querySelectorAll('[data-en]').forEach(function(el) {
-    var txt = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
-    if (el.tagName === 'H1' || el.tagName === 'H2') el.innerHTML = txt;
-    else el.textContent = txt;
+    var t = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
+    el.textContent = t;
   });
-  document.querySelector('.lang-btn').textContent = LANG === 'en' ? 'EL' : 'EN';
+  document.querySelectorAll('[data-en-html]').forEach(function(el) {
+    var t = el.getAttribute('data-' + LANG + '-html') || el.getAttribute('data-en-html');
+    el.innerHTML = t;
+  });
+  document.getElementById('langBtn').textContent = LANG === 'en' ? 'EL' : 'EN';
   document.documentElement.lang = LANG;
+  renderServices(_svcs);
 }
 
-function toggleLang() {
+document.getElementById('langBtn').addEventListener('click', function() {
   LANG = LANG === 'en' ? 'el' : 'en';
   localStorage.setItem('lang', LANG);
   applyLang();
-  if (window._svcs) renderServices(window._svcs);
+});
+
+// ── XHR helper ─────────────────────────────────────────────────────────────────
+function xhr(url, cb) {
+  var x = new XMLHttpRequest();
+  x.open('GET', url); x.withCredentials = true;
+  x.onload = function() { try { cb(x.status, JSON.parse(x.responseText)); } catch(e) { cb(x.status, null); } };
+  x.onerror = function() { cb(0, null); };
+  x.send();
 }
 
-// Auth
-var x = new XMLHttpRequest();
-x.open('GET', '/api/me'); x.withCredentials = true;
-x.onload = function() {
-  if (x.status === 200) {
-    var u = JSON.parse(x.responseText);
-    if (u) {
-      var a = document.getElementById('authLink');
-      a.textContent = u.name.split(' ')[0];
-      a.href = '/my-bookings';
-    }
+// ── Business name ─────────────────────────────────────────────────────────────
+xhr('/api/config/public', function(s, cfg) {
+  if (s === 200 && cfg && cfg.businessName) {
+    var n = cfg.businessName.toUpperCase();
+    document.getElementById('bizName').textContent = n;
+    document.getElementById('bizName2').textContent = cfg.businessName;
+    document.title = cfg.businessName;
   }
-};
-x.send();
+});
 
-// Services
-var x2 = new XMLHttpRequest();
-x2.open('GET', '/api/bookings/services'); x2.withCredentials = true;
-x2.onload = function() {
-  window._svcs = JSON.parse(x2.responseText);
-  renderServices(window._svcs);
-};
-x2.send();
+// ── Auth ──────────────────────────────────────────────────────────────────────
+xhr('/api/me', function(s, u) {
+  if (s === 200 && u && u.id) {
+    var a = document.getElementById('authLink');
+    a.textContent = u.name ? u.name.split(' ')[0] : 'Account';
+    a.href = '/my-bookings';
+  }
+});
+
+// ── Services ──────────────────────────────────────────────────────────────────
+xhr('/api/bookings/services', function(s, d) {
+  if (s === 200 && Array.isArray(d)) { _svcs = d; renderServices(_svcs); }
+});
 
 function renderServices(svcs) {
+  if (!svcs.length) return;
   document.getElementById('svcGrid').innerHTML = svcs.map(function(s) {
-    var name = LANG === 'el' && s.name_el ? s.name_el : (s.name_en || s.name || '');
+    var name = (LANG === 'el' && s.name_el) ? s.name_el : (s.name_en || s.name || '');
     return '<div class="sc"><div class="scn">' + name + '</div><div class="scm">' + s.duration + ' min</div><div class="scp">€' + s.price + '</div></div>';
   }).join('');
 }
 
 applyLang();
-
-// Load business name from config
-(function(){
-  var xb=new XMLHttpRequest();
-  xb.open('GET','/api/config/public');
-  xb.onload=function(){
-    try{
-      var cfg=JSON.parse(xb.responseText);
-      var n=cfg.businessName||'Your Business';
-      document.querySelectorAll('#bizName,.bizName').forEach(function(el){el.textContent=n;});
-      document.title=n;
-    }catch(e){}
-  };
-  xb.send();
-})();
 </script>
 </body>
 </html>
