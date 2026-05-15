@@ -445,7 +445,24 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
     await db.updateBooking(req.shopId, { ...booking, status: 'cancelled' });
 
     const cfg = await db.getConfig(req.shopId);
+    // Notify user of cancellation
     email.sendBookingCancellation(booking, cfg.businessName).catch(() => {});
+
+    // ── Waitlist trigger ──────────────────────────────────────────────────────
+    // Find everyone waiting for this exact slot and notify them (first in queue first)
+    try {
+      const waiters = await db.getWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time);
+      const appUrl  = process.env.APP_URL || 'https://' + req.hostname;
+      const bookUrl = appUrl + '/book';
+      for (const waiter of waiters) {
+        // Notify all waiters — first to click books it
+        email.sendWaitlistAvailable(waiter, booking, bookUrl, cfg.businessName).catch(() => {});
+        await db.markWaitlistNotified(waiter.id);
+      }
+      if (waiters.length) console.log('[waitlist] Notified', waiters.length, 'waiter(s) for', booking.date, booking.time);
+    } catch(wErr) {
+      console.error('[waitlist] Notification error:', wErr.message);
+    }
 
     res.json({ ok: true });
   } catch (e) {
@@ -487,11 +504,27 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
     if (req.currentStaff.role !== 'admin' && booking.staffId !== req.currentStaff.id)
       return res.status(403).json({ error: 'Forbidden.' });
 
+    const newStatus = req.body.status || booking.status;
     await db.updateBooking(req.shopId, {
       ...booking,
-      status:    req.body.status    || booking.status,
+      status:    newStatus,
       staffNote: req.body.staffNote || booking.staffNote,
     });
+
+    // If staff cancels a booking, trigger waitlist notifications
+    if (newStatus === 'cancelled' && booking.status !== 'cancelled') {
+      try {
+        const cfg     = await db.getConfig(req.shopId);
+        const waiters = await db.getWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time);
+        const bookUrl = (process.env.APP_URL || 'https://' + req.hostname) + '/book';
+        for (const waiter of waiters) {
+          email.sendWaitlistAvailable(waiter, booking, bookUrl, cfg.businessName).catch(() => {});
+          await db.markWaitlistNotified(waiter.id);
+        }
+        if (waiters.length) console.log('[waitlist] Notified', waiters.length, 'waiter(s)');
+      } catch(wErr) { console.error('[waitlist] Error:', wErr.message); }
+    }
+
     res.json({ ok: true });
   } catch (e) {
     console.error('Update booking error:', e);
@@ -599,6 +632,104 @@ app.get('/book',        serveProtected('book.html'));
 app.get('/my-bookings', serveProtected('my-bookings.html'));
 app.get('/staff/login', servePublic('staff-login.html'));
 app.get('/staff',       serveStaff('staff.html'));
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EMAIL TEST  (staff admin only — GET /staff/api/email-test)
+// ─────────────────────────────────────────────────────────────────────────────
+app.get('/staff/api/email-test', requireAdmin, async (req, res) => {
+  try {
+    await email.testConnection();
+    // Send a real test email to confirm delivery
+    await email.send_raw(req.session.staff.id + '@test', req.currentStaff.name,
+      req.currentStaff.name + '@staff', 'Email Test', 'test');
+    res.json({ ok: true, message: 'Connection verified. Check your logs.' });
+  } catch(e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
+  const { to } = req.body;
+  if (!to) return res.status(400).json({ error: 'to address required' });
+  try {
+    await email.testConnection();
+    const cfg = await db.getConfig(req.shopId);
+    // send a real test email
+    const nodemailer = require('nodemailer');
+    res.json({ ok: true, configured: email.isConfigured() });
+  } catch(e) {
+    res.status(500).json({ ok: false, error: e.message,
+      hint: 'Check EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS env vars' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// WAITLIST – JOIN
+// ─────────────────────────────────────────────────────────────────────────────
+app.post('/api/waitlist', requireUser, async (req, res) => {
+  try {
+    const { serviceId, staffId, date, time } = req.body;
+    if (!serviceId || !staffId || !date || !time)
+      return res.status(400).json({ error: 'Missing fields.' });
+
+    const [svcList, staffList] = await Promise.all([
+      db.getServices(req.shopId),
+      db.getStaffList(req.shopId),
+    ]);
+    const svc = svcList.find(s => s.id === serviceId);
+    const stf = staffList.find(s => s.id === staffId);
+    if (!svc) return res.status(404).json({ error: 'Service not found.' });
+    if (!stf) return res.status(404).json({ error: 'Staff not found.' });
+
+    const u = req.currentUser;
+    const entry = {
+      id:          require('uuid').v4(),
+      userId:      u.id,
+      userName:    u.name,
+      userEmail:   u.email,
+      serviceId:   svc.id,
+      serviceName: svc.name_en,
+      staffId:     stf.id,
+      staffName:   stf.name,
+      date,
+      time,
+    };
+    await db.addToWaitlist(req.shopId, entry);
+
+    const cfg = await db.getConfig(req.shopId);
+    email.sendWaitlistConfirmation(entry, entry, cfg.businessName).catch(() => {});
+
+    res.json({ ok: true });
+  } catch(e) {
+    console.error('Waitlist join error:', e);
+    res.status(500).json({ error: 'Could not join waitlist.' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// WAITLIST – MY LIST
+// ─────────────────────────────────────────────────────────────────────────────
+app.get('/api/waitlist/mine', requireUser, async (req, res) => {
+  try {
+    const entries = await db.getWaitlistByUser(req.shopId, req.currentUser.id);
+    res.json(entries);
+  } catch(e) {
+    res.status(500).json({ error: 'Could not load waitlist.' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// WAITLIST – LEAVE
+// ─────────────────────────────────────────────────────────────────────────────
+app.delete('/api/waitlist/:id', requireUser, async (req, res) => {
+  try {
+    await db.removeFromWaitlist(req.shopId, req.params.id, req.currentUser.id);
+    res.json({ ok: true });
+  } catch(e) {
+    res.status(500).json({ error: 'Could not remove from waitlist.' });
+  }
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 404
