@@ -113,6 +113,44 @@ input[type=date]:focus{border-color:var(--blue)}
   .tr .tc:nth-child(4),.tr .tc:nth-child(5){display:none}
   .tr.hd .tc:nth-child(4),.tr.hd .tc:nth-child(5){display:none}
 }
+
+/* Schedule view tabs */
+.view-tabs{display:inline-flex;background:var(--cr);border:1px solid var(--bo);border-radius:7px;overflow:hidden}
+.vt{background:none;border:none;padding:.32rem .75rem;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--mu);font-family:inherit;border-right:1px solid var(--bo)}
+.vt:last-child{border-right:none}
+.vt.on{background:var(--blue);color:var(--w)}
+.vt:hover:not(.on){background:rgba(26,86,219,0.08);color:var(--blue)}
+
+/* Week view */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bo);border-bottom:1px solid var(--bo)}
+.wcell{background:var(--w);min-height:130px;padding:.55rem .55rem;display:flex;flex-direction:column;gap:.35rem;cursor:pointer;transition:background .15s;border-top:3px solid transparent}
+.wcell:hover{background:#f5f8ff}
+.wcell.today{border-top-color:var(--blue);background:#f0f4ff}
+.wcell-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.2rem}
+.wcell-day{font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-weight:500}
+.wcell-num{font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--tx);line-height:1}
+.wcell.today .wcell-num{color:var(--blue)}
+.wcell-count{font-size:.62rem;color:var(--mu)}
+.wpill{font-size:.62rem;background:rgba(26,86,219,0.08);color:var(--blue);padding:.18rem .4rem;border-radius:4px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:2px solid var(--blue)}
+.wpill.cancelled{background:rgba(100,100,100,0.08);color:#999;border-left-color:#999;text-decoration:line-through}
+.wpill.completed{background:rgba(34,197,94,0.08);color:#16a34a;border-left-color:#16a34a}
+.wpill.no-show{background:rgba(234,179,8,0.09);color:#a16207;border-left-color:#a16207}
+.wpill-more{font-size:.6rem;color:var(--mu);text-align:center;padding:.1rem 0}
+
+/* Month view */
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bo);border-bottom:1px solid var(--bo)}
+.mcell{background:var(--w);min-height:80px;padding:.4rem;display:flex;flex-direction:column;gap:.18rem;cursor:pointer;transition:background .15s;border-top:2px solid transparent}
+.mcell:hover{background:#f5f8ff}
+.mcell.today{border-top-color:var(--blue);background:#f0f4ff}
+.mcell.other-mo{opacity:.4;background:#fafbff}
+.mcell-num{font-size:.78rem;font-weight:500;color:var(--tx)}
+.mcell.today .mcell-num{color:var(--blue);font-weight:600}
+.mcell-count{font-family:'Cormorant Garamond',serif;font-size:1rem;color:var(--blue);text-align:center;margin-top:auto}
+.mcell-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--blue);margin-right:2px}
+
+/* Week/Month day header */
+.dow-hd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bo);border-top:1px solid var(--bo)}
+.dow{background:var(--cr2);text-align:center;padding:.45rem;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:500}
 </style>
 </head>
 <body>
@@ -164,18 +202,27 @@ input[type=date]:focus{border-color:var(--blue)}
       </div>
     </div>
 
-    <!-- SCHEDULE / CALENDAR -->
+    <!-- SCHEDULE -->
     <div class="sec" id="sec-cal">
       <div class="card">
         <div class="ch">
-          <span class="ct">Bookings by Date</span>
+          <div style="display:flex;align-items:center;gap:.8rem">
+            <span class="ct">Schedule</span>
+            <div class="view-tabs">
+              <button class="vt on" data-view="day">Day</button>
+              <button class="vt"    data-view="week">Week</button>
+              <button class="vt"    data-view="month">Month</button>
+            </div>
+          </div>
           <div class="dn">
             <button class="dnb" id="dPrev">‹</button>
-            <input type="date" id="datePick">
+            <span id="dateLabel" style="font-size:.82rem;font-weight:500;min-width:140px;text-align:center;cursor:pointer" title="Click to pick a date"></span>
+            <input type="date" id="datePick" style="display:none">
             <button class="dnb" id="dNext">›</button>
+            <button class="dnb" id="dToday" title="Today" style="width:auto;padding:0 .65rem;font-size:.72rem">Today</button>
           </div>
         </div>
-        <div id="calTbl"><div class="empty">Pick a date above</div></div>
+        <div id="calContent"><div class="empty">Loading…</div></div>
       </div>
     </div>
 
@@ -341,8 +388,6 @@ ajax('GET', '/staff/api/me', null, function(s, d) {
   loadToday();
   setInterval(loadToday, 30000);
 
-  // Set today as default calendar date
-  document.getElementById('datePick').value = new Date().toISOString().split('T')[0];
 });
 
 document.getElementById('uav').addEventListener('click', function() {
@@ -367,7 +412,7 @@ document.querySelector('.sb').addEventListener('click', function(e) {
   document.getElementById('tbTitle').textContent = TITLES[name] || name;
   if (name === 'clients') loadClients();
   if (name === 'info') renderInfo();
-  if (name === 'cal') document.getElementById('datePick').dispatchEvent(new Event('change'));
+  if (name === 'cal') renderCal();
 });
 
 // ── TODAY ─────────────────────────────────────────────────────────────────────
@@ -428,26 +473,171 @@ function esc(str) {
   return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-// ── CALENDAR ──────────────────────────────────────────────────────────────────
-document.getElementById('dPrev').addEventListener('click', function(){ shiftDate(-1); });
-document.getElementById('dNext').addEventListener('click', function(){ shiftDate(1); });
-document.getElementById('datePick').addEventListener('change', loadCal);
+// ── SCHEDULE (Day / Week / Month) ────────────────────────────────────────────
+var calView    = 'day';                        // 'day' | 'week' | 'month'
+var calAnchor  = new Date();                   // anchor date for current view
+calAnchor.setHours(12, 0, 0, 0);
 
-function shiftDate(delta) {
-  var dp = document.getElementById('datePick');
-  var d  = new Date(dp.value + 'T12:00');
-  d.setDate(d.getDate() + delta);
-  dp.value = d.toISOString().split('T')[0];
-  loadCal();
+var DOW_SHORT  = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var MONTH_NAMES= ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function pad2(n){ return n < 10 ? '0'+n : ''+n; }
+function isoDate(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function startOfWeek(d){
+  var x = new Date(d); x.setHours(12,0,0,0);
+  var dow = x.getDay(); if (dow === 0) dow = 7;   // Sun=7
+  x.setDate(x.getDate() - dow + 1);                // Monday
+  return x;
 }
 
-function loadCal() {
-  var date = document.getElementById('datePick').value;
-  if (!date) return;
-  document.getElementById('calTbl').innerHTML = '<div class="empty">Loading…</div>';
-  ajax('GET', '/staff/api/bookings?date=' + date, null, function(s, d) {
-    if (s === 200) renderTable(d, 'calTbl');
-    else document.getElementById('calTbl').innerHTML = '<div class="empty">Error loading.</div>';
+// view tabs
+document.querySelectorAll('.vt').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    calView = this.getAttribute('data-view');
+    document.querySelectorAll('.vt').forEach(function(b){ b.classList.remove('on'); });
+    this.classList.add('on');
+    renderCal();
+  });
+});
+
+document.getElementById('dPrev').addEventListener('click', function(){ shiftCal(-1); });
+document.getElementById('dNext').addEventListener('click', function(){ shiftCal(1); });
+document.getElementById('dToday').addEventListener('click', function(){
+  calAnchor = new Date(); calAnchor.setHours(12,0,0,0);
+  renderCal();
+});
+document.getElementById('dateLabel').addEventListener('click', function(){
+  var dp = document.getElementById('datePick');
+  dp.style.display = 'inline-block';
+  dp.value = isoDate(calAnchor);
+  dp.focus();
+  if (dp.showPicker) try { dp.showPicker(); } catch(e){}
+});
+document.getElementById('datePick').addEventListener('change', function(){
+  if (this.value) { calAnchor = new Date(this.value + 'T12:00'); renderCal(); }
+  this.style.display = 'none';
+});
+
+function shiftCal(delta){
+  if (calView === 'day')   calAnchor.setDate(calAnchor.getDate() + delta);
+  if (calView === 'week')  calAnchor.setDate(calAnchor.getDate() + delta*7);
+  if (calView === 'month') calAnchor.setMonth(calAnchor.getMonth() + delta);
+  renderCal();
+}
+
+function renderCal(){
+  if (calView === 'day')   return renderDayView();
+  if (calView === 'week')  return renderWeekView();
+  if (calView === 'month') return renderMonthView();
+}
+
+// ── DAY VIEW ──────────────────────────────────────────────────────────────────
+function renderDayView(){
+  document.getElementById('dateLabel').textContent = calAnchor.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('calContent').innerHTML = '<div class="empty">Loading…</div>';
+  ajax('GET', '/staff/api/bookings?date=' + isoDate(calAnchor), null, function(s, d){
+    if (s !== 200) { document.getElementById('calContent').innerHTML = '<div class="empty">Error loading.</div>'; return; }
+    renderTable(d, 'calContent');
+  });
+}
+
+// ── WEEK VIEW ─────────────────────────────────────────────────────────────────
+function renderWeekView(){
+  var mon = startOfWeek(calAnchor);
+  var sun = new Date(mon); sun.setDate(mon.getDate()+6);
+  document.getElementById('dateLabel').textContent =
+    mon.toLocaleDateString('en-GB',{day:'numeric',month:'short'}) + ' – ' +
+    sun.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  document.getElementById('calContent').innerHTML = '<div class="empty">Loading week…</div>';
+
+  ajax('GET', '/staff/api/bookings?from=' + isoDate(mon) + '&to=' + isoDate(sun), null, function(s, list){
+    if (s !== 200) { document.getElementById('calContent').innerHTML = '<div class="empty">Error.</div>'; return; }
+    // bucket by date
+    var byDate = {};
+    list.forEach(function(b){ (byDate[b.date] = byDate[b.date] || []).push(b); });
+
+    var today = new Date(); today.setHours(0,0,0,0);
+    var h = '<div class="dow-hd">' + DOW_SHORT.map(function(d){ return '<div class="dow">'+d+'</div>'; }).join('') + '</div>';
+    h += '<div class="week-grid">';
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(mon); d.setDate(mon.getDate()+i); d.setHours(0,0,0,0);
+      var iso = isoDate(d);
+      var items = (byDate[iso] || []).sort(function(a,b){ return a.time.localeCompare(b.time); });
+      var isToday = sameDay(d, today);
+      h += '<div class="wcell'+(isToday?' today':'')+'" data-iso="'+iso+'">'
+         +   '<div class="wcell-hd"><span class="wcell-day">'+DOW_SHORT[i]+'</span><span class="wcell-num">'+d.getDate()+'</span></div>';
+      var visible = items.slice(0, 4);
+      visible.forEach(function(b){
+        h += '<div class="wpill '+(b.status||'')+'" title="'+esc(b.time+' '+b.userName+' — '+b.serviceName)+'">'
+           +   b.time+' · '+esc((b.userName||'').split(' ')[0])
+           + '</div>';
+      });
+      if (items.length > 4) h += '<div class="wpill-more">+ '+(items.length-4)+' more</div>';
+      if (!items.length) h += '<div style="color:var(--mu);font-size:.65rem;opacity:.6;margin-top:auto">—</div>';
+      h += '</div>';
+    }
+    h += '</div>';
+    document.getElementById('calContent').innerHTML = h;
+
+    document.querySelectorAll('.wcell').forEach(function(cell){
+      cell.addEventListener('click', function(){
+        calAnchor = new Date(this.getAttribute('data-iso') + 'T12:00');
+        calView = 'day';
+        document.querySelectorAll('.vt').forEach(function(b){ b.classList.remove('on'); });
+        document.querySelector('.vt[data-view="day"]').classList.add('on');
+        renderCal();
+      });
+    });
+  });
+}
+
+// ── MONTH VIEW ────────────────────────────────────────────────────────────────
+function renderMonthView(){
+  var firstOfMonth = new Date(calAnchor.getFullYear(), calAnchor.getMonth(), 1, 12, 0, 0);
+  var lastOfMonth  = new Date(calAnchor.getFullYear(), calAnchor.getMonth()+1, 0, 12, 0, 0);
+  document.getElementById('dateLabel').textContent = MONTH_NAMES[calAnchor.getMonth()] + ' ' + calAnchor.getFullYear();
+  document.getElementById('calContent').innerHTML = '<div class="empty">Loading month…</div>';
+
+  var gridStart = startOfWeek(firstOfMonth);
+  var gridEnd   = new Date(gridStart); gridEnd.setDate(gridStart.getDate()+41); // 6 weeks
+
+  ajax('GET', '/staff/api/bookings?from=' + isoDate(gridStart) + '&to=' + isoDate(gridEnd), null, function(s, list){
+    if (s !== 200) { document.getElementById('calContent').innerHTML = '<div class="empty">Error.</div>'; return; }
+    var counts = {};
+    list.forEach(function(b){ counts[b.date] = (counts[b.date]||0) + (b.status === 'cancelled' ? 0 : 1); });
+
+    var today = new Date(); today.setHours(0,0,0,0);
+    var h = '<div class="dow-hd">' + DOW_SHORT.map(function(d){ return '<div class="dow">'+d+'</div>'; }).join('') + '</div>';
+    h += '<div class="month-grid">';
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(gridStart); d.setDate(gridStart.getDate()+i); d.setHours(0,0,0,0);
+      var iso = isoDate(d);
+      var inMonth = d.getMonth() === calAnchor.getMonth();
+      var isToday = sameDay(d, today);
+      var n       = counts[iso] || 0;
+      h += '<div class="mcell'+(isToday?' today':'')+(inMonth?'':' other-mo')+'" data-iso="'+iso+'">'
+         +   '<div class="mcell-num">'+d.getDate()+'</div>'
+         +   (n ? '<div class="mcell-count">'+n+'</div>' : '<div style="flex:1"></div>')
+         + '</div>';
+      if ((i+1) % 7 === 0 && i >= 34 && i < 41) {
+        // stop early if remaining row is fully next month
+        var rowStart = new Date(gridStart); rowStart.setDate(gridStart.getDate()+i+1);
+        if (rowStart.getMonth() !== calAnchor.getMonth() && rowStart > lastOfMonth) break;
+      }
+    }
+    h += '</div>';
+    document.getElementById('calContent').innerHTML = h;
+
+    document.querySelectorAll('.mcell').forEach(function(cell){
+      cell.addEventListener('click', function(){
+        calAnchor = new Date(this.getAttribute('data-iso') + 'T12:00');
+        calView = 'day';
+        document.querySelectorAll('.vt').forEach(function(b){ b.classList.remove('on'); });
+        document.querySelector('.vt[data-view="day"]').classList.add('on');
+        renderCal();
+      });
+    });
   });
 }
 
