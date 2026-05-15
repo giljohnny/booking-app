@@ -161,6 +161,21 @@ document.addEventListener('keydown', function(e) {
 });
 
 setLang(LANG);
+
+// Load business name from config
+(function(){
+  var xb=new XMLHttpRequest();
+  xb.open('GET','/api/config/public');
+  xb.onload=function(){
+    try{
+      var cfg=JSON.parse(xb.responseText);
+      var n=cfg.businessName||'Your Business';
+      document.querySelectorAll('#bizName,.bizName').forEach(function(el){el.textContent=n;});
+      document.title=n;
+    }catch(e){}
+  };
+  xb.send();
+})();
 </script>
 </body>
 </html>
