@@ -123,12 +123,12 @@ input[type=date]:focus{border-color:var(--blue)}
 
 <aside class="sb">
   <svg class="sb-logo" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.38)" stroke-width="1"/><path d="M12 28 Q20 12 28 28" stroke="rgba(255,255,255,0.82)" stroke-width="1.5" fill="none"/><path d="M15 24 Q20 14 25 24" stroke="rgba(255,255,255,0.32)" stroke-width="1" fill="none"/><circle cx="20" cy="10" r="2" fill="rgba(255,255,255,0.68)"/></svg>
-  <button class="nb on" id="nb0" onclick="show('today',this)"><span class="ic">📅</span>Today</button>
-  <button class="nb" id="nb1" onclick="show('cal',this)"><span class="ic">🗓</span>Schedule</button>
-  <button class="nb" id="nb2" onclick="show('clients',this)"><span class="ic">👥</span>Clients</button>
-  <button class="nb admin" id="nb3" onclick="show('services',this)" style="display:none"><span class="ic">✂️</span>Services</button>
-  <button class="nb admin" id="nb4" onclick="show('info',this)" style="display:none"><span class="ic">🏪</span>Info</button>
-  <button class="nb admin" id="nb5" onclick="show('settings',this)" style="display:none"><span class="ic">⚙️</span>Settings</button>
+  <button class="nb on" id="nb0" data-sec="today"><span class="ic">📅</span>Today</button>
+  <button class="nb" id="nb1" data-sec="cal"><span class="ic">🗓</span>Schedule</button>
+  <button class="nb" id="nb2" data-sec="clients"><span class="ic">👥</span>Clients</button>
+  <button class="nb admin" id="nb3" data-sec="services" style="display:none"><span class="ic">✂️</span>Services</button>
+  <button class="nb admin" id="nb4" data-sec="info" style="display:none"><span class="ic">🏪</span>Info</button>
+  <button class="nb admin" id="nb5" data-sec="settings" style="display:none"><span class="ic">⚙️</span>Settings</button>
   <div class="sb-bot">
     <div class="uav" id="uav" title="Sign out" onclick="if(confirm('Sign out?'))location.href='/staff/logout'">?</div>
   </div>
@@ -283,7 +283,8 @@ ajax('GET','/staff/api/me',null,function(s,d){
   document.getElementById('uav').textContent=d.name[0];
   document.getElementById('tbDate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   if(d.id==='staff1'){
-    document.querySelectorAll('.admin').forEach(function(el){el.style.display='';});
+    document.querySelectorAll('.admin').forEach(function(el){el.style.display='flex';});
+    document.querySelectorAll('.nb.admin').forEach(function(el){el.style.display='flex';});
     loadAdmin();
   }
   loadToday();
@@ -291,16 +292,23 @@ ajax('GET','/staff/api/me',null,function(s,d){
   document.getElementById('datePick').value=new Date().toISOString().split('T')[0];
 });
 
-function show(name,btn){
-  document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on');});
+function showSec(name,btn){
+  document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on');s.style.display='';});
   document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('on');});
   var sec=document.getElementById('sec-'+name);
-  if(sec)sec.classList.add('on');
+  if(sec){sec.classList.add('on');sec.style.display='block';}
   if(btn)btn.classList.add('on');
   document.getElementById('tbTitle').textContent=TITLES[name]||name;
   if(name==='clients')loadClients();
   if(name==='info')renderInfo();
 }
+// Sidebar nav - delegated click listener
+document.querySelector('.sb').addEventListener('click', function(e) {
+  var btn = e.target.closest('.nb[data-sec]');
+  if (!btn) return;
+  showSec(btn.getAttribute('data-sec'), btn);
+});
+
 
 // TODAY
 function loadToday(){
@@ -454,6 +462,15 @@ function renderInfo(){
 }
 
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.className='toast on';setTimeout(function(){t.className='toast';},2500);}
+
+// Load business name
+(function(){
+  var xb=new XMLHttpRequest();
+  xb.open('GET','/api/config/public');xb.withCredentials=true;
+  xb.onload=function(){
+    try{var cfg=JSON.parse(xb.responseText);document.title=cfg.businessName||'Staff Dashboard';}catch(e){}
+  };xb.send();
+})();
 </script>
 </STAFFEOF
 echo "staff.html done"
