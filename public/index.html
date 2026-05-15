@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a56db">
-<title>Booking</title>
+<title>Book</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e}
@@ -62,7 +62,7 @@ footer{padding:2rem;text-align:center;color:var(--mu);font-size:.78rem;border-to
   <p data-en="Premium services. Book online in seconds." data-el="Υπηρεσίες premium. Κλείστε ραντεβού online σε δευτερόλεπτα.">Premium services. Book online in seconds.</p>
   <div>
     <a href="/book" class="btn-p" data-en="Book Appointment" data-el="Κλείστε Ραντεβού">Book Appointment</a>
-    <a href="/login" class="btn-g" data-en="Sign In" data-el="Σύνδεση">Sign In</a>
+    <a href="/login" class="btn-g" id="heroAuthBtn" data-en="Sign In" data-el="Σύνδεση">Sign In</a>
   </div>
 </section>
 
@@ -78,22 +78,19 @@ footer{padding:2rem;text-align:center;color:var(--mu);font-size:.78rem;border-to
 </section>
 
 <footer>
-  <p id="footerText">© 2025 <span id="bizName2">Your Business</span></p>
+  <p>© <span id="yr"></span> <span id="bizName2">Your Business</span></p>
 </footer>
 
 <script>
-// ── i18n ───────────────────────────────────────────────────────────────────────
 var LANG = localStorage.getItem('lang') || 'en';
 var _svcs = [];
 
 function applyLang() {
   document.querySelectorAll('[data-en]').forEach(function(el) {
-    var t = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
-    el.textContent = t;
+    el.textContent = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
   });
   document.querySelectorAll('[data-en-html]').forEach(function(el) {
-    var t = el.getAttribute('data-' + LANG + '-html') || el.getAttribute('data-en-html');
-    el.innerHTML = t;
+    el.innerHTML = el.getAttribute('data-' + LANG + '-html') || el.getAttribute('data-en-html');
   });
   document.getElementById('langBtn').textContent = LANG === 'en' ? 'EL' : 'EN';
   document.documentElement.lang = LANG;
@@ -106,7 +103,8 @@ document.getElementById('langBtn').addEventListener('click', function() {
   applyLang();
 });
 
-// ── XHR helper ─────────────────────────────────────────────────────────────────
+document.getElementById('yr').textContent = new Date().getFullYear();
+
 function xhr(url, cb) {
   var x = new XMLHttpRequest();
   x.open('GET', url); x.withCredentials = true;
@@ -115,7 +113,6 @@ function xhr(url, cb) {
   x.send();
 }
 
-// ── Business name ─────────────────────────────────────────────────────────────
 xhr('/api/config/public', function(s, cfg) {
   if (s === 200 && cfg && cfg.businessName) {
     var n = cfg.businessName.toUpperCase();
@@ -125,22 +122,25 @@ xhr('/api/config/public', function(s, cfg) {
   }
 });
 
-// ── Auth ──────────────────────────────────────────────────────────────────────
 xhr('/api/me', function(s, u) {
   if (s === 200 && u && u.id) {
     var a = document.getElementById('authLink');
     a.textContent = u.name ? u.name.split(' ')[0] : 'Account';
     a.href = '/my-bookings';
+    var ha = document.getElementById('heroAuthBtn');
+    ha.textContent = LANG === 'el' ? 'Οι Κρατήσεις μου' : 'My Bookings';
+    ha.href = '/my-bookings';
+    ha.setAttribute('data-en','My Bookings');
+    ha.setAttribute('data-el','Οι Κρατήσεις μου');
   }
 });
 
-// ── Services ──────────────────────────────────────────────────────────────────
 xhr('/api/bookings/services', function(s, d) {
   if (s === 200 && Array.isArray(d)) { _svcs = d; renderServices(_svcs); }
 });
 
 function renderServices(svcs) {
-  if (!svcs.length) return;
+  if (!svcs || !svcs.length) return;
   document.getElementById('svcGrid').innerHTML = svcs.map(function(s) {
     var name = (LANG === 'el' && s.name_el) ? s.name_el : (s.name_en || s.name || '');
     return '<div class="sc"><div class="scn">' + name + '</div><div class="scm">' + s.duration + ' min</div><div class="scp">€' + s.price + '</div></div>';
