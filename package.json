@@ -1,7 +1,7 @@
 {
   "name": "booking-app",
   "version": "3.0.0",
-  "description": "Booking System — Supabase + Express",
+  "description": "Multi-shop Booking System — Supabase + Express",
   "main": "server.js",
   "license": "MIT",
   "scripts": {
