@@ -179,6 +179,18 @@ app.get('/api/me', (req, res) => {
   res.json({ id, name, email: em, avatar });
 });
 
+
+app.get('/api/config/public', async (req, res) => {
+  try {
+    const cfg = await db.getConfig();
+    res.json({
+      businessName: cfg.businessName || process.env.BUSINESS_NAME || 'Your Business',
+      address:      cfg.address || process.env.BUSINESS_ADDRESS || '',
+      phone:        cfg.phone   || process.env.BUSINESS_PHONE   || '',
+    });
+  } catch(e) { res.json({ businessName: process.env.BUSINESS_NAME || 'Your Business' }); }
+});
+
 app.get('/api/bookings/services', async (req, res) => {
   try { res.json(await db.getServices()); }
   catch(e) { res.status(500).json({ error: 'Server error' }); }
