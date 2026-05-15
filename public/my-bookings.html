@@ -65,6 +65,18 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .mbyes{background:#c0000a;border:none;color:var(--w);font-weight:500}
 .mbyes:hover{background:#a00008}
 @media(max-width:540px){.bc{grid-template-columns:auto 1fr}.bact{flex-direction:row;align-items:center;grid-column:1/-1}}
+
+/* Waitlist */
+.wl-section{margin-top:2rem}
+.wl-hd{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin-bottom:.9rem}
+.wl-list{display:flex;flex-direction:column;gap:1px;background:var(--bo);border:1px solid var(--bo);border-radius:var(--r);overflow:hidden;margin-bottom:1rem}
+.wl-item{background:var(--w);padding:1rem 1.4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.wl-info{flex:1}
+.wl-svc{font-size:.9rem;font-weight:500;margin-bottom:.2rem}
+.wl-meta{font-size:.74rem;color:var(--mu);display:flex;gap:.6rem;flex-wrap:wrap}
+.wl-badge{display:inline-block;padding:.18rem .55rem;border-radius:20px;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;font-weight:500;background:rgba(234,179,8,0.1);color:#a16207}
+.btn-wl-leave{background:none;border:1px solid var(--bo);border-radius:8px;padding:.26rem .75rem;font-family:'DM Sans',sans-serif;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-wl-leave:hover{border-color:#c0000a;color:#c0000a}
 </style>
 </head>
 <body>
@@ -93,6 +105,13 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
     <button class="fil" id="f3" data-en="Cancelled" data-el="Ακυρωμένα">Cancelled</button>
   </div>
   <div id="container"><div class="msg"><span class="ei">⏳</span><h3>Loading…</h3></div></div>
+</div>
+
+
+<!-- WAITLIST SECTION -->
+<div class="wl-section">
+  <p class="wl-hd">⏳ My Waitlist</p>
+  <div id="waitlistContainer"></div>
 </div>
 
 <div class="ov" id="modal">
@@ -136,6 +155,7 @@ ajax('GET', '/api/me', null, function(s, u) {
   if (s !== 200 || !u || !u.id) { location.href = '/login?redirect=/my-bookings'; return; }
   document.getElementById('navUser').textContent = u.name ? u.name.split(' ')[0] : '';
   load();
+  loadWaitlist();
 });
 
 ajax('GET', '/api/config/public', null, function(s, cfg) {
@@ -227,6 +247,51 @@ document.getElementById('mbyes').addEventListener('click', function() {
     if (s === 200) load();
     else alert(d.error || 'Error cancelling. Please try again.');
   });
+});
+
+
+// ── WAITLIST ──────────────────────────────────────────────────────────────────
+var waitlistItems = [], wlCancelId = null;
+
+function loadWaitlist() {
+  ajax('GET', '/api/waitlist/mine', null, function(s, d) {
+    waitlistItems = Array.isArray(d) ? d : [];
+    renderWaitlist();
+  });
+}
+
+function renderWaitlist() {
+  var el = document.getElementById('waitlistContainer');
+  if (!waitlistItems.length) {
+    el.innerHTML = '<p style="font-size:.8rem;color:var(--mu);padding:.4rem 0">No active waitlist entries.</p>';
+    return;
+  }
+  var h = '<div class="wl-list">';
+  waitlistItems.forEach(function(w) {
+    h += '<div class="wl-item">'
+      + '<div class="wl-info">'
+      + '<div class="wl-svc">' + w.serviceName + '</div>'
+      + '<div class="wl-meta"><span>📅 ' + w.date + '</span><span>🕐 ' + w.time + '</span><span>✂️ ' + w.staffName + '</span></div>'
+      + '</div>'
+      + '<div style="display:flex;align-items:center;gap:.6rem;flex-shrink:0">'
+      + '<span class="wl-badge">Waitlisted</span>'
+      + '<button class="btn-wl-leave" data-wlid="' + w.id + '">Leave</button>'
+      + '</div>'
+      + '</div>';
+  });
+  h += '</div>';
+  el.innerHTML = h;
+}
+
+document.addEventListener('click', function(e) {
+  var wlBtn = e.target.closest ? e.target.closest('.btn-wl-leave') : (e.target.classList.contains('btn-wl-leave') ? e.target : null);
+  if (wlBtn && wlBtn.getAttribute('data-wlid')) {
+    if (!confirm('Remove yourself from this waitlist?')) return;
+    ajax('DELETE', '/api/waitlist/' + wlBtn.getAttribute('data-wlid'), null, function(s) {
+      if (s === 200) loadWaitlist();
+      else alert('Error removing from waitlist.');
+    });
+  }
 });
 
 applyLang();

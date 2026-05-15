@@ -112,6 +112,10 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .dlnk.g{background:none;border:1.5px solid var(--bo);color:var(--mu)}
 .err-banner{background:rgba(192,0,10,0.07);border:1px solid rgba(192,0,10,0.2);border-radius:8px;padding:.7rem 1rem;font-size:.8rem;color:#c0000a;margin-bottom:.9rem;display:none}
 .err-banner.on{display:block}
+
+.wl-btn{width:100%;margin-top:.6rem;background:none;border:1.5px solid var(--bo);border-radius:8px;padding:.55rem 1rem;font-family:inherit;font-size:.76rem;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;color:var(--mu);transition:all .2s}
+.wl-btn:hover{border-color:#a16207;color:#a16207;background:rgba(234,179,8,0.05)}
+.wl-btn.joined{background:rgba(234,179,8,0.1);color:#a16207;border-color:#a16207;cursor:default}
 </style>
 </head>
 <body>
@@ -392,7 +396,26 @@ function pickDate(iso) {
     }
     var avail = slots.filter(function(sl){ return sl.available; }).length;
     if (!avail) {
-      document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">' + (LANG === 'el' ? 'Δεν υπάρχουν διαθέσιμες ώρες.' : 'No available slots.') + '</p>';
+      var wlHtml = '<div style="text-align:center;padding:1.2rem 0">'
+        + '<p class="slmsg" style="margin-bottom:.8rem">' + (LANG === 'el' ? 'Δεν υπάρχουν διαθέσιμες ώρες.' : 'No available slots for this day.') + '</p>'
+        + '<p style="font-size:.75rem;color:var(--mu);margin-bottom:.7rem">' + (LANG === 'el' ? 'Θέλετε να μπείτε στη λίστα αναμονής;' : 'Want to be notified if a slot opens up?') + '</p>';
+      // show a waitlist button for each booked slot
+      if (gStf && gSvc) {
+        wlHtml += '<div class="slg">';
+        slots.forEach(function(sl) {
+          wlHtml += '<button class="slb wl-slot-btn" data-time="' + sl.time + '" style="border-color:rgba(161,98,7,0.35);color:#a16207">' + sl.time + '<br><span style="font-size:.58rem;letter-spacing:.04em">waitlist</span></button>';
+        });
+        wlHtml += '</div>';
+      }
+      wlHtml += '</div>';
+      document.getElementById('slotsWrap').innerHTML = wlHtml;
+
+      document.querySelectorAll('.wl-slot-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var t = this.getAttribute('data-time');
+          joinWaitlist(t, this);
+        });
+      });
       return;
     }
     var h = '<div class="slg">';
@@ -417,6 +440,28 @@ function setSum(id, val) {
   var el = document.getElementById(id);
   el.textContent = val !== null ? val : '—';
   el.className = 'sv' + (val !== null ? '' : ' e');
+}
+
+
+function joinWaitlist(time, btn) {
+  if (!gSvc || !gStf || !gDate) return;
+  btn.disabled = true;
+  btn.innerHTML = '…';
+  ajax('POST', '/api/waitlist', {
+    serviceId: gSvc.id,
+    staffId:   gStf.id,
+    date:      gDate,
+    time:      time,
+  }, function(s, d) {
+    if (s === 200) {
+      btn.innerHTML = '✓<br><span style="font-size:.58rem">joined</span>';
+      btn.className = 'slb wl-btn joined';
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = time + '<br><span style="font-size:.58rem;letter-spacing:.04em">waitlist</span>';
+      alert(d.error || 'Could not join waitlist.');
+    }
+  });
 }
 
 function doBook() {
