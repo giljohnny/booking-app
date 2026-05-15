@@ -278,6 +278,20 @@ input[type=date]:focus{border-color:var(--blue)}
           <div class="ch"><span class="ct">Staff Members</span></div>
           <div class="cb"><div id="staffDisp"></div></div>
         </div>
+        <div class="card">
+          <div class="ch"><span class="ct">Email Settings</span></div>
+          <div class="cb">
+            <p style="font-size:.78rem;color:var(--mu);margin-bottom:.9rem">
+              Test your email configuration. A real email will be sent to the address below.
+            </p>
+            <div style="display:flex;gap:.5rem;align-items:center">
+              <input type="email" id="emailTestTo" placeholder="test@example.com"
+                style="flex:1;background:var(--cr);border:1px solid var(--bo);border-radius:8px;padding:.62rem .85rem;font-family:'DM Sans',sans-serif;font-size:.85rem;color:var(--tx);outline:none">
+              <button class="btn-save" id="btnEmailTest">Send Test</button>
+            </div>
+            <div id="emailTestResult" style="margin-top:.7rem;font-size:.78rem;display:none"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -661,6 +675,27 @@ function renderInfo() {
     qrDiv.textContent = 'QR unavailable';
   }
 }
+
+// ── EMAIL TEST ────────────────────────────────────────────────────────────────
+document.getElementById('btnEmailTest').addEventListener('click', function() {
+  var to  = document.getElementById('emailTestTo').value.trim();
+  var res = document.getElementById('emailTestResult');
+  if (!to) { res.style.display='block'; res.style.color='#c0000a'; res.textContent='Enter a destination email address.'; return; }
+  this.textContent = 'Sending…'; this.disabled = true;
+  var self = this;
+  ajax('POST', '/staff/api/email-test', { to: to }, function(s, d) {
+    self.textContent = 'Send Test'; self.disabled = false;
+    res.style.display = 'block';
+    if (s === 200) {
+      res.style.color = '#16a34a';
+      res.textContent = '✓ Email sent to ' + d.to + ' — check your inbox! (id: ' + d.messageId + ')';
+    } else {
+      res.style.color = '#c0000a';
+      res.innerHTML = '✗ ' + (d.error || 'Failed') + '<br>'
+        + (d.hints ? '<ul style="margin:.4rem 0 0 1rem;padding:0">' + d.hints.map(function(h){ return '<li>'+h+'</li>'; }).join('') + '</ul>' : '');
+    }
+  });
+});
 </script>
 </body>
 </html>
