@@ -10,8 +10,7 @@
 :root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;overflow:hidden}
-.left{width:44%;background:var(--bdp);background-image:radial-gradient(ellipse at 20% 80%,rgba(10,10,46,0.6) 0%,transparent 60%);display:flex;flex-direction:column;justify-content:center;padding:4rem;position:relative;overflow:hidden}
-.bigm{position:absolute;bottom:-2rem;right:-1rem;font-family:'Cormorant Garamond',serif;font-size:28rem;font-weight:300;color:rgba(255,255,255,0.04);line-height:1;pointer-events:none;user-select:none}
+.left{width:44%;background:var(--bdp);display:flex;flex-direction:column;justify-content:center;padding:4rem;position:relative;overflow:hidden}
 .logo-row{display:flex;align-items:center;gap:1rem;margin-bottom:4rem}
 .logo-row svg{width:38px;height:38px}
 .logo-txt{font-family:'Cormorant Garamond',serif;font-size:1.2rem;letter-spacing:.14em;color:var(--w)}
@@ -21,54 +20,54 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
 .right{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3rem 2rem;background:var(--w);position:relative}
 .lang-row{position:absolute;top:1.5rem;right:2rem;display:flex;gap:.5rem;align-items:center}
 .lang-btn{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;background:var(--cr);border:1px solid var(--bo);border-radius:6px;padding:.28rem .65rem;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--mu);transition:all .2s}
-.lang-btn:hover,.lang-btn.on{background:var(--blue);color:var(--w);border-color:var(--blue)}
-.back{position:absolute;top:1.5rem;left:2rem;color:var(--mu);font-size:.78rem;text-decoration:none;transition:color .2s}
+.lang-btn.on,.lang-btn:hover{background:var(--blue);color:var(--w);border-color:var(--blue)}
+.back{position:absolute;top:1.5rem;left:2rem;color:var(--mu);font-size:.78rem;text-decoration:none}
 .back:hover{color:var(--blue)}
 .form-box{width:100%;max-width:390px}
 .form-title{font-family:'Cormorant Garamond',serif;font-size:2.1rem;font-weight:400;margin-bottom:.3rem}
 .form-sub{font-size:.83rem;color:var(--mu);margin-bottom:2.2rem}
 .tabs{display:flex;border-bottom:1px solid var(--bo);margin-bottom:1.8rem}
-.tab{flex:1;padding:.65rem;text-align:center;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--mu);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;background:none;border-left:none;border-right:none;border-top:none;font-family:'DM Sans',sans-serif}
+.tab{flex:1;padding:.65rem;text-align:center;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--mu);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;background:none;border-left:none;border-right:none;border-top:none;font-family:inherit}
 .tab.on{color:var(--blue);border-bottom-color:var(--blue)}
-.pane{display:none}.pane.on{display:block}
+.pane{display:none}
+.pane.on{display:block}
 .field{margin-bottom:1.1rem}
 .field label{display:block;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:.45rem}
-.field input{width:100%;background:var(--cr);border:1.5px solid var(--bo);border-radius:9px;padding:.82rem 1rem;font-family:'DM Sans',sans-serif;font-size:.93rem;color:var(--tx);outline:none;transition:all .2s}
-.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,0.08);background:var(--w)}
-.btn-s{width:100%;background:var(--blue);color:var(--w);border:none;border-radius:9px;padding:.9rem;font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:.4rem}
+.field input{width:100%;background:var(--cr);border:1.5px solid var(--bo);border-radius:9px;padding:.82rem 1rem;font-family:inherit;font-size:.93rem;color:var(--tx);outline:none;transition:all .2s}
+.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,0.1);background:var(--w)}
+.btn-s{width:100%;background:var(--blue);color:var(--w);border:none;border-radius:9px;padding:.9rem;font-family:inherit;font-size:.86rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:.4rem}
 .btn-s:hover{background:var(--bd);transform:translateY(-1px)}
-.div{display:flex;align-items:center;gap:1rem;margin:1.3rem 0;color:var(--mu);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase}
-.div::before,.div::after{content:'';flex:1;height:1px;background:var(--bo)}
-.btn-g{width:100%;background:var(--w);color:var(--tx);border:1.5px solid var(--bo);border-radius:9px;padding:.82rem;font-family:'DM Sans',sans-serif;font-size:.86rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.7rem;transition:all .2s;text-decoration:none}
-.btn-g:hover{border-color:var(--blue);box-shadow:0 2px 12px rgba(26,86,219,0.1)}
-.err{background:rgba(26,86,219,0.07);border:1px solid rgba(26,86,219,0.18);border-radius:8px;padding:.65rem 1rem;font-size:.8rem;color:var(--blue);margin-bottom:.9rem;display:none}
+.divider{display:flex;align-items:center;gap:1rem;margin:1.3rem 0;color:var(--mu);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--bo)}
+.btn-g{width:100%;background:var(--w);color:var(--tx);border:1.5px solid var(--bo);border-radius:9px;padding:.82rem;font-family:inherit;font-size:.86rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.7rem;transition:all .2s;text-decoration:none}
+.btn-g:hover{border-color:var(--blue)}
+.err{background:rgba(192,0,10,0.07);border:1px solid rgba(192,0,10,0.2);border-radius:8px;padding:.65rem 1rem;font-size:.8rem;color:#c0000a;margin-bottom:.9rem;display:none}
 .err.on{display:block}
-@media(max-width:680px){body{flex-direction:column}.left{width:100%;padding:2.2rem 1.8rem;min-height:0}.headline{font-size:2rem;margin-bottom:.7rem}.subtext,.bigm{display:none}.logo-row{margin-bottom:1.2rem}.right{padding:1.8rem 1.4rem}}
+@media(max-width:680px){body{flex-direction:column;overflow:auto}.left{width:100%;padding:2.2rem 1.8rem;min-height:auto}.headline{font-size:2rem;margin-bottom:.7rem}.subtext{display:none}.logo-row{margin-bottom:1.2rem}.right{padding:1.8rem 1.4rem}}
 </style>
 </head>
 <body>
 <div class="left">
   <div class="logo-row">
-    <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><path d="M12 28 Q20 12 28 28" stroke="rgba(255,255,255,0.85)" stroke-width="1.5" fill="none"/><path d="M15 24 Q20 14 25 24" stroke="rgba(255,255,255,0.35)" stroke-width="1" fill="none"/><circle cx="20" cy="10" r="2" fill="rgba(255,255,255,0.7)"/></svg>
+    <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><path d="M12 28 Q20 12 28 28" stroke="rgba(255,255,255,0.85)" stroke-width="1.5" fill="none"/><circle cx="20" cy="10" r="2" fill="rgba(255,255,255,0.7)"/></svg>
     <span class="logo-txt" id="bizName">YOUR BUSINESS</span>
   </div>
-  <h1 class="headline" data-en="Welcome<br><em>back.</em>" data-el="Καλώς<br><em>ήρθατε.</em>">Welcome<br><em>back.</em></h1>
+  <h1 class="headline" data-en-html="Welcome<br><em>back.</em>" data-el-html="Καλώς<br><em>ήρθατε.</em>">Welcome<br><em>back.</em></h1>
   <p class="subtext" data-en="Sign in to manage your appointments." data-el="Συνδεθείτε για να διαχειριστείτε τα ραντεβού σας.">Sign in to manage your appointments.</p>
-  <span class="bigm">B</span>
 </div>
 
 <div class="right">
   <a href="/" class="back" data-en="← Home" data-el="← Αρχική">← Home</a>
   <div class="lang-row">
-    <button class="lang-btn on" id="btnEN" onclick="setLang('en')">EN</button>
-    <button class="lang-btn" id="btnEL" onclick="setLang('el')">EL</button>
+    <button class="lang-btn on" id="btnEN">EN</button>
+    <button class="lang-btn" id="btnEL">EL</button>
   </div>
   <div class="form-box">
     <h2 class="form-title" data-en="Sign in" data-el="Σύνδεση">Sign in</h2>
     <p class="form-sub" data-en="Access your account" data-el="Πρόσβαση στον λογαριασμό σας">Access your account</p>
     <div class="tabs">
-      <button class="tab on" id="tabLogin" onclick="sw('login')" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
-      <button class="tab" id="tabReg" onclick="sw('reg')" data-en="Create Account" data-el="Εγγραφή">Create Account</button>
+      <button class="tab on" id="tabLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
+      <button class="tab" id="tabReg" data-en="Create Account" data-el="Εγγραφή">Create Account</button>
     </div>
 
     <div class="pane on" id="pLogin">
@@ -76,7 +75,7 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
       <div class="field"><label data-en="Email" data-el="Email">Email</label><input type="email" id="lemail" autocomplete="email"></div>
       <div class="field"><label data-en="Password" data-el="Κωδικός">Password</label><input type="password" id="lpass" autocomplete="current-password"></div>
       <button class="btn-s" id="btnLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
-      <div class="div" data-en="or" data-el="ή">or</div>
+      <div class="divider" data-en="or" data-el="ή">or</div>
       <a href="/auth/google" class="btn-g">
         <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 6.293C4.672 4.166 6.656 3.58 9 3.58z"/></svg>
         <span data-en="Continue with Google" data-el="Συνέχεια με Google">Continue with Google</span>
@@ -88,8 +87,8 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
       <div class="field"><label data-en="Full Name" data-el="Ονοματεπώνυμο">Full Name</label><input type="text" id="rname" autocomplete="name"></div>
       <div class="field"><label data-en="Email" data-el="Email">Email</label><input type="email" id="remail" autocomplete="email"></div>
       <div class="field"><label data-en="Password" data-el="Κωδικός">Password</label><input type="password" id="rpass" autocomplete="new-password"></div>
-      <button class="btn-s" id="btnReg" data-en="Create Account" data-el="Δημιουργία Λογαριασμού">Create Account</button>
-      <div class="div" data-en="or" data-el="ή">or</div>
+      <button class="btn-s" id="btnReg" data-en="Create Account" data-el="Δημιουργία">Create Account</button>
+      <div class="divider" data-en="or" data-el="ή">or</div>
       <a href="/auth/google" class="btn-g">
         <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 6.293C4.672 4.166 6.656 3.58 9 3.58z"/></svg>
         <span data-en="Continue with Google" data-el="Συνέχεια με Google">Continue with Google</span>
@@ -101,81 +100,79 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
 <script>
 var LANG = localStorage.getItem('lang') || 'en';
 
-function setLang(l) {
-  LANG = l; localStorage.setItem('lang', l);
-  document.getElementById('btnEN').className = 'lang-btn' + (l==='en'?' on':'');
-  document.getElementById('btnEL').className = 'lang-btn' + (l==='el'?' on':'');
+function applyLang() {
   document.querySelectorAll('[data-en]').forEach(function(el) {
-    var t = el.getAttribute('data-'+l) || el.getAttribute('data-en');
-    if (el.tagName==='H1'||el.tagName==='H2') el.innerHTML = t;
-    else el.textContent = t;
+    el.textContent = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
   });
+  document.querySelectorAll('[data-en-html]').forEach(function(el) {
+    el.innerHTML = el.getAttribute('data-' + LANG + '-html') || el.getAttribute('data-en-html');
+  });
+  document.getElementById('btnEN').className = 'lang-btn' + (LANG === 'en' ? ' on' : '');
+  document.getElementById('btnEL').className = 'lang-btn' + (LANG === 'el' ? ' on' : '');
 }
 
+document.getElementById('btnEN').addEventListener('click', function() { LANG = 'en'; localStorage.setItem('lang', LANG); applyLang(); });
+document.getElementById('btnEL').addEventListener('click', function() { LANG = 'el'; localStorage.setItem('lang', LANG); applyLang(); });
+
 function sw(t) {
-  document.getElementById('tabLogin').className = 'tab'+(t==='login'?' on':'');
-  document.getElementById('tabReg').className   = 'tab'+(t==='reg'?' on':'');
-  document.getElementById('pLogin').className   = 'pane'+(t==='login'?' on':'');
-  document.getElementById('pReg').className     = 'pane'+(t==='reg'?' on':'');
+  document.getElementById('tabLogin').className = 'tab' + (t === 'login' ? ' on' : '');
+  document.getElementById('tabReg').className   = 'tab' + (t === 'reg' ? ' on' : '');
+  document.getElementById('pLogin').className   = 'pane' + (t === 'login' ? ' on' : '');
+  document.getElementById('pReg').className     = 'pane' + (t === 'reg' ? ' on' : '');
 }
+document.getElementById('tabLogin').addEventListener('click', function() { sw('login'); });
+document.getElementById('tabReg').addEventListener('click', function() { sw('reg'); });
 
 function ajax(method, url, body, cb) {
   var x = new XMLHttpRequest();
   x.open(method, url); x.withCredentials = true;
-  if (body) x.setRequestHeader('Content-Type','application/json');
+  if (body) x.setRequestHeader('Content-Type', 'application/json');
   x.onload = function() { try { cb(x.status, JSON.parse(x.responseText)); } catch(e) { cb(x.status, {}); } };
   x.onerror = function() { cb(0, { error: 'Network error' }); };
   x.send(body ? JSON.stringify(body) : null);
 }
 
-function showErr(id, msg) { var e=document.getElementById(id); e.textContent=msg; e.className='err on'; }
+function showErr(id, msg) { var e = document.getElementById(id); e.textContent = msg; e.className = 'err on'; }
 
 document.getElementById('btnLogin').addEventListener('click', function() {
-  var em=document.getElementById('lemail').value.trim();
-  var pw=document.getElementById('lpass').value;
-  document.getElementById('lerr').className='err';
-  if (!em||!pw) return showErr('lerr', LANG==='el'?'Συμπληρώστε όλα τα πεδία':'Please fill in all fields.');
-  ajax('POST','/auth/login',{email:em,password:pw},function(s,d){
-    if (s===200) location.href=new URLSearchParams(location.search).get('redirect')||d.redirect||'/book';
-    else showErr('lerr', d.error||(LANG==='el'?'Αποτυχία σύνδεσης':'Login failed.'));
+  var em = document.getElementById('lemail').value.trim();
+  var pw = document.getElementById('lpass').value;
+  document.getElementById('lerr').className = 'err';
+  if (!em || !pw) return showErr('lerr', LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία' : 'Please fill in all fields.');
+  ajax('POST', '/auth/login', { email: em, password: pw }, function(s, d) {
+    if (s === 200) location.href = new URLSearchParams(location.search).get('redirect') || d.redirect || '/book';
+    else showErr('lerr', d.error || (LANG === 'el' ? 'Αποτυχία σύνδεσης' : 'Login failed.'));
   });
 });
 
 document.getElementById('btnReg').addEventListener('click', function() {
-  var n=document.getElementById('rname').value.trim();
-  var em=document.getElementById('remail').value.trim();
-  var pw=document.getElementById('rpass').value;
-  document.getElementById('rerr').className='err';
-  if (!n||!em||!pw) return showErr('rerr', LANG==='el'?'Συμπληρώστε όλα τα πεδία':'Please fill in all fields.');
-  if (pw.length<8) return showErr('rerr', LANG==='el'?'Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες':'Password must be at least 8 characters.');
-  ajax('POST','/auth/register',{name:n,email:em,password:pw},function(s,d){
-    if (s===200) location.href=d.redirect||'/book';
-    else showErr('rerr', d.error||(LANG==='el'?'Αποτυχία εγγραφής':'Registration failed.'));
+  var n = document.getElementById('rname').value.trim();
+  var em = document.getElementById('remail').value.trim();
+  var pw = document.getElementById('rpass').value;
+  document.getElementById('rerr').className = 'err';
+  if (!n || !em || !pw) return showErr('rerr', LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία' : 'Please fill in all fields.');
+  if (pw.length < 8) return showErr('rerr', LANG === 'el' ? 'Ελάχιστο 8 χαρακτήρες' : 'Min 8 characters.');
+  ajax('POST', '/auth/register', { name: n, email: em, password: pw }, function(s, d) {
+    if (s === 200) location.href = d.redirect || '/book';
+    else showErr('rerr', d.error || (LANG === 'el' ? 'Αποτυχία' : 'Registration failed.'));
   });
 });
 
 document.addEventListener('keydown', function(e) {
-  if (e.key!=='Enter') return;
+  if (e.key !== 'Enter') return;
   if (document.getElementById('pLogin').classList.contains('on')) document.getElementById('btnLogin').click();
   else document.getElementById('btnReg').click();
 });
 
-setLang(LANG);
+// Load business name
+ajax('GET', '/api/config/public', null, function(s, cfg) {
+  if (s === 200 && cfg && cfg.businessName) {
+    document.getElementById('bizName').textContent = cfg.businessName.toUpperCase();
+    document.title = cfg.businessName;
+  }
+});
 
-// Load business name from config
-(function(){
-  var xb=new XMLHttpRequest();
-  xb.open('GET','/api/config/public');
-  xb.onload=function(){
-    try{
-      var cfg=JSON.parse(xb.responseText);
-      var n=cfg.businessName||'Your Business';
-      document.querySelectorAll('#bizName,.bizName').forEach(function(el){el.textContent=n;});
-      document.title=n;
-    }catch(e){}
-  };
-  xb.send();
-})();
+applyLang();
 </script>
 </body>
 </html>
