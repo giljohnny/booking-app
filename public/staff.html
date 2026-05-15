@@ -448,7 +448,7 @@ function renderInfo(){
   var qrDiv=document.getElementById('qrDiv');
   qrDiv.innerHTML='';
   try{
-    new QRCode(qrDiv,{text:window.location.origin+'/book',width:180,height:180,colorDark:"#0a0a2e",
+    new QRCode(qrDiv,{text:window.location.origin+"/book",width:180,height:180,colorDark:"#0a0a2e",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
     setTimeout(function(){var c=qrDiv.querySelector('canvas');if(c)document.getElementById('qrDl').href=c.toDataURL();},400);
   }catch(e){qrDiv.textContent='QR unavailable';}
 }
