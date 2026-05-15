@@ -635,32 +635,43 @@ app.get('/staff',       serveStaff('staff.html'));
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// EMAIL TEST  (staff admin only — GET /staff/api/email-test)
+// EMAIL TEST  POST /staff/api/email-test  { "to": "someone@example.com" }
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/staff/api/email-test', requireAdmin, async (req, res) => {
-  try {
-    await email.testConnection();
-    // Send a real test email to confirm delivery
-    await email.send_raw(req.session.staff.id + '@test', req.currentStaff.name,
-      req.currentStaff.name + '@staff', 'Email Test', 'test');
-    res.json({ ok: true, message: 'Connection verified. Check your logs.' });
-  } catch(e) {
-    res.status(500).json({ ok: false, error: e.message });
-  }
-});
-
 app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
   const { to } = req.body;
-  if (!to) return res.status(400).json({ error: 'to address required' });
+  if (!to) return res.status(400).json({ error: '"to" email address is required.' });
   try {
+    // 1. Verify SMTP connection
     await email.testConnection();
-    const cfg = await db.getConfig(req.shopId);
-    // send a real test email
+    // 2. Send a real test email
+    const cfg  = await db.getConfig(req.shopId);
     const nodemailer = require('nodemailer');
-    res.json({ ok: true, configured: email.isConfigured() });
+    const transport  = nodemailer.createTransport({
+      host:   process.env.EMAIL_HOST || 'smtp.gmail.com',
+      port:   parseInt(process.env.EMAIL_PORT) || 587,
+      secure: process.env.EMAIL_SECURE === 'true' || parseInt(process.env.EMAIL_PORT) === 465,
+      auth:   { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+      tls:    { rejectUnauthorized: false },
+    });
+    const info = await transport.sendMail({
+      from:    process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      to,
+      subject: `Email Test — ${cfg.businessName}`,
+      html:    `<p>✅ Email is working correctly from <strong>${cfg.businessName}</strong>.</p><p style="color:#888;font-size:12px">Sent at ${new Date().toISOString()}</p>`,
+    });
+    res.json({ ok: true, messageId: info.messageId, to });
   } catch(e) {
-    res.status(500).json({ ok: false, error: e.message,
-      hint: 'Check EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS env vars' });
+    console.error('[email-test] Error:', e.message);
+    res.status(500).json({
+      ok:    false,
+      error: e.message,
+      hints: [
+        'EMAIL_USER must be your full Gmail address',
+        'EMAIL_PASS must be a Gmail App Password (16 chars, no spaces) — NOT your real password',
+        'Generate one at: myaccount.google.com → Security → App Passwords',
+        'EMAIL_HOST=smtp.gmail.com, EMAIL_PORT=587, EMAIL_SECURE=false',
+      ],
+    });
   }
 });
 
@@ -684,7 +695,7 @@ app.post('/api/waitlist', requireUser, async (req, res) => {
 
     const u = req.currentUser;
     const entry = {
-      id:          require('uuid').v4(),
+      id:          uuidv4(),
       userId:      u.id,
       userName:    u.name,
       userEmail:   u.email,
