@@ -1,7 +1,7 @@
 {
-  "name": "booking-app",
-  "version": "3.0.0",
-  "description": "Multi-shop Booking System — Supabase + Express",
+  "name": "booking-saas",
+  "version": "4.0.0",
+  "description": "Multi-shop Booking SaaS",
   "main": "server.js",
   "license": "MIT",
   "scripts": {
@@ -9,25 +9,21 @@
     "dev": "nodemon server.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.39.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "express-session": "^1.17.3",
-    "@supabase/supabase-js": "^2.39.0",
-    "passport": "^0.6.0",
-    "passport-google-oauth20": "^2.0.0",
-    "passport-local": "^1.0.0",
-    "bcryptjs": "^2.4.3",
-    "nodemailer": "^6.9.7",
-    "dotenv": "^16.3.1",
-    "uuid": "^9.0.0",
     "helmet": "^7.1.0",
-    "cors": "^2.8.5",
-    "express-rate-limit": "^7.1.5",
-    "moment-timezone": "^0.5.43"
+    "nodemailer": "^6.9.7",
+    "uuid": "^9.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=18"
   }
 }
+``
