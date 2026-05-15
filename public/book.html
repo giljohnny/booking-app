@@ -76,11 +76,15 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .dbt.on .dbtd{color:rgba(255,255,255,0.7)}
 .dbtn{font-size:.85rem;font-weight:500;pointer-events:none}
 /* Slots */
-.slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px}
-.slb{padding:.48rem .3rem;border:1.5px solid var(--bo);background:var(--w);border-radius:8px;font-family:inherit;font-size:.78rem;cursor:pointer;text-align:center;color:var(--tx);transition:all .15s}
-.slb:hover:not([disabled]){border-color:var(--blue);color:var(--blue)}
+.slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:5px}
+.slb{padding:.48rem .3rem;border:1.5px solid var(--bo);background:var(--w);border-radius:8px;font-family:inherit;font-size:.78rem;cursor:pointer;text-align:center;color:var(--tx);transition:all .15s;line-height:1.3}
+.slb:hover:not([disabled]):not(.wl-slot-btn){border-color:var(--blue);color:var(--blue)}
 .slb.on{background:var(--blue);border-color:var(--blue);color:var(--w)}
-.slb[disabled]{opacity:.2;cursor:not-allowed;text-decoration:line-through}
+/* Unavailable slot — shows waitlist option */
+.slb.unavail{opacity:1;cursor:pointer;border-color:rgba(161,98,7,0.3);color:#a16207;background:rgba(234,179,8,0.04);font-size:.72rem}
+.slb.unavail:hover{border-color:#a16207;background:rgba(234,179,8,0.1)}
+.slb.unavail.joined{background:rgba(234,179,8,0.12);border-color:#a16207;cursor:default;color:#a16207}
+.slb.unavail.loading{opacity:.5;cursor:default}
 .slmsg{color:var(--mu);font-size:.82rem;padding:.65rem 0}
 .nf{width:100%;background:var(--cr);border:1.5px solid var(--bo);border-radius:var(--r);padding:.78rem 1rem;font-family:inherit;font-size:.88rem;color:var(--tx);resize:vertical;min-height:80px;outline:none;transition:border-color .2s}
 .nf:focus{border-color:var(--blue)}
@@ -112,10 +116,10 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .dlnk.g{background:none;border:1.5px solid var(--bo);color:var(--mu)}
 .err-banner{background:rgba(192,0,10,0.07);border:1px solid rgba(192,0,10,0.2);border-radius:8px;padding:.7rem 1rem;font-size:.8rem;color:#c0000a;margin-bottom:.9rem;display:none}
 .err-banner.on{display:block}
-
-.wl-btn{width:100%;margin-top:.6rem;background:none;border:1.5px solid var(--bo);border-radius:8px;padding:.55rem 1rem;font-family:inherit;font-size:.76rem;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;color:var(--mu);transition:all .2s}
-.wl-btn:hover{border-color:#a16207;color:#a16207;background:rgba(234,179,8,0.05)}
-.wl-btn.joined{background:rgba(234,179,8,0.1);color:#a16207;border-color:#a16207;cursor:default}
+/* Waitlist legend */
+.slot-legend{display:flex;gap:1rem;margin-bottom:.75rem;flex-wrap:wrap}
+.slot-legend-item{display:flex;align-items:center;gap:.35rem;font-size:.68rem;color:var(--mu)}
+.slot-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -205,6 +209,11 @@ var gServices = [], gStaff = [];
 var DAYS_EN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var DAYS_EL = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
 
+// Track which slots the user has already joined waitlist for
+var gWaitlistJoined = {};
+
+function t(en, el) { return LANG === 'el' ? el : en; }
+
 function applyLang() {
   document.querySelectorAll('[data-en]').forEach(function(el) {
     el.textContent = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
@@ -257,7 +266,7 @@ ajax('GET', '/api/bookings/services', null, function(s, d) {
   renderServices(gServices);
 });
 
-// ── Load all staff (filtering by service happens client-side after step 1) ────
+// ── Load all staff ────────────────────────────────────────────────────────────
 ajax('GET', '/api/bookings/staff', null, function(s, d) {
   if (s !== 200 || !Array.isArray(d)) return;
   gStaff = d;
@@ -310,12 +319,11 @@ document.addEventListener('click', function(e) {
     clr('svc'); svc.classList.add('on');
     document.getElementById('n1').disabled = false;
     updateSummary();
-    // Reload staff for this service
     ajax('GET', '/api/bookings/staff?serviceId=' + gSvc.id, null, function(s, d) {
       if (s === 200 && Array.isArray(d)) {
         gStaff = d;
         if (gStf && !gStaff.find(function(x){ return x.id === gStf.id; })) {
-          gStf = null; // reset if previous staff can't do this service
+          gStf = null;
           document.getElementById('n2').disabled = true;
         }
       }
@@ -329,7 +337,10 @@ document.addEventListener('click', function(e) {
     updateSummary();
   } else if (dbt && !dbt.disabled && dbt.getAttribute('data-date')) {
     pickDate(dbt.getAttribute('data-date'));
-  } else if (slb && !slb.disabled && slb.getAttribute('data-time')) {
+  } else if (slb && slb.classList.contains('unavail') && !slb.classList.contains('joined') && !slb.classList.contains('loading')) {
+    // Waitlist click on a taken slot
+    joinWaitlist(slb.getAttribute('data-time'), slb);
+  } else if (slb && !slb.disabled && !slb.classList.contains('unavail') && slb.getAttribute('data-time')) {
     gTime = slb.getAttribute('data-time');
     clr('slb'); slb.classList.add('on');
     document.getElementById('n3').disabled = false;
@@ -389,41 +400,70 @@ function pickDate(iso) {
   gDate = iso; gTime = null;
   document.getElementById('n3').disabled = true;
   renderWeek(); updateSummary();
-  document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">' + (LANG === 'el' ? 'Φόρτωση…' : 'Loading…') + '</p>';
+  document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">' + t('Loading…', 'Φόρτωση…') + '</p>';
   ajax('GET', '/api/bookings/slots?date=' + iso + '&staffId=' + gStf.id + '&serviceId=' + gSvc.id, null, function(s, slots) {
     if (s !== 200 || !Array.isArray(slots)) {
       document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">Error loading slots.</p>'; return;
     }
-    var avail = slots.filter(function(sl){ return sl.available; }).length;
-    if (!avail) {
-      var wlHtml = '<div style="text-align:center;padding:1.2rem 0">'
-        + '<p class="slmsg" style="margin-bottom:.8rem">' + (LANG === 'el' ? 'Δεν υπάρχουν διαθέσιμες ώρες.' : 'No available slots for this day.') + '</p>'
-        + '<p style="font-size:.75rem;color:var(--mu);margin-bottom:.7rem">' + (LANG === 'el' ? 'Θέλετε να μπείτε στη λίστα αναμονής;' : 'Want to be notified if a slot opens up?') + '</p>';
-      // show a waitlist button for each booked slot
-      if (gStf && gSvc) {
-        wlHtml += '<div class="slg">';
-        slots.forEach(function(sl) {
-          wlHtml += '<button class="slb wl-slot-btn" data-time="' + sl.time + '" style="border-color:rgba(161,98,7,0.35);color:#a16207">' + sl.time + '<br><span style="font-size:.58rem;letter-spacing:.04em">waitlist</span></button>';
-        });
-        wlHtml += '</div>';
-      }
-      wlHtml += '</div>';
-      document.getElementById('slotsWrap').innerHTML = wlHtml;
 
-      document.querySelectorAll('.wl-slot-btn').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          var t = this.getAttribute('data-time');
-          joinWaitlist(t, this);
-        });
-      });
+    var hasAvail = slots.some(function(sl){ return sl.available; });
+    var hasTaken = slots.some(function(sl){ return !sl.available; });
+
+    // Legend
+    var legend = '<div class="slot-legend">';
+    legend += '<div class="slot-legend-item"><div class="slot-legend-dot" style="background:var(--blue)"></div>' + t('Available', 'Διαθέσιμο') + '</div>';
+    if (hasTaken) legend += '<div class="slot-legend-item"><div class="slot-legend-dot" style="background:rgba(161,98,7,0.25);border:1px solid rgba(161,98,7,0.4)"></div>' + t('Tap to join waitlist', 'Πατήστε για λίστα αναμονής') + '</div>';
+    legend += '</div>';
+
+    if (!hasAvail) {
+      var msg = '<p class="slmsg" style="margin-bottom:.6rem">' + t('No available slots — tap a time to join the waitlist.', 'Δεν υπάρχουν διαθέσιμες ώρες — πατήστε για λίστα αναμονής.') + '</p>';
+      document.getElementById('slotsWrap').innerHTML = legend + msg + renderSlotGrid(slots);
       return;
     }
-    var h = '<div class="slg">';
-    slots.forEach(function(sl) {
-      h += '<button class="slb"' + (!sl.available ? ' disabled' : '') + ' data-time="' + sl.time + '">' + sl.time + '</button>';
-    });
-    h += '</div>';
-    document.getElementById('slotsWrap').innerHTML = h;
+
+    document.getElementById('slotsWrap').innerHTML = legend + renderSlotGrid(slots);
+  });
+}
+
+function renderSlotGrid(slots) {
+  var h = '<div class="slg">';
+  slots.forEach(function(sl) {
+    var key = gDate + '_' + sl.time;
+    var alreadyJoined = !!gWaitlistJoined[key];
+    if (sl.available) {
+      h += '<button class="slb" data-time="' + sl.time + '">' + sl.time + '</button>';
+    } else if (alreadyJoined) {
+      h += '<button class="slb unavail joined" data-time="' + sl.time + '">'
+        + sl.time + '<br><span style="font-size:.58rem">✓ ' + t('waitlist', 'αναμονή') + '</span></button>';
+    } else {
+      h += '<button class="slb unavail" data-time="' + sl.time + '">'
+        + sl.time + '<br><span style="font-size:.58rem">+ ' + t('waitlist', 'αναμονή') + '</span></button>';
+    }
+  });
+  h += '</div>';
+  return h;
+}
+
+function joinWaitlist(time, btn) {
+  if (!gSvc || !gStf || !gDate) return;
+  btn.classList.add('loading');
+  btn.innerHTML = time + '<br><span style="font-size:.58rem">…</span>';
+  ajax('POST', '/api/waitlist', {
+    serviceId: gSvc.id,
+    staffId:   gStf.id,
+    date:      gDate,
+    time:      time,
+  }, function(s, d) {
+    btn.classList.remove('loading');
+    if (s === 200) {
+      var key = gDate + '_' + time;
+      gWaitlistJoined[key] = true;
+      btn.classList.add('joined');
+      btn.innerHTML = time + '<br><span style="font-size:.58rem">✓ ' + t('waitlist', 'αναμονή') + '</span>';
+    } else {
+      btn.innerHTML = time + '<br><span style="font-size:.58rem">+ ' + t('waitlist', 'αναμονή') + '</span>';
+      alert(d.error || t('Could not join waitlist.', 'Σφάλμα εγγραφής.'));
+    }
   });
 }
 
@@ -442,37 +482,15 @@ function setSum(id, val) {
   el.className = 'sv' + (val !== null ? '' : ' e');
 }
 
-
-function joinWaitlist(time, btn) {
-  if (!gSvc || !gStf || !gDate) return;
-  btn.disabled = true;
-  btn.innerHTML = '…';
-  ajax('POST', '/api/waitlist', {
-    serviceId: gSvc.id,
-    staffId:   gStf.id,
-    date:      gDate,
-    time:      time,
-  }, function(s, d) {
-    if (s === 200) {
-      btn.innerHTML = '✓<br><span style="font-size:.58rem">joined</span>';
-      btn.className = 'slb wl-btn joined';
-    } else {
-      btn.disabled = false;
-      btn.innerHTML = time + '<br><span style="font-size:.58rem;letter-spacing:.04em">waitlist</span>';
-      alert(d.error || 'Could not join waitlist.');
-    }
-  });
-}
-
 function doBook() {
   if (!gSvc || !gStf || !gDate || !gTime) {
-    alert(LANG === 'el' ? 'Παρακαλώ ολοκληρώστε όλα τα βήματα.' : 'Please complete all steps.'); return;
+    alert(t('Please complete all steps.', 'Παρακαλώ ολοκληρώστε όλα τα βήματα.')); return;
   }
   var btn = document.getElementById('n4');
   var errEl = document.getElementById('bookErr');
   errEl.className = 'err-banner';
   btn.disabled = true;
-  btn.textContent = LANG === 'el' ? 'Αποστολή…' : 'Booking…';
+  btn.textContent = t('Booking…', 'Αποστολή…');
 
   ajax('POST', '/api/bookings', {
     serviceId: gSvc.id,
@@ -482,10 +500,10 @@ function doBook() {
     notes:     document.getElementById('notes').value,
   }, function(s, d) {
     if (s !== 200) {
-      errEl.textContent = d.error || (LANG === 'el' ? 'Σφάλμα.' : 'Booking failed.');
+      errEl.textContent = d.error || t('Booking failed.', 'Σφάλμα.');
       errEl.className = 'err-banner on';
       btn.disabled = false;
-      btn.textContent = LANG === 'el' ? 'Κράτηση' : 'Book Appointment';
+      btn.textContent = t('Book Appointment', 'Κράτηση');
       return;
     }
     for (var i = 1; i <= 4; i++) {
