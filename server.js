@@ -1,17 +1,17 @@
 require('dotenv').config();
 
-const express     = require('express');
-const session     = require('express-session');
-const helmet      = require('helmet');
-const cors        = require('cors');
-const rateLimit   = require('express-rate-limit');
-const passport    = require('passport');
+const express  = require('express');
+const session  = require('express-session');
+const helmet   = require('helmet');
+const cors     = require('cors');
+const rateLimit= require('express-rate-limit');
+const passport = require('passport');
 const { Strategy: GoogleStrategy } = require('passport-google-oauth20');
 const { Strategy: LocalStrategy }  = require('passport-local');
-const bcrypt      = require('bcryptjs');
+const bcrypt   = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
-const moment      = require('moment-timezone');
-const path        = require('path');
+const moment   = require('moment-timezone');
+const path     = require('path');
 
 const db    = require('./lib/db');
 const staff = require('./lib/staff');
@@ -23,7 +23,7 @@ const TZ   = process.env.BUSINESS_TIMEZONE || 'Europe/Athens';
 
 app.set('trust proxy', 1);
 
-// ── Security ──────────────────────────────────────────────────────────────────
+// ── Security ─────────────────────────────────────────────────────────────────
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -37,17 +37,16 @@ app.use(helmet({
     },
   },
 }));
-
 app.use(cors({ origin: process.env.APP_URL, credentials: true }));
-app.use(express.json({ limit: '5mb' })); // allow base64 image uploads
+app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
-app.use('/auth',  rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }));
+app.use('/auth',  rateLimit({ windowMs: 15 * 60 * 1000, max: 50 }));
 app.use('/api',   rateLimit({ windowMs: 1  * 60 * 1000, max: 200 }));
 app.use('/staff', rateLimit({ windowMs: 1  * 60 * 1000, max: 200 }));
 
-// ── Session (in-memory) ───────────────────────────────────────────────────────
+// ── Session (in-memory) ──────────────────────────────────────────────────────
 app.use(session({
-  secret:            process.env.SESSION_SECRET || 'change-me-in-production',
+  secret:            process.env.SESSION_SECRET || 'change-me',
   resave:            false,
   saveUninitialized: false,
   cookie: {
@@ -58,11 +57,10 @@ app.use(session({
   },
 }));
 
-// ── Passport ──────────────────────────────────────────────────────────────────
+// ── Passport ─────────────────────────────────────────────────────────────────
 passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser(async (id, done) => {
-  try { done(null, await db.getUserById(id)); }
-  catch(e) { done(e); }
+  try { done(null, await db.getUserById(id)); } catch(e) { done(e); }
 });
 
 if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
@@ -76,14 +74,12 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
       if (!user) {
         const em = profile.emails[0].value;
         user = await db.getUserByEmail(em);
-        if (user) {
-          user.googleId = profile.id;
-          await db.saveUser(user);
-        } else {
+        if (user) { user.googleId = profile.id; await db.saveUser(user); }
+        else {
           user = {
             id: uuidv4(), googleId: profile.id, email: em,
             name: profile.displayName,
-            avatar: profile.photos?.[0]?.value || null,
+            avatar: profile.photos && profile.photos[0] ? profile.photos[0].value : null,
             provider: 'google', createdAt: new Date().toISOString()
           };
           await db.saveUser(user);
@@ -107,26 +103,23 @@ passport.use(new LocalStrategy({ usernameField: 'email' }, async (em, password, 
 app.use(passport.initialize());
 app.use(passport.session());
 
-// ── Static ────────────────────────────────────────────────────────────────────
+// ── Static ───────────────────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ── Middleware helpers ────────────────────────────────────────────────────────
+// ── Middleware ───────────────────────────────────────────────────────────────
 function requireCustomer(req, res, next) {
   if (req.isAuthenticated()) return next();
   return res.status(401).json({ error: 'Please log in to continue' });
 }
-
 function requireStaff(req, res, next) {
-  const key = req.headers['x-staff-key'] || (req.session && req.session.staffKey);
-  const s   = key ? staff.getStaffByKey(key) : null;
+  const key = req.session && req.session.staffKey;
+  const s = key ? staff.getStaffByKey(key) : null;
   if (!s) {
-    if (req.path.includes('/api/')) return res.status(401).json({ error: 'Staff authentication required' });
+    if (req.path.includes('/api/')) return res.status(401).json({ error: 'Staff auth required' });
     return res.redirect('/staff/login');
   }
-  req.staff = s;
-  next();
+  req.staff = s; next();
 }
-
 function requireAdmin(req, res, next) {
   if (req.staff && req.staff.id === 'staff1') return next();
   return res.status(403).json({ error: 'Admin only' });
@@ -181,7 +174,7 @@ app.get('/auth/logout', (req, res) => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  PUBLIC CONFIG (for HTML pages to fetch business name etc)
+//  PUBLIC CONFIG
 // ══════════════════════════════════════════════════════════════════════════════
 app.get('/api/config/public', async (req, res) => {
   try {
@@ -215,14 +208,13 @@ app.get('/api/bookings/staff', async (req, res) => {
     const list = staff.getStaffList();
     const profiles = await db.getStaffProfiles();
     res.json(list.map(s => ({
-      id: s.id,
-      name: s.name,
-      photo:    profiles[s.id]?.photo    || null,
-      bio_en:   profiles[s.id]?.bio_en   || '',
-      bio_el:   profiles[s.id]?.bio_el   || '',
-      title_en: profiles[s.id]?.title_en || 'Stylist',
-      title_el: profiles[s.id]?.title_el || 'Κομμωτής',
-      specialties: profiles[s.id]?.specialties || [],
+      id: s.id, name: s.name,
+      photo:    (profiles[s.id] && profiles[s.id].photo)    || null,
+      bio_en:   (profiles[s.id] && profiles[s.id].bio_en)   || '',
+      bio_el:   (profiles[s.id] && profiles[s.id].bio_el)   || '',
+      title_en: (profiles[s.id] && profiles[s.id].title_en) || 'Stylist',
+      title_el: (profiles[s.id] && profiles[s.id].title_el) || 'Κομμωτής',
+      specialties: (profiles[s.id] && profiles[s.id].specialties) || [],
     })));
   } catch(e) {
     res.json(staff.getStaffList().map(s => ({ id: s.id, name: s.name })));
@@ -254,7 +246,7 @@ app.post('/api/bookings', requireCustomer, async (req, res) => {
   try {
     const { serviceId, staffId, date, time, notes } = req.body;
     if (!serviceId || !staffId || !date || !time)
-      return res.status(400).json({ error: 'serviceId, staffId, date, time required' });
+      return res.status(400).json({ error: 'All booking fields required' });
     const services = await db.getServices();
     const svc      = services.find(s => s.id === serviceId);
     const stf      = staff.getStaffById(staffId);
@@ -298,7 +290,7 @@ app.delete('/api/bookings/:id', requireCustomer, async (req, res) => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  STAFF PAGES
+//  STAFF AUTH
 // ══════════════════════════════════════════════════════════════════════════════
 app.get('/staff/login', (req, res) =>
   res.sendFile('staff-login.html', { root: path.join(__dirname, 'public') })
@@ -338,7 +330,7 @@ app.get('/staff/api/staff-list', requireStaff, async (req, res) => {
     const profiles = await db.getStaffProfiles();
     res.json(staff.getStaffList().map(s => ({
       id: s.id, name: s.name,
-      photo: profiles[s.id]?.photo || null,
+      photo: (profiles[s.id] && profiles[s.id].photo) || null,
     })));
   } catch(e) {
     res.json(staff.getStaffList().map(s => ({ id: s.id, name: s.name })));
@@ -408,20 +400,12 @@ app.put('/staff/api/staff-services', requireStaff, requireAdmin, async (req, res
   catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
 
-// Staff profile (photo, bio, title, specialties) - any staff can edit their own
-app.get('/staff/api/profile/:id', requireStaff, async (req, res) => {
-  try {
-    const profiles = await db.getStaffProfiles();
-    res.json(profiles[req.params.id] || {});
-  } catch(e) { res.json({}); }
-});
+// Staff profiles (photo, bio, title, specialties)
 app.get('/staff/api/profiles', requireStaff, async (req, res) => {
-  try { res.json(await db.getStaffProfiles()); }
-  catch(e) { res.json({}); }
+  try { res.json(await db.getStaffProfiles()); } catch(e) { res.json({}); }
 });
 app.put('/staff/api/profile/:id', requireStaff, async (req, res) => {
   try {
-    // Allow staff to edit only their own profile, admin can edit any
     if (req.staff.id !== req.params.id && req.staff.id !== 'staff1') {
       return res.status(403).json({ error: 'You can only edit your own profile' });
     }
@@ -430,15 +414,16 @@ app.put('/staff/api/profile/:id', requireStaff, async (req, res) => {
   } catch(e) { console.error(e); res.status(500).json({ error: 'Server error' }); }
 });
 
-// ── Pages ─────────────────────────────────────────────────────────────────────
-app.get('/',            (req, res) => res.sendFile('index.html',        { root: path.join(__dirname, 'public') }));
-app.get('/login',       (req, res) => res.sendFile('login.html',        { root: path.join(__dirname, 'public') }));
-app.get('/book',        (req, res) => res.sendFile('book.html',         { root: path.join(__dirname, 'public') }));
-app.get('/my-bookings', (req, res) => res.sendFile('my-bookings.html',  { root: path.join(__dirname, 'public') }));
+// ── Page routes ──────────────────────────────────────────────────────────────
+app.get('/',            (req, res) => res.sendFile('index.html',       { root: path.join(__dirname, 'public') }));
+app.get('/login',       (req, res) => res.sendFile('login.html',       { root: path.join(__dirname, 'public') }));
+app.get('/book',        (req, res) => res.sendFile('book.html',        { root: path.join(__dirname, 'public') }));
+app.get('/my-bookings', (req, res) => res.sendFile('my-bookings.html', { root: path.join(__dirname, 'public') }));
 
 app.listen(PORT, () => {
   console.log(`Booking App running on port ${PORT}`);
   console.log(`NODE_ENV: ${process.env.NODE_ENV}`);
   console.log(`SHOP_ID: ${process.env.SHOP_ID || 'default'}`);
   console.log(`Google OAuth: ${process.env.GOOGLE_CLIENT_ID ? 'enabled' : 'NOT CONFIGURED'}`);
+  console.log(`GOOGLE_CALLBACK_URL: ${process.env.GOOGLE_CALLBACK_URL || 'NOT SET'}`);
 });
