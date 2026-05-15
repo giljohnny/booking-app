@@ -2,7 +2,6 @@ require('dotenv').config();
 
 const express     = require('express');
 const session     = require('express-session');
-const PgSession   = require('connect-pg-simple')(session);
 const helmet      = require('helmet');
 const cors        = require('cors');
 const rateLimit   = require('express-rate-limit');
@@ -46,15 +45,8 @@ app.use('/auth',  rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }));
 app.use('/api',   rateLimit({ windowMs: 1  * 60 * 1000, max: 120 }));
 app.use('/staff', rateLimit({ windowMs: 1  * 60 * 1000, max: 120 }));
 
-// ── Session via Supabase Postgres ─────────────────────────────────────────────
-const sessionStore = new PgSession({
-  conString: process.env.SUPABASE_DB_URL,
-  tableName: 'sessions',
-  createTableIfMissing: true,
-});
-
+// ── Session (in-memory — no DB URL needed) ────────────────────────────────────
 app.use(session({
-  store:             sessionStore,
   secret:            process.env.SESSION_SECRET || 'change-me-in-production',
   resave:            false,
   saveUninitialized: false,
@@ -81,13 +73,18 @@ passport.use(new GoogleStrategy({
   try {
     let user = await db.getUserByGoogleId(profile.id);
     if (!user) {
-      const email2 = profile.emails[0].value;
-      user = await db.getUserByEmail(email2);
+      const em = profile.emails[0].value;
+      user = await db.getUserByEmail(em);
       if (user) {
         user.googleId = profile.id;
         await db.saveUser(user);
       } else {
-        user = { id: uuidv4(), googleId: profile.id, email: email2, name: profile.displayName, avatar: profile.photos?.[0]?.value || null, provider: 'google', createdAt: new Date().toISOString() };
+        user = {
+          id: uuidv4(), googleId: profile.id, email: em,
+          name: profile.displayName,
+          avatar: profile.photos?.[0]?.value || null,
+          provider: 'google', createdAt: new Date().toISOString()
+        };
         await db.saveUser(user);
       }
     }
@@ -95,9 +92,9 @@ passport.use(new GoogleStrategy({
   } catch(e) { done(e); }
 }));
 
-passport.use(new LocalStrategy({ usernameField: 'email' }, async (email2, password, done) => {
+passport.use(new LocalStrategy({ usernameField: 'email' }, async (em, password, done) => {
   try {
-    const user = await db.getUserByEmail(email2);
+    const user = await db.getUserByEmail(em);
     if (!user || !user.password) return done(null, false, { message: 'Invalid email or password' });
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) return done(null, false, { message: 'Invalid email or password' });
@@ -108,7 +105,7 @@ passport.use(new LocalStrategy({ usernameField: 'email' }, async (email2, passwo
 app.use(passport.initialize());
 app.use(passport.session());
 
-// ── Static files ──────────────────────────────────────────────────────────────
+// ── Static ────────────────────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Middleware helpers ────────────────────────────────────────────────────────
@@ -130,9 +127,8 @@ function requireStaff(req, res, next) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  AUTH ROUTES
+//  AUTH
 // ══════════════════════════════════════════════════════════════════════════════
-
 app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
 
 app.get('/auth/google/callback',
@@ -146,7 +142,11 @@ app.post('/auth/register', async (req, res) => {
     if (!name || !em || !password) return res.status(400).json({ error: 'All fields required' });
     const existing = await db.getUserByEmail(em);
     if (existing) return res.status(409).json({ error: 'Email already registered' });
-    const user = { id: uuidv4(), name, email: em.toLowerCase(), password: await bcrypt.hash(password, 12), provider: 'local', createdAt: new Date().toISOString() };
+    const user = {
+      id: uuidv4(), name, email: em.toLowerCase(),
+      password: await bcrypt.hash(password, 12),
+      provider: 'local', createdAt: new Date().toISOString()
+    };
     await db.saveUser(user);
     req.login(user, err => {
       if (err) return res.status(500).json({ error: 'Login error' });
@@ -173,11 +173,10 @@ app.get('/auth/logout', (req, res) => {
 // ══════════════════════════════════════════════════════════════════════════════
 //  CUSTOMER API
 // ══════════════════════════════════════════════════════════════════════════════
-
 app.get('/api/me', (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).json(null);
-  const { id, name, email, avatar } = req.user;
-  res.json({ id, name, email, avatar });
+  const { id, name, email: em, avatar } = req.user;
+  res.json({ id, name, email: em, avatar });
 });
 
 app.get('/api/bookings/services', async (req, res) => {
@@ -207,7 +206,7 @@ app.get('/api/bookings/slots', async (req, res) => {
       cur.add(config.slotDuration, 'minutes');
     }
     res.json(slots);
-  } catch(e) { res.status(500).json({ error: 'Server error' }); }
+  } catch(e) { console.error(e); res.status(500).json({ error: 'Server error' }); }
 });
 
 app.post('/api/bookings', requireCustomer, async (req, res) => {
@@ -224,20 +223,13 @@ app.post('/api/bookings', requireCustomer, async (req, res) => {
     const conflict = dayBookings.find(b => b.staffId === staffId && b.time === time && b.status !== 'cancelled');
     if (conflict) return res.status(409).json({ error: 'Slot no longer available' });
     const booking = {
-      id:              uuidv4(),
-      userId:          req.user.id,
-      userName:        req.user.name,
-      userEmail:       req.user.email,
-      serviceId,
-      serviceName:     svc.name_en,
-      serviceDuration: svc.duration,
-      servicePrice:    svc.price,
-      staffId,
-      staffName:       stf.name,
-      date, time,
-      notes:           notes || '',
-      status:          'confirmed',
-      createdAt:       new Date().toISOString(),
+      id: uuidv4(),
+      userId: req.user.id, userName: req.user.name, userEmail: req.user.email,
+      serviceId, serviceName: svc.name_en || svc.name,
+      serviceDuration: svc.duration, servicePrice: svc.price,
+      staffId, staffName: stf.name,
+      date, time, notes: notes || '',
+      status: 'confirmed', createdAt: new Date().toISOString(),
     };
     await db.saveBooking(booking);
     email.sendBookingConfirmation(booking).catch(console.error);
@@ -246,10 +238,8 @@ app.post('/api/bookings', requireCustomer, async (req, res) => {
 });
 
 app.get('/api/bookings/mine', requireCustomer, async (req, res) => {
-  try {
-    const bookings = await db.getBookingsByUser(req.user.id);
-    res.json(bookings);
-  } catch(e) { res.status(500).json({ error: 'Server error' }); }
+  try { res.json(await db.getBookingsByUser(req.user.id)); }
+  catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
 
 app.delete('/api/bookings/:id', requireCustomer, async (req, res) => {
@@ -265,9 +255,8 @@ app.delete('/api/bookings/:id', requireCustomer, async (req, res) => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  STAFF PAGES
+//  STAFF PAGES & API
 // ══════════════════════════════════════════════════════════════════════════════
-
 app.get('/staff/login', (req, res) => res.sendFile('staff-login.html', { root: path.join(__dirname, 'public') }));
 
 app.post('/staff/login', (req, res) => {
@@ -288,26 +277,24 @@ app.get('/staff/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/staff/login'));
 });
 
-app.get('/staff', requireStaff, (req, res) => res.sendFile('staff.html', { root: path.join(__dirname, 'public') }));
+app.get('/staff', requireStaff, (req, res) =>
+  res.sendFile('staff.html', { root: path.join(__dirname, 'public') })
+);
 
-// ══════════════════════════════════════════════════════════════════════════════
-//  STAFF API
-// ══════════════════════════════════════════════════════════════════════════════
+app.get('/staff/api/me', requireStaff, (req, res) =>
+  res.json({ id: req.staff.id, name: req.staff.name })
+);
 
-app.get('/staff/api/me', requireStaff, (req, res) => {
-  res.json({ id: req.staff.id, name: req.staff.name });
-});
-
-app.get('/staff/api/staff-list', requireStaff, (req, res) => {
-  res.json(staff.getStaffList().map(s => ({ id: s.id, name: s.name })));
-});
+app.get('/staff/api/staff-list', requireStaff, (req, res) =>
+  res.json(staff.getStaffList().map(s => ({ id: s.id, name: s.name })))
+);
 
 app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   try {
     const date = req.query.date || moment.tz(TZ).format('YYYY-MM-DD');
     const all  = await db.getBookingsByDate(date);
     const out  = req.staff.id === 'staff1' ? all : all.filter(b => b.staffId === req.staff.id);
-    out.sort((a,b) => a.time > b.time ? 1 : -1);
+    out.sort((a, b) => a.time > b.time ? 1 : -1);
     res.json(out);
   } catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -316,12 +303,9 @@ app.get('/staff/api/bookings/range', requireStaff, async (req, res) => {
   try {
     const from = req.query.from || moment.tz(TZ).startOf('week').format('YYYY-MM-DD');
     const to   = req.query.to   || moment.tz(TZ).endOf('week').format('YYYY-MM-DD');
-    let bookings;
-    if (req.staff.id === 'staff1') {
-      bookings = await db.getAllBookingsInRange(from, to);
-    } else {
-      bookings = await db.getBookingsByStaff(req.staff.id, from, to);
-    }
+    const bookings = req.staff.id === 'staff1'
+      ? await db.getAllBookingsInRange(from, to)
+      : await db.getBookingsByStaff(req.staff.id, from, to);
     res.json(bookings);
   } catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -355,8 +339,10 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
   } catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
 
-app.get('/staff/api/services',  requireStaff, async (req, res) => { try { res.json(await db.getServices()); } catch(e) { res.status(500).json({ error: 'Server error' }); } });
-app.put('/staff/api/services',  requireStaff, async (req, res) => {
+app.get('/staff/api/services', requireStaff, async (req, res) => {
+  try { res.json(await db.getServices()); } catch(e) { res.status(500).json({ error: 'Server error' }); }
+});
+app.put('/staff/api/services', requireStaff, async (req, res) => {
   if (req.staff.id !== 'staff1') return res.status(403).json({ error: 'Admin only' });
   try { await db.saveServices(req.body); res.json({ ok: true }); } catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -378,7 +364,7 @@ app.put('/staff/api/staff-services', requireStaff, async (req, res) => {
   try { await db.saveStaffServices(req.body); res.json({ ok: true }); } catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
 
-// ── Page routes ───────────────────────────────────────────────────────────────
+// ── Pages ─────────────────────────────────────────────────────────────────────
 app.get('/',            (req, res) => res.sendFile('index.html',        { root: path.join(__dirname, 'public') }));
 app.get('/login',       (req, res) => res.sendFile('login.html',        { root: path.join(__dirname, 'public') }));
 app.get('/book',        (req, res) => res.sendFile('book.html',         { root: path.join(__dirname, 'public') }));
@@ -387,4 +373,5 @@ app.get('/my-bookings', (req, res) => res.sendFile('my-bookings.html',  { root: 
 app.listen(PORT, () => {
   console.log(`🚀 Booking App running on port ${PORT}`);
   console.log(`   NODE_ENV: ${process.env.NODE_ENV}`);
+  console.log(`   SHOP_ID:  ${process.env.SHOP_ID || 'default'}`);
 });
