@@ -17,7 +17,7 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
 .headline{font-family:'Cormorant Garamond',serif;font-size:clamp(2.2rem,4vw,3.4rem);font-weight:300;line-height:1.15;color:var(--w);margin-bottom:1.5rem}
 .headline em{font-style:italic;color:rgba(255,255,255,0.6)}
 .subtext{font-size:.88rem;color:rgba(255,255,255,0.38);line-height:1.7;max-width:280px}
-.right{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3rem 2rem;background:var(--w);position:relative}
+.right{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3rem 2rem;background:var(--w);position:relative;overflow-y:auto}
 .lang-row{position:absolute;top:1.5rem;right:2rem;display:flex;gap:.5rem;align-items:center}
 .lang-btn{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;background:var(--cr);border:1px solid var(--bo);border-radius:6px;padding:.28rem .65rem;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--mu);transition:all .2s}
 .lang-btn.on,.lang-btn:hover{background:var(--blue);color:var(--w);border-color:var(--blue)}
@@ -36,14 +36,15 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
 .field input{width:100%;background:var(--cr);border:1.5px solid var(--bo);border-radius:9px;padding:.82rem 1rem;font-family:inherit;font-size:.93rem;color:var(--tx);outline:none;transition:all .2s}
 .field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,0.1);background:var(--w)}
 .btn-s{width:100%;background:var(--blue);color:var(--w);border:none;border-radius:9px;padding:.9rem;font-family:inherit;font-size:.86rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:.4rem}
-.btn-s:hover{background:var(--bd);transform:translateY(-1px)}
+.btn-s:hover:not([disabled]){background:var(--bd);transform:translateY(-1px)}
+.btn-s[disabled]{opacity:.5;cursor:not-allowed}
 .divider{display:flex;align-items:center;gap:1rem;margin:1.3rem 0;color:var(--mu);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase}
 .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--bo)}
 .btn-g{width:100%;background:var(--w);color:var(--tx);border:1.5px solid var(--bo);border-radius:9px;padding:.82rem;font-family:inherit;font-size:.86rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.7rem;transition:all .2s;text-decoration:none}
 .btn-g:hover{border-color:var(--blue)}
 .err{background:rgba(192,0,10,0.07);border:1px solid rgba(192,0,10,0.2);border-radius:8px;padding:.65rem 1rem;font-size:.8rem;color:#c0000a;margin-bottom:.9rem;display:none}
 .err.on{display:block}
-@media(max-width:680px){body{flex-direction:column;overflow:auto}.left{width:100%;padding:2.2rem 1.8rem;min-height:auto}.headline{font-size:2rem;margin-bottom:.7rem}.subtext{display:none}.logo-row{margin-bottom:1.2rem}.right{padding:1.8rem 1.4rem}}
+@media(max-width:680px){body{flex-direction:column;overflow:auto}.left{width:100%;padding:2.2rem 1.8rem;min-height:auto}.headline{font-size:2rem;margin-bottom:.7rem}.subtext{display:none}.logo-row{margin-bottom:1.2rem}.right{padding:1.8rem 1.4rem;min-height:auto}}
 </style>
 </head>
 <body>
@@ -65,6 +66,10 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
   <div class="form-box">
     <h2 class="form-title" data-en="Sign in" data-el="Σύνδεση">Sign in</h2>
     <p class="form-sub" data-en="Access your account" data-el="Πρόσβαση στον λογαριασμό σας">Access your account</p>
+
+    <!-- Show error from URL param (e.g. google auth failure) -->
+    <div class="err" id="urlErr"></div>
+
     <div class="tabs">
       <button class="tab on" id="tabLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
       <button class="tab" id="tabReg" data-en="Create Account" data-el="Εγγραφή">Create Account</button>
@@ -76,7 +81,7 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
       <div class="field"><label data-en="Password" data-el="Κωδικός">Password</label><input type="password" id="lpass" autocomplete="current-password"></div>
       <button class="btn-s" id="btnLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
       <div class="divider" data-en="or" data-el="ή">or</div>
-      <a href="/auth/google" class="btn-g">
+      <a href="/auth/google" class="btn-g" id="gLoginBtn">
         <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 6.293C4.672 4.166 6.656 3.58 9 3.58z"/></svg>
         <span data-en="Continue with Google" data-el="Συνέχεια με Google">Continue with Google</span>
       </a>
@@ -99,6 +104,18 @@ body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;disp
 
 <script>
 var LANG = localStorage.getItem('lang') || 'en';
+var redirectTo = new URLSearchParams(location.search).get('redirect') || '/book';
+
+// Show URL error
+var urlError = new URLSearchParams(location.search).get('error');
+if (urlError) {
+  var ue = document.getElementById('urlErr');
+  ue.textContent = urlError === 'google' ? 'Google sign-in failed. Please try again.' : urlError;
+  ue.className = 'err on';
+}
+
+// Preserve redirect through Google OAuth
+document.getElementById('gLoginBtn').href = '/auth/google?redirect=' + encodeURIComponent(redirectTo);
 
 function applyLang() {
   document.querySelectorAll('[data-en]').forEach(function(el) {
@@ -133,27 +150,34 @@ function ajax(method, url, body, cb) {
 }
 
 function showErr(id, msg) { var e = document.getElementById(id); e.textContent = msg; e.className = 'err on'; }
+function clearErr(id) { document.getElementById(id).className = 'err'; }
 
 document.getElementById('btnLogin').addEventListener('click', function() {
   var em = document.getElementById('lemail').value.trim();
   var pw = document.getElementById('lpass').value;
-  document.getElementById('lerr').className = 'err';
+  clearErr('lerr');
   if (!em || !pw) return showErr('lerr', LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία' : 'Please fill in all fields.');
+  var btn = this; btn.disabled = true; btn.textContent = '…';
   ajax('POST', '/auth/login', { email: em, password: pw }, function(s, d) {
-    if (s === 200) location.href = new URLSearchParams(location.search).get('redirect') || d.redirect || '/book';
+    btn.disabled = false;
+    btn.textContent = LANG === 'el' ? 'Σύνδεση' : 'Sign In';
+    if (s === 200) location.href = d.redirect || redirectTo;
     else showErr('lerr', d.error || (LANG === 'el' ? 'Αποτυχία σύνδεσης' : 'Login failed.'));
   });
 });
 
 document.getElementById('btnReg').addEventListener('click', function() {
-  var n = document.getElementById('rname').value.trim();
+  var n  = document.getElementById('rname').value.trim();
   var em = document.getElementById('remail').value.trim();
   var pw = document.getElementById('rpass').value;
-  document.getElementById('rerr').className = 'err';
+  clearErr('rerr');
   if (!n || !em || !pw) return showErr('rerr', LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία' : 'Please fill in all fields.');
-  if (pw.length < 8) return showErr('rerr', LANG === 'el' ? 'Ελάχιστο 8 χαρακτήρες' : 'Min 8 characters.');
+  if (pw.length < 8) return showErr('rerr', LANG === 'el' ? 'Ελάχιστο 8 χαρακτήρες' : 'Minimum 8 characters.');
+  var btn = this; btn.disabled = true; btn.textContent = '…';
   ajax('POST', '/auth/register', { name: n, email: em, password: pw }, function(s, d) {
-    if (s === 200) location.href = d.redirect || '/book';
+    btn.disabled = false;
+    btn.textContent = LANG === 'el' ? 'Δημιουργία' : 'Create Account';
+    if (s === 200) location.href = d.redirect || redirectTo;
     else showErr('rerr', d.error || (LANG === 'el' ? 'Αποτυχία' : 'Registration failed.'));
   });
 });
@@ -164,12 +188,17 @@ document.addEventListener('keydown', function(e) {
   else document.getElementById('btnReg').click();
 });
 
-// Load business name
+// Business name
 ajax('GET', '/api/config/public', null, function(s, cfg) {
   if (s === 200 && cfg && cfg.businessName) {
     document.getElementById('bizName').textContent = cfg.businessName.toUpperCase();
-    document.title = cfg.businessName;
+    document.title = cfg.businessName + ' — Sign In';
   }
+});
+
+// Already logged in?
+ajax('GET', '/api/me', null, function(s, u) {
+  if (s === 200 && u && u.id) location.href = redirectTo;
 });
 
 applyLang();
