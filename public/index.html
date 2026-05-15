@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a56db">
+<title>Your Business</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--cr);color:var(--tx);font-family:'DM Sans',sans-serif;min-height:100vh}
+nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;position:sticky;top:0;z-index:100}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-size:1.2rem;letter-spacing:.12em;color:var(--w);text-decoration:none}
+.nav-r{display:flex;align-items:center;gap:1rem}
+.nl{color:rgba(255,255,255,0.65);text-decoration:none;font-size:.82rem;transition:color .2s;cursor:pointer;background:none;border:none;font-family:inherit}
+.nl:hover{color:var(--w)}
+.lang-btn{color:rgba(255,255,255,0.5);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:.3rem .7rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.lang-btn:hover{background:rgba(255,255,255,0.2);color:var(--w)}
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;background:linear-gradient(160deg,var(--bdp) 0%,#1a1a5e 50%,var(--bdp) 100%);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");pointer-events:none}
+.logo-svg{width:64px;height:64px;margin-bottom:2rem;opacity:.9}
+.hero h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,8vw,5rem);font-weight:300;line-height:1.1;color:var(--w);margin-bottom:1rem}
+.hero h1 em{font-style:italic;color:rgba(255,255,255,0.65)}
+.hero p{font-size:1rem;color:rgba(255,255,255,0.5);max-width:360px;line-height:1.6;margin-bottom:2.5rem}
+.btn-p{display:inline-block;background:var(--w);color:var(--bdp);padding:.85rem 2.4rem;border-radius:8px;font-size:.9rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:all .2s}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,0.3)}
+.btn-g{display:inline-block;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.7);padding:.75rem 1.8rem;border-radius:8px;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;transition:all .2s;margin-left:.8rem}
+.btn-g:hover{border-color:var(--w);color:var(--w)}
+.svcs{padding:5rem 2rem;max-width:900px;margin:auto}
+.slbl{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--blue);margin-bottom:.8rem}
+.stitle{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3rem);font-weight:300;margin-bottom:3rem}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1px;background:var(--bo);border:1px solid var(--bo);border-radius:8px;overflow:hidden}
+.sc{background:var(--w);padding:1.8rem;transition:background .2s}
+.sc:hover{background:#f0f4ff}
+.scn{font-size:1rem;margin-bottom:.3rem;font-weight:500}
+.scm{font-size:.8rem;color:var(--mu)}
+.scp{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--blue);margin-top:.8rem}
+.cta{background:var(--bdp);padding:4rem 2rem;text-align:center}
+.cta h2{font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:300;margin-bottom:1.5rem;color:var(--w)}
+footer{padding:2rem;text-align:center;color:var(--mu);font-size:.78rem;border-top:1px solid var(--bo)}
+footer a{color:var(--mu);text-decoration:none}
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-logo" href="/" id="bizName">YOUR BUSINESS</a>
+  <div class="nav-r">
+    <a href="/book" class="nl" data-en="Book Now" data-el="Κράτηση">Book Now</a>
+    <a href="/my-bookings" class="nl" data-en="My Bookings" data-el="Οι Κρατήσεις μου">My Bookings</a>
+    <a id="authLink" href="/login" class="nl" data-en="Sign In" data-el="Σύνδεση">Sign In</a>
+    <button class="lang-btn" onclick="toggleLang()">EL</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <svg class="logo-svg" viewBox="0 0 64 64" fill="none">
+    <circle cx="32" cy="32" r="30" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
+    <path d="M20 44 Q32 20 44 44" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" fill="none"/>
+    <path d="M24 38 Q32 24 40 38" stroke="rgba(255,255,255,0.4)" stroke-width="1" fill="none"/>
+    <circle cx="32" cy="18" r="3" fill="rgba(255,255,255,0.75)"/>
+  </svg>
+  <h1 data-en="The art of <em>looking</em><br>your finest" data-el="Η τέχνη να <em>δείχνεις</em><br>στα καλύτερά σου">The art of <em>looking</em><br>your finest</h1>
+  <p data-en="Premium hair and grooming services. Book your appointment online in seconds." data-el="Υπηρεσίες κομμωτηρίου premium. Κλείστε ραντεβού online σε δευτερόλεπτα.">Premium hair and grooming services. Book your appointment online in seconds.</p>
+  <div>
+    <a href="/book" class="btn-p" data-en="Book Appointment" data-el="Κλείστε Ραντεβού">Book Appointment</a>
+    <a href="/login" class="btn-g" data-en="Sign In" data-el="Σύνδεση">Sign In</a>
+  </div>
+</section>
+
+<section class="svcs">
+  <p class="slbl" data-en="What we offer" data-el="Οι Υπηρεσίες μας">What we offer</p>
+  <h2 class="stitle" data-en="Our Services" data-el="Υπηρεσίες">Our Services</h2>
+  <div class="sg" id="svcGrid"><div class="sc"><div class="scn">Loading…</div></div></div>
+</section>
+
+<section class="cta">
+  <h2 data-en="Ready for your next look?" data-el="Έτοιμοι για την επόμενη εμφάνισή σας;">Ready for your next look?</h2>
+  <a href="/book" class="btn-p" data-en="Book Now" data-el="Κράτηση Τώρα">Book Now</a>
+</section>
+
+<footer>
+  <p id="footerText">© 2025 Your Business</p>
+</footer>
+
+<script>
+var LANG = localStorage.getItem('lang') || 'en';
+
+function applyLang() {
+  document.querySelectorAll('[data-en]').forEach(function(el) {
+    var txt = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
+    if (el.tagName === 'H1' || el.tagName === 'H2') el.innerHTML = txt;
+    else el.textContent = txt;
+  });
+  document.querySelector('.lang-btn').textContent = LANG === 'en' ? 'EL' : 'EN';
+  document.documentElement.lang = LANG;
+}
+
+function toggleLang() {
+  LANG = LANG === 'en' ? 'el' : 'en';
+  localStorage.setItem('lang', LANG);
+  applyLang();
+  renderServices(window._svcs || []);
+}
+
+// Auth
+var x = new XMLHttpRequest();
+x.open('GET', '/api/me'); x.withCredentials = true;
+x.onload = function() {
+  if (x.status === 200) {
+    var u = JSON.parse(x.responseText);
+    if (u) {
+      var a = document.getElementById('authLink');
+      a.textContent = u.name.split(' ')[0];
+      a.href = '/my-bookings';
+    }
+  }
+};
+x.send();
+
+// Services
+var x2 = new XMLHttpRequest();
+x2.open('GET', '/api/bookings/services'); x2.withCredentials = true;
+x2.onload = function() {
+  window._svcs = JSON.parse(x2.responseText);
+  renderServices(window._svcs);
+};
+x2.send();
+
+function renderServices(svcs) {
+  document.getElementById('svcGrid').innerHTML = svcs.map(function(s) {
+    var name = LANG === 'el' && s.name_el ? s.name_el : (s.name_en || s.name || '');
+    return '<div class="sc"><div class="scn">' + name + '</div><div class="scm">' + s.duration + ' min</div><div class="scp">€' + s.price + '</div></div>';
+  }).join('');
+}
+
+applyLang();
+</script>
+</body>
+</html>
