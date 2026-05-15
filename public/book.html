@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#1a56db">
-<title data-en="Book" data-el="Κράτηση">Book</title>
+<title>Book</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e;--r:12px}
@@ -16,9 +16,8 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .nu{font-size:.8rem;color:rgba(255,255,255,0.5)}
 .nl{color:rgba(255,255,255,0.6);text-decoration:none;font-size:.8rem;background:none;border:none;cursor:pointer;font-family:inherit;transition:color .2s}
 .nl:hover{color:var(--w)}
-.lang-btn{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:.28rem .6rem;cursor:pointer;font-family:'DM Sans',sans-serif;color:rgba(255,255,255,0.6);transition:all .2s}
+.lang-btn{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:.28rem .6rem;cursor:pointer;font-family:inherit;color:rgba(255,255,255,0.7);transition:all .2s}
 .lang-btn:hover{color:var(--w);background:rgba(255,255,255,0.2)}
-/* Steps */
 .steps{display:flex;align-items:center;justify-content:center;padding:1rem 1.5rem;background:var(--w);border-bottom:1px solid var(--bo);overflow-x:auto;gap:0}
 .si{display:flex;align-items:center;gap:.4rem;flex-shrink:0}
 .sid{width:25px;height:25px;border-radius:50%;background:var(--bo);display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:500;color:var(--mu);transition:all .3s}
@@ -28,10 +27,8 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .si.done .sid{background:var(--bdp);color:var(--w)}
 .si.done .sil{color:var(--tx)}
 .sln{width:28px;height:2px;background:var(--bo);margin:0 .3rem;flex-shrink:0}
-/* Layout */
-.layout{max-width:920px;margin:1.6rem auto;padding:0 1.4rem;display:grid;grid-template-columns:1fr 260px;gap:1.4rem;align-items:start}
+.layout{max-width:960px;margin:1.6rem auto;padding:0 1.4rem;display:grid;grid-template-columns:1fr 260px;gap:1.4rem;align-items:start}
 @media(max-width:680px){.layout{grid-template-columns:1fr}.sum{order:-1}}
-/* Panel */
 .panel{background:var(--w);border-radius:var(--r);border:1px solid var(--bo);display:none}
 .panel.on{display:block}
 .ph{padding:1.2rem 1.4rem;border-bottom:1px solid var(--bo)}
@@ -41,28 +38,37 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .pf{display:flex;justify-content:space-between;align-items:center;padding:.95rem 1.4rem;border-top:1px solid var(--bo)}
 /* Services */
 .sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1px;background:var(--bo);border-radius:8px;overflow:hidden;border:1px solid var(--bo)}
-.svc{background:var(--w);padding:1.15rem;cursor:pointer;transition:background .15s;user-select:none;-webkit-user-select:none}
+.svc{background:var(--w);padding:1.15rem;cursor:pointer;transition:background .15s;user-select:none}
 .svc:hover{background:#f0f4ff}
 .svc.on{background:var(--bdp);color:var(--w)}
 .svc.on .svcs,.svc.on .svcp{color:rgba(255,255,255,0.55)}
 .svcn{font-size:.88rem;font-weight:500;margin-bottom:.18rem;pointer-events:none}
 .svcs{font-size:.72rem;color:var(--mu);pointer-events:none}
 .svcp{font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:var(--blue);margin-top:.38rem;pointer-events:none}
-/* Staff */
-.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:.7rem}
-.stf{border:1.5px solid var(--bo);border-radius:var(--r);padding:1rem .7rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--w);user-select:none;-webkit-user-select:none}
-.stf:hover{border-color:var(--blue);transform:translateY(-1px)}
-.stf.on{border-color:var(--blue);background:var(--blue);color:var(--w)}
-.stav{width:42px;height:42px;border-radius:50%;background:var(--cr);margin:0 auto .55rem;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--blue);border:1.5px solid var(--bo);pointer-events:none}
-.stf.on .stav{background:rgba(255,255,255,0.2);color:var(--w);border-color:rgba(255,255,255,0.3)}
-.stn{font-size:.8rem;font-weight:500;pointer-events:none}
+/* Pokemon-style staff cards */
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem}
+.stf{position:relative;border-radius:16px;cursor:pointer;transition:all .3s cubic-bezier(.34,1.56,.64,1);overflow:hidden;user-select:none;background:linear-gradient(135deg,#1a1a5e 0%,#0a0a2e 100%);box-shadow:0 4px 12px rgba(10,10,46,0.15),inset 0 0 0 1px rgba(26,86,219,0.2);aspect-ratio:3/4}
+.stf::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 0%,rgba(26,86,219,0.35) 0%,transparent 50%);pointer-events:none;transition:opacity .3s;opacity:.7}
+.stf::after{content:'';position:absolute;inset:3px;border-radius:13px;border:1px solid rgba(255,255,255,0.08);pointer-events:none}
+.stf:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 14px 30px rgba(26,86,219,0.35),inset 0 0 0 1px rgba(26,86,219,0.5)}
+.stf:hover::before{opacity:1}
+.stf.on{transform:translateY(-4px) scale(1.02);box-shadow:0 14px 36px rgba(26,86,219,0.55),inset 0 0 0 2px var(--blue),0 0 0 4px rgba(26,86,219,0.2)}
+.stf.on::before{opacity:1;background:radial-gradient(circle at 30% 0%,rgba(26,86,219,0.55) 0%,transparent 50%)}
+.stf-photo{position:absolute;top:14px;left:14px;right:14px;bottom:50%;border-radius:10px;background:rgba(255,255,255,0.08);overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.1)}
+.stf-photo img{width:100%;height:100%;object-fit:cover}
+.stf-initial{font-family:'Cormorant Garamond',serif;font-size:3.5rem;color:rgba(255,255,255,0.85);text-shadow:0 2px 8px rgba(0,0,0,0.3)}
+.stf-info{position:absolute;left:14px;right:14px;bottom:14px;height:46%;display:flex;flex-direction:column;justify-content:flex-end;padding:.5rem .25rem 0;pointer-events:none}
+.stf-name{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--w);font-weight:400;margin-bottom:.15rem;line-height:1.1}
+.stf-title{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,0.55);margin-bottom:.4rem}
+.stf-specs{display:flex;flex-wrap:wrap;gap:.2rem;margin-top:.2rem}
+.stf-spec{font-size:.55rem;background:rgba(26,86,219,0.3);color:rgba(255,255,255,0.9);padding:.12rem .4rem;border-radius:8px;border:1px solid rgba(26,86,219,0.45);letter-spacing:.04em;text-transform:uppercase}
 /* Week */
 .wn{display:flex;align-items:center;gap:.7rem;margin-bottom:.9rem}
-.wnb{width:31px;height:31px;border:1px solid var(--bo);background:none;border-radius:8px;cursor:pointer;font-size:.88rem;transition:all .15s;display:flex;align-items:center;justify-content:center;font-family:inherit;color:var(--tx)}
+.wnb{width:31px;height:31px;border:1px solid var(--bo);background:none;border-radius:8px;cursor:pointer;font-size:.88rem;display:flex;align-items:center;justify-content:center;font-family:inherit;color:var(--tx);transition:all .15s}
 .wnb:hover{border-color:var(--blue);color:var(--blue)}
 .wl{font-family:'Cormorant Garamond',serif;font-size:1rem;flex:1}
 .wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:1rem}
-.dbt{aspect-ratio:1;border:1.5px solid var(--bo);background:var(--w);border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:all .2s;padding:.15rem;font-family:inherit;font-size:1rem;color:var(--tx)}
+.dbt{aspect-ratio:1;border:1.5px solid var(--bo);background:var(--w);border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:.15rem;font-family:inherit;font-size:1rem;color:var(--tx);transition:all .2s}
 .dbt:hover:not([disabled]){border-color:var(--blue)}
 .dbt.on{background:var(--blue);border-color:var(--blue);color:var(--w)}
 .dbt[disabled]{opacity:.2;cursor:not-allowed}
@@ -71,18 +77,16 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .dbtn{font-size:.85rem;font-weight:500;pointer-events:none}
 /* Slots */
 .slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px}
-.slb{padding:.48rem .3rem;border:1.5px solid var(--bo);background:var(--w);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.78rem;cursor:pointer;transition:all .15s;text-align:center;color:var(--tx)}
+.slb{padding:.48rem .3rem;border:1.5px solid var(--bo);background:var(--w);border-radius:8px;font-family:inherit;font-size:.78rem;cursor:pointer;text-align:center;color:var(--tx);transition:all .15s}
 .slb:hover:not([disabled]){border-color:var(--blue);color:var(--blue)}
 .slb.on{background:var(--blue);border-color:var(--blue);color:var(--w)}
 .slb[disabled]{opacity:.2;cursor:not-allowed;text-decoration:line-through}
 .slmsg{color:var(--mu);font-size:.82rem;padding:.65rem 0}
-/* Notes */
-.nf{width:100%;background:var(--cr);border:1.5px solid var(--bo);border-radius:var(--r);padding:.78rem 1rem;font-family:'DM Sans',sans-serif;font-size:.88rem;color:var(--tx);resize:vertical;min-height:80px;outline:none;transition:border-color .2s}
+.nf{width:100%;background:var(--cr);border:1.5px solid var(--bo);border-radius:var(--r);padding:.78rem 1rem;font-family:inherit;font-size:.88rem;color:var(--tx);resize:vertical;min-height:80px;outline:none;transition:border-color .2s}
 .nf:focus{border-color:var(--blue)}
-/* Buttons */
-.bback{background:none;border:1.5px solid var(--bo);border-radius:8px;padding:.58rem 1.2rem;font-family:'DM Sans',sans-serif;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--mu);transition:all .15s}
+.bback{background:none;border:1.5px solid var(--bo);border-radius:8px;padding:.58rem 1.2rem;font-family:inherit;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--mu);transition:all .15s}
 .bback:hover{border-color:var(--tx);color:var(--tx)}
-.bnext{background:var(--blue);color:var(--w);border:none;border-radius:8px;padding:.63rem 1.6rem;font-family:'DM Sans',sans-serif;font-size:.76rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s}
+.bnext{background:var(--blue);color:var(--w);border:none;border-radius:8px;padding:.63rem 1.6rem;font-family:inherit;font-size:.76rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s}
 .bnext:hover:not([disabled]){background:var(--bd);transform:translateY(-1px)}
 .bnext[disabled]{opacity:.28;cursor:not-allowed;transform:none}
 /* Summary */
@@ -100,7 +104,7 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .sumprv{font-family:'Cormorant Garamond',serif;font-size:1.65rem;color:var(--blue)}
 /* Done */
 .done{text-align:center;padding:2.8rem 2rem}
-.dico{width:66px;height:66px;background:rgba(26,86,219,0.08);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1.3rem;font-size:1.8rem}
+.dico{width:66px;height:66px;background:rgba(26,86,219,0.08);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1.3rem;font-size:1.8rem;color:var(--blue)}
 .dtit{font-family:'Cormorant Garamond',serif;font-size:1.85rem;font-weight:300;margin-bottom:.4rem}
 .dsub{color:var(--mu);font-size:.84rem;margin-bottom:1.7rem}
 .dlnk{display:inline-block;background:var(--blue);color:var(--w);padding:.68rem 1.6rem;border-radius:8px;text-decoration:none;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;margin:.25rem;transition:background .2s}
@@ -115,7 +119,7 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
     <span class="nu" id="navUser"></span>
     <a href="/my-bookings" class="nl" data-en="My Bookings" data-el="Κρατήσεις">My Bookings</a>
     <a href="/auth/logout" class="nl" data-en="Sign Out" data-el="Αποσύνδεση">Sign Out</a>
-    <button class="lang-btn" onclick="toggleLang()" id="langBtn">EL</button>
+    <button class="lang-btn" id="langBtn">EL</button>
   </div>
 </nav>
 
@@ -153,16 +157,16 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
     <div class="panel" id="p4">
       <div class="ph"><p class="pt" data-en="Step 4 of 4" data-el="Βήμα 4 από 4">Step 4 of 4</p><h2 class="ptitle" data-en="Confirm your booking" data-el="Επιβεβαίωση κράτησης">Confirm your booking</h2></div>
       <div class="pb">
-        <label style="display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:.45rem" data-en="Notes for your stylist (optional)" data-el="Σημειώσεις για τον κομμωτή (προαιρετικό)">Notes for your stylist (optional)</label>
+        <label style="display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:.45rem" data-en="Notes (optional)" data-el="Σημειώσεις (προαιρετικό)">Notes (optional)</label>
         <textarea class="nf" id="notes"></textarea>
       </div>
-      <div class="pf"><button class="bback" id="b4" data-en="← Back" data-el="← Πίσω">← Back</button><button class="bnext" id="n4" data-en="Book Appointment" data-el="Κράτηση Ραντεβού">Book Appointment</button></div>
+      <div class="pf"><button class="bback" id="b4" data-en="← Back" data-el="← Πίσω">← Back</button><button class="bnext" id="n4" data-en="Book Appointment" data-el="Κράτηση">Book Appointment</button></div>
     </div>
     <div class="panel" id="pdone">
       <div class="done">
         <div class="dico">✓</div>
         <h2 class="dtit" data-en="You're all set!" data-el="Η κράτηση ολοκληρώθηκε!">You're all set!</h2>
-        <p class="dsub" data-en="A confirmation has been sent to your email." data-el="Έχει σταλεί επιβεβαίωση στο email σας.">A confirmation has been sent to your email.</p>
+        <p class="dsub" data-en="Confirmation sent to your email." data-el="Στάλθηκε επιβεβαίωση στο email.">Confirmation sent to your email.</p>
         <a href="/my-bookings" class="dlnk" data-en="View My Bookings" data-el="Οι Κρατήσεις μου">View My Bookings</a>
         <a href="/" class="dlnk g" data-en="Home" data-el="Αρχική">Home</a>
       </div>
@@ -184,227 +188,227 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 
 <script>
 var LANG = localStorage.getItem('lang') || 'en';
-var gSvc=null, gStf=null, gDate=null, gTime=null, gWeek=0;
-var gServices=[], gStaff=[];
-var DAYS_EN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-var DAYS_EL=['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
+var gSvc = null, gStf = null, gDate = null, gTime = null, gWeek = 0;
+var gServices = [], gStaff = [];
+var DAYS_EN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var DAYS_EL = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
 
 function applyLang() {
   document.querySelectorAll('[data-en]').forEach(function(el) {
-    var t = el.getAttribute('data-'+LANG) || el.getAttribute('data-en');
-    if (el.tagName==='H1'||el.tagName==='H2'||el.tagName==='TITLE') el.innerHTML=t;
-    else el.textContent=t;
+    el.textContent = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
   });
-  document.getElementById('langBtn').textContent = LANG==='en'?'EL':'EN';
-}
-
-function toggleLang() {
-  LANG = LANG==='en'?'el':'en';
-  localStorage.setItem('lang',LANG);
-  applyLang();
+  document.getElementById('langBtn').textContent = LANG === 'en' ? 'EL' : 'EN';
   renderServices(gServices);
   renderStaff(gStaff);
+  updateSummary();
 }
 
-function ajax(m,u,b,cb) {
-  var x=new XMLHttpRequest(); x.open(m,u); x.withCredentials=true;
-  if(b) x.setRequestHeader('Content-Type','application/json');
-  x.onload=function(){try{cb(x.status,JSON.parse(x.responseText));}catch(e){cb(x.status,{});}};
-  x.onerror=function(){cb(0,{error:'Network error'});};
-  x.send(b?JSON.stringify(b):null);
+document.getElementById('langBtn').addEventListener('click', function() {
+  LANG = LANG === 'en' ? 'el' : 'en';
+  localStorage.setItem('lang', LANG);
+  applyLang();
+});
+
+function ajax(m, u, b, cb) {
+  var x = new XMLHttpRequest();
+  x.open(m, u); x.withCredentials = true;
+  if (b) x.setRequestHeader('Content-Type', 'application/json');
+  x.onload = function() { try { cb(x.status, JSON.parse(x.responseText)); } catch(e) { cb(x.status, {}); } };
+  x.onerror = function() { cb(0, { error: 'Network error' }); };
+  x.send(b ? JSON.stringify(b) : null);
 }
 
-// Auth
-ajax('GET','/api/me',null,function(s,u){
-  if(s!==200||!u||!u.id){location.href='/login?redirect=/book';return;}
-  document.getElementById('navUser').textContent=u.name?u.name.split(' ')[0]:'';
+// ── Init ─────────────────────────────────────────────────────────────────────
+ajax('GET', '/api/me', null, function(s, u) {
+  if (s !== 200 || !u || !u.id) { location.href = '/login?redirect=/book'; return; }
+  document.getElementById('navUser').textContent = u.name ? u.name.split(' ')[0] : '';
 });
 
-// Load
-ajax('GET','/api/bookings/services',null,function(s,d){
-  if(s!==200||!Array.isArray(d))return;
-  gServices=d; renderServices(gServices);
+ajax('GET', '/api/config/public', null, function(s, cfg) {
+  if (s === 200 && cfg && cfg.businessName) {
+    document.getElementById('bizName').textContent = cfg.businessName.toUpperCase();
+    document.title = cfg.businessName;
+  }
 });
-ajax('GET','/api/bookings/staff',null,function(s,d){
-  if(s!==200||!Array.isArray(d))return;
-  gStaff=d; renderStaff(gStaff);
+
+ajax('GET', '/api/bookings/services', null, function(s, d) {
+  if (s !== 200 || !Array.isArray(d)) return;
+  gServices = d;
+  renderServices(gServices);
+});
+
+ajax('GET', '/api/bookings/staff', null, function(s, d) {
+  if (s !== 200 || !Array.isArray(d)) return;
+  gStaff = d;
+  renderStaff(gStaff);
 });
 
 function renderServices(svcs) {
-  if(!svcs.length)return;
-  var h='';
-  for(var i=0;i<svcs.length;i++){
-    var s=svcs[i];
-    var name=LANG==='el'&&s.name_el?s.name_el:(s.name_en||s.name||'');
-    h+='<div class="svc" data-i="'+i+'"><div class="svcn">'+name+'</div><div class="svcs">'+s.duration+' min</div><div class="svcp">€'+s.price+'</div></div>';
-  }
-  document.getElementById('svcGrid').innerHTML=h;
-  // Re-apply selection
-  if(gSvc){
-    var els=document.getElementsByClassName('svc');
-    for(var j=0;j<els.length;j++){
-      if(parseInt(els[j].getAttribute('data-i'))===gServices.indexOf(gSvc)) els[j].classList.add('on');
-    }
-  }
+  if (!svcs.length) return;
+  document.getElementById('svcGrid').innerHTML = svcs.map(function(s, i) {
+    var name = (LANG === 'el' && s.name_el) ? s.name_el : (s.name_en || s.name || '');
+    return '<div class="svc' + (gSvc && gSvc.id === s.id ? ' on' : '') + '" data-i="' + i + '">'
+      + '<div class="svcn">' + name + '</div>'
+      + '<div class="svcs">' + s.duration + ' min</div>'
+      + '<div class="svcp">€' + s.price + '</div></div>';
+  }).join('');
 }
 
 function renderStaff(stf) {
-  if(!stf.length)return;
-  var h='';
-  for(var i=0;i<stf.length;i++){
-    var s=stf[i];
-    h+='<div class="stf" data-i="'+i+'"><div class="stav">'+s.name[0]+'</div><div class="stn">'+s.name+'</div></div>';
-  }
-  document.getElementById('stfGrid').innerHTML=h;
-  if(gStf){
-    var els=document.getElementsByClassName('stf');
-    for(var j=0;j<els.length;j++){
-      if(parseInt(els[j].getAttribute('data-i'))===gStaff.indexOf(gStf)) els[j].classList.add('on');
-    }
-  }
+  if (!stf.length) return;
+  document.getElementById('stfGrid').innerHTML = stf.map(function(s, i) {
+    var title = (LANG === 'el' && s.title_el) ? s.title_el : (s.title_en || 'Stylist');
+    var photoBlock = s.photo
+      ? '<img src="' + s.photo + '" alt="' + s.name + '">'
+      : '<span class="stf-initial">' + s.name[0] + '</span>';
+    var specs = (s.specialties || []).slice(0, 3).map(function(sp) {
+      return '<span class="stf-spec">' + sp + '</span>';
+    }).join('');
+    return '<div class="stf' + (gStf && gStf.id === s.id ? ' on' : '') + '" data-i="' + i + '">'
+      + '<div class="stf-photo">' + photoBlock + '</div>'
+      + '<div class="stf-info">'
+      +   '<div class="stf-name">' + s.name + '</div>'
+      +   '<div class="stf-title">' + title + '</div>'
+      +   (specs ? '<div class="stf-specs">' + specs + '</div>' : '')
+      + '</div></div>';
+  }).join('');
 }
 
-// Single body delegation
-document.addEventListener('click',function(e){
-  var el=e.target;
-  var svc=up(el,'svc'); var stf=up(el,'stf'); var dbt=up(el,'dbt'); var slb=up(el,'slb');
-  if(svc){
-    var i=parseInt(svc.getAttribute('data-i'),10);
-    if(isNaN(i)||!gServices[i])return;
-    gSvc=gServices[i];
+function up(el, cls) { var c = el; while (c && c.tagName !== 'BODY') { if (c.classList && c.classList.contains(cls)) return c; c = c.parentElement; } return null; }
+function clr(cls) { var els = document.getElementsByClassName(cls); for (var i = 0; i < els.length; i++) els[i].classList.remove('on'); }
+
+document.addEventListener('click', function(e) {
+  var el = e.target;
+  var svc = up(el, 'svc'), stf = up(el, 'stf'), dbt = up(el, 'dbt'), slb = up(el, 'slb');
+  if (svc) {
+    var i = parseInt(svc.getAttribute('data-i'), 10);
+    if (isNaN(i) || !gServices[i]) return;
+    gSvc = gServices[i];
     clr('svc'); svc.classList.add('on');
-    document.getElementById('n1').disabled=false;
-    sum(); return;
-  }
-  if(stf){
-    var i2=parseInt(stf.getAttribute('data-i'),10);
-    if(isNaN(i2)||!gStaff[i2])return;
-    gStf={id:gStaff[i2].id,name:gStaff[i2].name};
+    document.getElementById('n1').disabled = false;
+    updateSummary();
+  } else if (stf) {
+    var i2 = parseInt(stf.getAttribute('data-i'), 10);
+    if (isNaN(i2) || !gStaff[i2]) return;
+    gStf = { id: gStaff[i2].id, name: gStaff[i2].name };
     clr('stf'); stf.classList.add('on');
-    document.getElementById('n2').disabled=false;
-    sum(); return;
-  }
-  if(dbt&&!dbt.disabled&&dbt.getAttribute('data-date')){pickDate(dbt.getAttribute('data-date'));return;}
-  if(slb&&!slb.disabled&&slb.getAttribute('data-time')){
-    gTime=slb.getAttribute('data-time');
+    document.getElementById('n2').disabled = false;
+    updateSummary();
+  } else if (dbt && !dbt.disabled && dbt.getAttribute('data-date')) {
+    pickDate(dbt.getAttribute('data-date'));
+  } else if (slb && !slb.disabled && slb.getAttribute('data-time')) {
+    gTime = slb.getAttribute('data-time');
     clr('slb'); slb.classList.add('on');
-    document.getElementById('n3').disabled=false;
-    sum(); return;
+    document.getElementById('n3').disabled = false;
+    updateSummary();
   }
 });
 
-document.getElementById('n1').addEventListener('click',function(){goStep(2);});
-document.getElementById('n2').addEventListener('click',function(){goStep(3);});
-document.getElementById('n3').addEventListener('click',function(){goStep(4);});
-document.getElementById('n4').addEventListener('click',function(){doBook();});
-document.getElementById('b2').addEventListener('click',function(){goStep(1);});
-document.getElementById('b3').addEventListener('click',function(){goStep(2);});
-document.getElementById('b4').addEventListener('click',function(){goStep(3);});
-document.getElementById('wPrev').addEventListener('click',function(){gWeek--;renderWeek();});
-document.getElementById('wNext').addEventListener('click',function(){gWeek++;renderWeek();});
+document.getElementById('n1').addEventListener('click', function() { goStep(2); });
+document.getElementById('n2').addEventListener('click', function() { goStep(3); });
+document.getElementById('n3').addEventListener('click', function() { goStep(4); });
+document.getElementById('n4').addEventListener('click', function() { doBook(); });
+document.getElementById('b2').addEventListener('click', function() { goStep(1); });
+document.getElementById('b3').addEventListener('click', function() { goStep(2); });
+document.getElementById('b4').addEventListener('click', function() { goStep(3); });
+document.getElementById('wPrev').addEventListener('click', function() { gWeek--; renderWeek(); });
+document.getElementById('wNext').addEventListener('click', function() { gWeek++; renderWeek(); });
 
-function goStep(n){
-  for(var i=1;i<=4;i++){
-    document.getElementById('p'+i).classList.toggle('on',i===n);
-    var si=document.getElementById('si'+i);
-    si.classList.remove('active','done');
-    if(i===n)si.classList.add('active');
-    if(i<n)si.classList.add('done');
+function goStep(n) {
+  for (var i = 1; i <= 4; i++) {
+    document.getElementById('p' + i).classList.toggle('on', i === n);
+    var si = document.getElementById('si' + i);
+    si.classList.remove('active', 'done');
+    if (i === n) si.classList.add('active');
+    if (i < n)  si.classList.add('done');
   }
-  if(n===3)renderWeek();
+  if (n === 3) renderWeek();
 }
 
-function renderWeek(){
-  var today=new Date(); today.setHours(0,0,0,0);
-  var base=new Date(today); base.setDate(today.getDate()+gWeek*7);
-  var dow=base.getDay(); if(dow===0)dow=7;
-  var mon=new Date(base); mon.setDate(base.getDate()-dow+1);
-  var DAYS=LANG==='el'?DAYS_EL:DAYS_EN;
-  var h='';
-  for(var i=0;i<7;i++){
-    var d=new Date(mon); d.setDate(mon.getDate()+i); d.setHours(0,0,0,0);
-    var iso=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-    var past=d<today;
-    var on=iso===gDate?' on':'';
-    h+='<button class="dbt'+on+'"'+(past?' disabled':'')+' data-date="'+iso+'"><span class="dbtd">'+DAYS[i]+'</span><span class="dbtn">'+d.getDate()+'</span></button>';
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function fmtDate(d, o) { return d.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-GB', o); }
+
+function renderWeek() {
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var base = new Date(today); base.setDate(today.getDate() + gWeek * 7);
+  var dow = base.getDay(); if (dow === 0) dow = 7;
+  var mon = new Date(base); mon.setDate(base.getDate() - dow + 1);
+  var DAYS = LANG === 'el' ? DAYS_EL : DAYS_EN;
+  var h = '';
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(mon); d.setDate(mon.getDate() + i); d.setHours(0, 0, 0, 0);
+    var iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    var past = d < today;
+    var on = iso === gDate ? ' on' : '';
+    h += '<button class="dbt' + on + '"' + (past ? ' disabled' : '') + ' data-date="' + iso + '">'
+       + '<span class="dbtd">' + DAYS[i] + '</span><span class="dbtn">' + d.getDate() + '</span></button>';
   }
-  document.getElementById('wDays').innerHTML=h;
-  var end=new Date(mon); end.setDate(mon.getDate()+6);
-  document.getElementById('wLbl').textContent=fmt(mon,{day:'numeric',month:'short'})+' — '+fmt(end,{day:'numeric',month:'short',year:'numeric'});
+  document.getElementById('wDays').innerHTML = h;
+  var end = new Date(mon); end.setDate(mon.getDate() + 6);
+  document.getElementById('wLbl').textContent = fmtDate(mon, {day:'numeric',month:'short'}) + ' — ' + fmtDate(end, {day:'numeric',month:'short',year:'numeric'});
 }
 
-function pickDate(iso){
-  gDate=iso; gTime=null;
-  document.getElementById('n3').disabled=true;
-  renderWeek(); sum();
-  var msg=LANG==='el'?'Φόρτωση ωρών…':'Loading slots…';
-  document.getElementById('slotsWrap').innerHTML='<p class="slmsg">'+msg+'</p>';
-  ajax('GET','/api/bookings/slots?date='+iso+'&staffId='+gStf.id,null,function(s,slots){
-    if(s!==200||!Array.isArray(slots)){document.getElementById('slotsWrap').innerHTML='<p class="slmsg">Error loading slots.</p>';return;}
-    var avail=0; for(var i=0;i<slots.length;i++){if(slots[i].available)avail++;}
-    if(!avail){
-      var nm=LANG==='el'?'Δεν υπάρχουν διαθέσιμες ώρες.':'No available slots on this day.';
-      document.getElementById('slotsWrap').innerHTML='<p class="slmsg">'+nm+'</p>'; return;
+function pickDate(iso) {
+  gDate = iso; gTime = null;
+  document.getElementById('n3').disabled = true;
+  renderWeek(); updateSummary();
+  document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">' + (LANG === 'el' ? 'Φόρτωση…' : 'Loading…') + '</p>';
+  ajax('GET', '/api/bookings/slots?date=' + iso + '&staffId=' + gStf.id, null, function(s, slots) {
+    if (s !== 200 || !Array.isArray(slots)) {
+      document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">Error.</p>'; return;
     }
-    var h='<div class="slg">';
-    for(var j=0;j<slots.length;j++){
-      var sl=slots[j];
-      h+='<button class="slb"'+(!sl.available?' disabled':'')+' data-time="'+sl.time+'">'+sl.time+'</button>';
+    var avail = 0; for (var i = 0; i < slots.length; i++) if (slots[i].available) avail++;
+    if (!avail) {
+      document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">' + (LANG === 'el' ? 'Δεν υπάρχουν διαθέσιμες ώρες.' : 'No available slots.') + '</p>';
+      return;
     }
-    h+='</div>';
-    document.getElementById('slotsWrap').innerHTML=h;
+    var h = '<div class="slg">';
+    for (var j = 0; j < slots.length; j++) {
+      var sl = slots[j];
+      h += '<button class="slb"' + (!sl.available ? ' disabled' : '') + ' data-time="' + sl.time + '">' + sl.time + '</button>';
+    }
+    h += '</div>';
+    document.getElementById('slotsWrap').innerHTML = h;
   });
 }
 
-function sum(){
-  sv('xsvc',gSvc?LANG==='el'&&gSvc.name_el?gSvc.name_el:gSvc.name_en||gSvc.name:null);
-  sv('xdur',gSvc?gSvc.duration+' min':null);
-  sv('xstf',gStf?gStf.name:null);
-  sv('xdat',gDate?new Date(gDate+'T12:00').toLocaleDateString(LANG==='el'?'el-GR':'en-GB',{weekday:'short',day:'numeric',month:'short'}):null);
-  sv('xtim',gTime||null);
-  document.getElementById('xprc').textContent=gSvc?'€'+gSvc.price:'—';
+function updateSummary() {
+  setSum('xsvc', gSvc ? ((LANG === 'el' && gSvc.name_el) ? gSvc.name_el : (gSvc.name_en || gSvc.name)) : null);
+  setSum('xdur', gSvc ? gSvc.duration + ' min' : null);
+  setSum('xstf', gStf ? gStf.name : null);
+  setSum('xdat', gDate ? new Date(gDate + 'T12:00').toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-GB', {weekday:'short',day:'numeric',month:'short'}) : null);
+  setSum('xtim', gTime || null);
+  document.getElementById('xprc').textContent = gSvc ? '€' + gSvc.price : '—';
 }
 
-function sv(id,val){
-  var el=document.getElementById(id);
-  el.textContent=val!==null?val:'—';
-  el.className='sv'+(val!==null?'':' e');
+function setSum(id, val) {
+  var el = document.getElementById(id);
+  el.textContent = val !== null ? val : '—';
+  el.className = 'sv' + (val !== null ? '' : ' e');
 }
 
-function doBook(){
-  if(!gSvc||!gStf||!gDate||!gTime){alert(LANG==='el'?'Παρακαλώ ολοκληρώστε όλα τα βήματα.':'Please complete all steps.');return;}
-  var btn=document.getElementById('n4');
-  btn.disabled=true; btn.textContent=LANG==='el'?'Αποστολή…':'Booking…';
-  ajax('POST','/api/bookings',{serviceId:gSvc.id,staffId:gStf.id,date:gDate,time:gTime,notes:document.getElementById('notes').value},function(s,d){
-    if(s!==200){alert(d.error||(LANG==='el'?'Σφάλμα. Δοκιμάστε ξανά.':'Booking failed. Please try again.'));btn.disabled=false;btn.textContent=LANG==='el'?'Κράτηση Ραντεβού':'Book Appointment';return;}
-    for(var i=1;i<=4;i++){document.getElementById('p'+i).classList.remove('on');document.getElementById('si'+i).classList.remove('active');document.getElementById('si'+i).classList.add('done');}
+function doBook() {
+  if (!gSvc || !gStf || !gDate || !gTime) { alert(LANG === 'el' ? 'Παρακαλώ ολοκληρώστε όλα τα βήματα.' : 'Please complete all steps.'); return; }
+  var btn = document.getElementById('n4');
+  btn.disabled = true; btn.textContent = LANG === 'el' ? 'Αποστολή…' : 'Booking…';
+  ajax('POST', '/api/bookings', { serviceId: gSvc.id, staffId: gStf.id, date: gDate, time: gTime, notes: document.getElementById('notes').value }, function(s, d) {
+    if (s !== 200) {
+      alert(d.error || (LANG === 'el' ? 'Σφάλμα.' : 'Booking failed.'));
+      btn.disabled = false; btn.textContent = LANG === 'el' ? 'Κράτηση' : 'Book Appointment';
+      return;
+    }
+    for (var i = 1; i <= 4; i++) {
+      document.getElementById('p' + i).classList.remove('on');
+      document.getElementById('si' + i).classList.remove('active');
+      document.getElementById('si' + i).classList.add('done');
+    }
     document.getElementById('pdone').classList.add('on');
   });
 }
 
-function up(el,cls){var c=el;while(c&&c.tagName!=='BODY'){if(c.classList&&c.classList.contains(cls))return c;c=c.parentElement;}return null;}
-function clr(cls){var els=document.getElementsByClassName(cls);for(var i=0;i<els.length;i++)els[i].classList.remove('on');}
-function pad(n){return n<10?'0'+n:''+n;}
-function fmt(d,o){return d.toLocaleDateString(LANG==='el'?'el-GR':'en-GB',o);}
-
 applyLang();
 renderWeek();
-sum();
-
-// Load business name from config
-(function(){
-  var xb=new XMLHttpRequest();
-  xb.open('GET','/api/config/public');
-  xb.onload=function(){
-    try{
-      var cfg=JSON.parse(xb.responseText);
-      var n=cfg.businessName||'Your Business';
-      document.querySelectorAll('#bizName,.bizName').forEach(function(el){el.textContent=n;});
-      document.title=n;
-    }catch(e){}
-  };
-  xb.send();
-})();
+updateSummary();
 </script>
 </body>
 </html>
