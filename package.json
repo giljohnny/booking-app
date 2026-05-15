@@ -1,6 +1,6 @@
 {
   "name": "booking-saas",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Multi-shop Booking SaaS",
   "main": "server.js",
   "license": "MIT",
@@ -17,6 +17,8 @@
     "express-session": "^1.17.3",
     "helmet": "^7.1.0",
     "nodemailer": "^6.9.7",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
     "uuid": "^9.0.0"
   },
   "devDependencies": {

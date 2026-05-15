@@ -7,8 +7,15 @@ const cors           = require('cors');
 const bcrypt         = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 const path           = require('path');
-const passport       = require('passport');
-const GoogleStrategy = require('passport-google-oauth20').Strategy;
+
+// passport is optional — only loaded when GOOGLE_CLIENT_ID is set
+let passport, GoogleStrategy;
+try {
+  passport      = require('passport');
+  GoogleStrategy = require('passport-google-oauth20').Strategy;
+} catch(e) {
+  // packages not installed — Google OAuth will be disabled
+}
 
 const db    = require('./lib/db');
 const staff = require('./lib/staff');
@@ -45,20 +52,21 @@ app.use(session({
   saveUninitialized: false,
   cookie: { maxAge: 7 * 24 * 60 * 60 * 1000 }, // 1 week
 }));
-app.use(passport.initialize());
-app.use(passport.session());
+if (passport) { app.use(passport.initialize()); app.use(passport.session()); }
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PASSPORT – Google OAuth
+// PASSPORT – Google OAuth (optional — only active when passport package installed)
 // ─────────────────────────────────────────────────────────────────────────────
-passport.serializeUser((user, done) => done(null, user.id));
-passport.deserializeUser(async (id, done) => {
-  try { done(null, await db.getUserById(id)); }
-  catch (e) { done(e); }
-});
+if (passport) {
+  passport.serializeUser((user, done) => done(null, user.id));
+  passport.deserializeUser(async (id, done) => {
+    try { done(null, await db.getUserById(id)); }
+    catch (e) { done(e); }
+  });
+}
 
-if (process.env.GOOGLE_CLIENT_ID) {
+if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
   passport.use(new GoogleStrategy({
     clientID:     process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
