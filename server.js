@@ -31,7 +31,7 @@ app.use(helmet({
       scriptSrc:  ["'self'", "'unsafe-inline'", "https://accounts.google.com", "https://apis.google.com", "https://cdnjs.cloudflare.com"],
       styleSrc:   ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc:    ["'self'", "https://fonts.gstatic.com"],
-      imgSrc:     ["'self'", "data:", "https:"],
+      imgSrc:     ["'self'", "data:", "https:", "blob:"],
       connectSrc: ["'self'"],
       frameSrc:   ["https://www.google.com"],
     },
@@ -39,13 +39,13 @@ app.use(helmet({
 }));
 
 app.use(cors({ origin: process.env.APP_URL, credentials: true }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '5mb' })); // allow base64 image uploads
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use('/auth',  rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }));
-app.use('/api',   rateLimit({ windowMs: 1  * 60 * 1000, max: 120 }));
-app.use('/staff', rateLimit({ windowMs: 1  * 60 * 1000, max: 120 }));
+app.use('/api',   rateLimit({ windowMs: 1  * 60 * 1000, max: 200 }));
+app.use('/staff', rateLimit({ windowMs: 1  * 60 * 1000, max: 200 }));
 
-// ── Session (in-memory — no DB URL needed) ────────────────────────────────────
+// ── Session (in-memory) ───────────────────────────────────────────────────────
 app.use(session({
   secret:            process.env.SESSION_SECRET || 'change-me-in-production',
   resave:            false,
@@ -65,32 +65,34 @@ passport.deserializeUser(async (id, done) => {
   catch(e) { done(e); }
 });
 
-passport.use(new GoogleStrategy({
-  clientID:     process.env.GOOGLE_CLIENT_ID,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-  callbackURL:  process.env.GOOGLE_CALLBACK_URL,
-}, async (at, rt, profile, done) => {
-  try {
-    let user = await db.getUserByGoogleId(profile.id);
-    if (!user) {
-      const em = profile.emails[0].value;
-      user = await db.getUserByEmail(em);
-      if (user) {
-        user.googleId = profile.id;
-        await db.saveUser(user);
-      } else {
-        user = {
-          id: uuidv4(), googleId: profile.id, email: em,
-          name: profile.displayName,
-          avatar: profile.photos?.[0]?.value || null,
-          provider: 'google', createdAt: new Date().toISOString()
-        };
-        await db.saveUser(user);
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  passport.use(new GoogleStrategy({
+    clientID:     process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL:  process.env.GOOGLE_CALLBACK_URL,
+  }, async (at, rt, profile, done) => {
+    try {
+      let user = await db.getUserByGoogleId(profile.id);
+      if (!user) {
+        const em = profile.emails[0].value;
+        user = await db.getUserByEmail(em);
+        if (user) {
+          user.googleId = profile.id;
+          await db.saveUser(user);
+        } else {
+          user = {
+            id: uuidv4(), googleId: profile.id, email: em,
+            name: profile.displayName,
+            avatar: profile.photos?.[0]?.value || null,
+            provider: 'google', createdAt: new Date().toISOString()
+          };
+          await db.saveUser(user);
+        }
       }
-    }
-    done(null, user);
-  } catch(e) { done(e); }
-}));
+      done(null, user);
+    } catch(e) { done(e); }
+  }));
+}
 
 passport.use(new LocalStrategy({ usernameField: 'email' }, async (em, password, done) => {
   try {
@@ -115,21 +117,28 @@ function requireCustomer(req, res, next) {
 }
 
 function requireStaff(req, res, next) {
-  const key = req.headers['x-staff-key'] || req.query.staffKey || (req.session && req.session.staffKey);
+  const key = req.headers['x-staff-key'] || (req.session && req.session.staffKey);
   const s   = key ? staff.getStaffByKey(key) : null;
   if (!s) {
     if (req.path.includes('/api/')) return res.status(401).json({ error: 'Staff authentication required' });
     return res.redirect('/staff/login');
   }
   req.staff = s;
-  req.session.staffKey = key;
   next();
+}
+
+function requireAdmin(req, res, next) {
+  if (req.staff && req.staff.id === 'staff1') return next();
+  return res.status(403).json({ error: 'Admin only' });
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  AUTH
 // ══════════════════════════════════════════════════════════════════════════════
-app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+app.get('/auth/google', (req, res, next) => {
+  if (!process.env.GOOGLE_CLIENT_ID) return res.redirect('/login?error=google-not-configured');
+  passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
+});
 
 app.get('/auth/google/callback',
   passport.authenticate('google', { failureRedirect: '/login?error=google' }),
@@ -140,6 +149,7 @@ app.post('/auth/register', async (req, res) => {
   try {
     const { name, email: em, password } = req.body;
     if (!name || !em || !password) return res.status(400).json({ error: 'All fields required' });
+    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
     const existing = await db.getUserByEmail(em);
     if (existing) return res.status(409).json({ error: 'Email already registered' });
     const user = {
@@ -171,6 +181,22 @@ app.get('/auth/logout', (req, res) => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
+//  PUBLIC CONFIG (for HTML pages to fetch business name etc)
+// ══════════════════════════════════════════════════════════════════════════════
+app.get('/api/config/public', async (req, res) => {
+  try {
+    const cfg = await db.getConfig();
+    res.json({
+      businessName: cfg.businessName || 'Your Business',
+      address:      cfg.address || '',
+      phone:        cfg.phone || '',
+    });
+  } catch(e) {
+    res.json({ businessName: process.env.BUSINESS_NAME || 'Your Business' });
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
 //  CUSTOMER API
 // ══════════════════════════════════════════════════════════════════════════════
 app.get('/api/me', (req, res) => {
@@ -179,25 +205,28 @@ app.get('/api/me', (req, res) => {
   res.json({ id, name, email: em, avatar });
 });
 
-
-app.get('/api/config/public', async (req, res) => {
-  try {
-    const cfg = await db.getConfig();
-    res.json({
-      businessName: cfg.businessName || process.env.BUSINESS_NAME || 'Your Business',
-      address:      cfg.address || process.env.BUSINESS_ADDRESS || '',
-      phone:        cfg.phone   || process.env.BUSINESS_PHONE   || '',
-    });
-  } catch(e) { res.json({ businessName: process.env.BUSINESS_NAME || 'Your Business' }); }
-});
-
 app.get('/api/bookings/services', async (req, res) => {
   try { res.json(await db.getServices()); }
   catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
 
-app.get('/api/bookings/staff', (req, res) => {
-  res.json(staff.getStaffList().map(s => ({ id: s.id, name: s.name })));
+app.get('/api/bookings/staff', async (req, res) => {
+  try {
+    const list = staff.getStaffList();
+    const profiles = await db.getStaffProfiles();
+    res.json(list.map(s => ({
+      id: s.id,
+      name: s.name,
+      photo:    profiles[s.id]?.photo    || null,
+      bio_en:   profiles[s.id]?.bio_en   || '',
+      bio_el:   profiles[s.id]?.bio_el   || '',
+      title_en: profiles[s.id]?.title_en || 'Stylist',
+      title_el: profiles[s.id]?.title_el || 'Κομμωτής',
+      specialties: profiles[s.id]?.specialties || [],
+    })));
+  } catch(e) {
+    res.json(staff.getStaffList().map(s => ({ id: s.id, name: s.name })));
+  }
 });
 
 app.get('/api/bookings/slots', async (req, res) => {
@@ -244,7 +273,8 @@ app.post('/api/bookings', requireCustomer, async (req, res) => {
       status: 'confirmed', createdAt: new Date().toISOString(),
     };
     await db.saveBooking(booking);
-    email.sendBookingConfirmation(booking).catch(console.error);
+    const cfg = await db.getConfig();
+    email.sendBookingConfirmation(booking, cfg.businessName).catch(console.error);
     res.json({ ok: true, booking });
   } catch(e) { console.error(e); res.status(500).json({ error: 'Server error' }); }
 });
@@ -261,15 +291,18 @@ app.delete('/api/bookings/:id', requireCustomer, async (req, res) => {
     if (booking.userId !== req.user.id) return res.status(403).json({ error: 'Forbidden' });
     booking.status = 'cancelled';
     await db.updateBooking(booking);
-    email.sendBookingCancellation(booking).catch(console.error);
+    const cfg = await db.getConfig();
+    email.sendBookingCancellation(booking, cfg.businessName).catch(console.error);
     res.json({ ok: true });
   } catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  STAFF PAGES & API
+//  STAFF PAGES
 // ══════════════════════════════════════════════════════════════════════════════
-app.get('/staff/login', (req, res) => res.sendFile('staff-login.html', { root: path.join(__dirname, 'public') }));
+app.get('/staff/login', (req, res) =>
+  res.sendFile('staff-login.html', { root: path.join(__dirname, 'public') })
+);
 
 app.post('/staff/login', (req, res) => {
   try {
@@ -293,13 +326,24 @@ app.get('/staff', requireStaff, (req, res) =>
   res.sendFile('staff.html', { root: path.join(__dirname, 'public') })
 );
 
+// ══════════════════════════════════════════════════════════════════════════════
+//  STAFF API
+// ══════════════════════════════════════════════════════════════════════════════
 app.get('/staff/api/me', requireStaff, (req, res) =>
-  res.json({ id: req.staff.id, name: req.staff.name })
+  res.json({ id: req.staff.id, name: req.staff.name, isAdmin: req.staff.id === 'staff1' })
 );
 
-app.get('/staff/api/staff-list', requireStaff, (req, res) =>
-  res.json(staff.getStaffList().map(s => ({ id: s.id, name: s.name })))
-);
+app.get('/staff/api/staff-list', requireStaff, async (req, res) => {
+  try {
+    const profiles = await db.getStaffProfiles();
+    res.json(staff.getStaffList().map(s => ({
+      id: s.id, name: s.name,
+      photo: profiles[s.id]?.photo || null,
+    })));
+  } catch(e) {
+    res.json(staff.getStaffList().map(s => ({ id: s.id, name: s.name })));
+  }
+});
 
 app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   try {
@@ -311,19 +355,7 @@ app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   } catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
 
-app.get('/staff/api/bookings/range', requireStaff, async (req, res) => {
-  try {
-    const from = req.query.from || moment.tz(TZ).startOf('week').format('YYYY-MM-DD');
-    const to   = req.query.to   || moment.tz(TZ).endOf('week').format('YYYY-MM-DD');
-    const bookings = req.staff.id === 'staff1'
-      ? await db.getAllBookingsInRange(from, to)
-      : await db.getBookingsByStaff(req.staff.id, from, to);
-    res.json(bookings);
-  } catch(e) { res.status(500).json({ error: 'Server error' }); }
-});
-
-app.get('/staff/api/customers', requireStaff, async (req, res) => {
-  if (req.staff.id !== 'staff1') return res.status(403).json({ error: 'Admin only' });
+app.get('/staff/api/customers', requireStaff, requireAdmin, async (req, res) => {
   try {
     const from  = '2020-01-01';
     const to    = moment.tz(TZ).add(1, 'year').format('YYYY-MM-DD');
@@ -354,26 +386,48 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
 app.get('/staff/api/services', requireStaff, async (req, res) => {
   try { res.json(await db.getServices()); } catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
-app.put('/staff/api/services', requireStaff, async (req, res) => {
-  if (req.staff.id !== 'staff1') return res.status(403).json({ error: 'Admin only' });
-  try { await db.saveServices(req.body); res.json({ ok: true }); } catch(e) { res.status(500).json({ error: 'Server error' }); }
+app.put('/staff/api/services', requireStaff, requireAdmin, async (req, res) => {
+  try { await db.saveServices(req.body); res.json({ ok: true }); }
+  catch(e) { console.error(e); res.status(500).json({ error: 'Server error' }); }
 });
 
-app.get('/staff/api/config', requireStaff, async (req, res) => {
-  if (req.staff.id !== 'staff1') return res.status(403).json({ error: 'Admin only' });
-  try { res.json(await db.getConfig()); } catch(e) { res.status(500).json({ error: 'Server error' }); }
+app.get('/staff/api/config', requireStaff, requireAdmin, async (req, res) => {
+  try { res.json(await db.getConfig()); }
+  catch(e) { res.status(500).json({ error: 'Server error' }); }
 });
-app.put('/staff/api/config', requireStaff, async (req, res) => {
-  if (req.staff.id !== 'staff1') return res.status(403).json({ error: 'Admin only' });
-  try { await db.saveConfig(req.body); res.json({ ok: true }); } catch(e) { res.status(500).json({ error: 'Server error' }); }
+app.put('/staff/api/config', requireStaff, requireAdmin, async (req, res) => {
+  try { await db.saveConfig(req.body); res.json({ ok: true }); }
+  catch(e) { console.error(e); res.status(500).json({ error: 'Server error' }); }
 });
 
 app.get('/staff/api/staff-services', requireStaff, async (req, res) => {
   try { res.json(await db.getStaffServices()); } catch(e) { res.json({}); }
 });
-app.put('/staff/api/staff-services', requireStaff, async (req, res) => {
-  if (req.staff.id !== 'staff1') return res.status(403).json({ error: 'Admin only' });
-  try { await db.saveStaffServices(req.body); res.json({ ok: true }); } catch(e) { res.status(500).json({ error: 'Server error' }); }
+app.put('/staff/api/staff-services', requireStaff, requireAdmin, async (req, res) => {
+  try { await db.saveStaffServices(req.body); res.json({ ok: true }); }
+  catch(e) { res.status(500).json({ error: 'Server error' }); }
+});
+
+// Staff profile (photo, bio, title, specialties) - any staff can edit their own
+app.get('/staff/api/profile/:id', requireStaff, async (req, res) => {
+  try {
+    const profiles = await db.getStaffProfiles();
+    res.json(profiles[req.params.id] || {});
+  } catch(e) { res.json({}); }
+});
+app.get('/staff/api/profiles', requireStaff, async (req, res) => {
+  try { res.json(await db.getStaffProfiles()); }
+  catch(e) { res.json({}); }
+});
+app.put('/staff/api/profile/:id', requireStaff, async (req, res) => {
+  try {
+    // Allow staff to edit only their own profile, admin can edit any
+    if (req.staff.id !== req.params.id && req.staff.id !== 'staff1') {
+      return res.status(403).json({ error: 'You can only edit your own profile' });
+    }
+    await db.saveStaffProfile(req.params.id, req.body || {});
+    res.json({ ok: true });
+  } catch(e) { console.error(e); res.status(500).json({ error: 'Server error' }); }
 });
 
 // ── Pages ─────────────────────────────────────────────────────────────────────
@@ -383,7 +437,8 @@ app.get('/book',        (req, res) => res.sendFile('book.html',         { root: 
 app.get('/my-bookings', (req, res) => res.sendFile('my-bookings.html',  { root: path.join(__dirname, 'public') }));
 
 app.listen(PORT, () => {
-  console.log(`🚀 Booking App running on port ${PORT}`);
-  console.log(`   NODE_ENV: ${process.env.NODE_ENV}`);
-  console.log(`   SHOP_ID:  ${process.env.SHOP_ID || 'default'}`);
+  console.log(`Booking App running on port ${PORT}`);
+  console.log(`NODE_ENV: ${process.env.NODE_ENV}`);
+  console.log(`SHOP_ID: ${process.env.SHOP_ID || 'default'}`);
+  console.log(`Google OAuth: ${process.env.GOOGLE_CLIENT_ID ? 'enabled' : 'NOT CONFIGURED'}`);
 });
