@@ -347,7 +347,6 @@ app.get('/api/bookings/slots', async (req, res) => {
       }
 
       // Conflict check – slot overlaps any existing booking
-      // Use the requested service's duration if provided (more accurate)
       const requestedDuration = requestedSvc ? requestedSvc.duration : slotMinutes;
       const slotEnd = t + requestedDuration;
       // Slot end must not pass closing time
@@ -399,7 +398,7 @@ app.post('/api/bookings', requireUser, async (req, res) => {
       const [bh, bm] = b.time.split(':').map(Number);
       const bStart = bh * 60 + bm;
       const bEnd   = bStart + (b.serviceDuration || 30);
-      return newStart < bEnd && newEnd > bStart;  // overlap
+      return newStart < bEnd && newEnd > bStart;
     });
     if (conflict) return res.status(409).json({ error: 'That slot was just taken. Please pick another time.' });
 
@@ -426,9 +425,10 @@ app.post('/api/bookings', requireUser, async (req, res) => {
 
     await db.saveBooking(booking);
 
-    // Fire-and-forget email
+    // Send confirmation email — log any failure so it's visible in Render logs
     const cfg = await db.getConfig(req.shopId);
-    email.sendBookingConfirmation(booking, cfg.businessName).catch(() => {});
+    email.sendBookingConfirmation(booking, cfg.businessName)
+      .catch(e => console.error('[email] booking confirmation failed:', e.message));
 
     res.json({ ok: true, bookingId: booking.id });
   } catch (e) {
@@ -463,18 +463,19 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
     await db.updateBooking(req.shopId, { ...booking, status: 'cancelled' });
 
     const cfg = await db.getConfig(req.shopId);
+
     // Notify user of cancellation
-    email.sendBookingCancellation(booking, cfg.businessName).catch(() => {});
+    email.sendBookingCancellation(booking, cfg.businessName)
+      .catch(e => console.error('[email] cancellation failed:', e.message));
 
     // ── Waitlist trigger ──────────────────────────────────────────────────────
-    // Find everyone waiting for this exact slot and notify them (first in queue first)
     try {
       const waiters = await db.getWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time);
       const appUrl  = process.env.APP_URL || 'https://' + req.hostname;
       const bookUrl = appUrl + '/book';
       for (const waiter of waiters) {
-        // Notify all waiters — first to click books it
-        email.sendWaitlistAvailable(waiter, booking, bookUrl, cfg.businessName).catch(() => {});
+        email.sendWaitlistAvailable(waiter, booking, bookUrl, cfg.businessName)
+          .catch(e => console.error('[email] waitlist available failed:', e.message));
         await db.markWaitlistNotified(waiter.id);
       }
       if (waiters.length) console.log('[waitlist] Notified', waiters.length, 'waiter(s) for', booking.date, booking.time);
@@ -491,8 +492,6 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // STAFF API – BOOKINGS BY DATE OR DATE RANGE
-//   GET /staff/api/bookings?date=2025-01-15
-//   GET /staff/api/bookings?from=2025-01-13&to=2025-01-19
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   try {
@@ -544,7 +543,8 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
         const waiters = await db.getWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time);
         const bookUrl = (process.env.APP_URL || 'https://' + req.hostname) + '/book';
         for (const waiter of waiters) {
-          email.sendWaitlistAvailable(waiter, booking, bookUrl, cfg.businessName).catch(() => {});
+          email.sendWaitlistAvailable(waiter, booking, bookUrl, cfg.businessName)
+            .catch(e => console.error('[email] waitlist available failed:', e.message));
           await db.markWaitlistNotified(waiter.id);
         }
         if (waiters.length) console.log('[waitlist] Notified', waiters.length, 'waiter(s)');
@@ -627,7 +627,7 @@ app.put('/staff/api/config', requireAdmin, async (req, res) => {
   try {
     await db.saveConfig(req.shopId, req.body);
     res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
+  } catch (e) { res.status(500).json({ error: 'Save failed.' });  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -659,7 +659,6 @@ app.get('/my-bookings', serveProtected('my-bookings.html'));
 app.get('/staff/login', servePublic('staff-login.html'));
 app.get('/staff',       serveStaff('staff.html'));
 
-
 // ─────────────────────────────────────────────────────────────────────────────
 // EMAIL TEST  POST /staff/api/email-test  { "to": "someone@example.com" }
 // ─────────────────────────────────────────────────────────────────────────────
@@ -668,7 +667,7 @@ app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
   if (!to) return res.status(400).json({ error: '"to" email address is required.' });
   try {
     const cfg = await db.getConfig(req.shopId);
- 
+
     await email.sendBookingConfirmation({
       userName:        'Test User',
       userEmail:       to,
@@ -680,14 +679,13 @@ app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
       servicePrice:    0,
       notes:           'This is a test email.',
     }, cfg.businessName);
- 
+
     res.json({ ok: true, to });
   } catch (e) {
     console.error('[email-test] Error:', e.message);
     res.status(500).json({ ok: false, error: e.message });
   }
 });
- 
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WAITLIST – JOIN
@@ -723,7 +721,8 @@ app.post('/api/waitlist', requireUser, async (req, res) => {
     await db.addToWaitlist(req.shopId, entry);
 
     const cfg = await db.getConfig(req.shopId);
-    email.sendWaitlistConfirmation(entry, entry, cfg.businessName).catch(() => {});
+    email.sendWaitlistConfirmation(entry, entry, cfg.businessName)
+      .catch(e => console.error('[email] waitlist confirmation failed:', e.message));
 
     res.json({ ok: true });
   } catch(e) {
