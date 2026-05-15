@@ -304,6 +304,13 @@ app.get('/api/bookings/slots', async (req, res) => {
     const bookings    = await db.getBookingsByDate(req.shopId, date);
     const slotMinutes = cfg.slotDuration || 30;
 
+    // Look up the requested service to know its real duration
+    let requestedSvc = null;
+    if (serviceId) {
+      const svcs = await db.getServices(req.shopId);
+      requestedSvc = svcs.find(s => s.id === serviceId) || null;
+    }
+
     // Check if date is a working day
     const dayOfWeek = new Date(date + 'T12:00').getDay(); // 0=Sun
     const isoDay    = dayOfWeek === 0 ? 7 : dayOfWeek;    // 1=Mon…7=Sun
@@ -340,11 +347,17 @@ app.get('/api/bookings/slots', async (req, res) => {
       }
 
       // Conflict check – slot overlaps any existing booking
+      // Use the requested service's duration if provided (more accurate)
+      const requestedDuration = requestedSvc ? requestedSvc.duration : slotMinutes;
+      const slotEnd = t + requestedDuration;
+      // Slot end must not pass closing time
+      if (slotEnd > endTotal) { slots.push({ time, available: false }); continue; }
+
       const conflict = staffBookings.some(b => {
         const [bh, bm] = b.time.split(':').map(Number);
         const bStart = bh * 60 + bm;
         const bEnd   = bStart + (b.serviceDuration || slotMinutes);
-        return t < bEnd && t + slotMinutes > bStart;
+        return t < bEnd && slotEnd > bStart;
       });
 
       slots.push({ time, available: !conflict });
@@ -376,13 +389,18 @@ app.post('/api/bookings', requireUser, async (req, res) => {
     if (!svc)  return res.status(404).json({ error: 'Service not found.' });
     if (!stf)  return res.status(404).json({ error: 'Staff not found.' });
 
-    // Double-book guard
+    // Double-book guard — full overlap check
     const existing = await db.getBookingsByDate(req.shopId, date);
-    const conflict = existing.some(b =>
-      b.staffId === staffId &&
-      b.status  !== 'cancelled' &&
-      b.time    === time
-    );
+    const [nh, nm] = time.split(':').map(Number);
+    const newStart = nh * 60 + nm;
+    const newEnd   = newStart + (svc.duration || 30);
+    const conflict = existing.some(b => {
+      if (b.staffId !== staffId || b.status === 'cancelled') return false;
+      const [bh, bm] = b.time.split(':').map(Number);
+      const bStart = bh * 60 + bm;
+      const bEnd   = bStart + (b.serviceDuration || 30);
+      return newStart < bEnd && newEnd > bStart;  // overlap
+    });
     if (conflict) return res.status(409).json({ error: 'That slot was just taken. Please pick another time.' });
 
     const u       = req.currentUser;
@@ -472,14 +490,22 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – BOOKINGS BY DATE
+// STAFF API – BOOKINGS BY DATE OR DATE RANGE
+//   GET /staff/api/bookings?date=2025-01-15
+//   GET /staff/api/bookings?from=2025-01-13&to=2025-01-19
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   try {
-    const { date } = req.query;
-    if (!date) return res.status(400).json({ error: 'date required' });
+    const { date, from, to } = req.query;
+    let bookings;
 
-    let bookings = await db.getBookingsByDate(req.shopId, date);
+    if (from && to) {
+      bookings = await db.getAllBookingsInRange(req.shopId, from, to);
+    } else if (date) {
+      bookings = await db.getBookingsByDate(req.shopId, date);
+    } else {
+      return res.status(400).json({ error: 'date OR (from + to) is required' });
+    }
 
     // Non-admins only see their own bookings
     if (req.currentStaff.role !== 'admin') {
@@ -646,12 +672,16 @@ app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
     // 2. Send a real test email
     const cfg  = await db.getConfig(req.shopId);
     const nodemailer = require('nodemailer');
+    const _port = parseInt(process.env.EMAIL_PORT) || 465;
     const transport  = nodemailer.createTransport({
-      host:   process.env.EMAIL_HOST || 'smtp.gmail.com',
-      port:   parseInt(process.env.EMAIL_PORT) || 587,
-      secure: process.env.EMAIL_SECURE === 'true' || parseInt(process.env.EMAIL_PORT) === 465,
-      auth:   { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-      tls:    { rejectUnauthorized: false },
+      host:              process.env.EMAIL_HOST || 'smtp.gmail.com',
+      port:              _port,
+      secure:            process.env.EMAIL_SECURE === 'true' || _port === 465,
+      auth:              { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+      tls:               { rejectUnauthorized: false },
+      connectionTimeout: 8000,
+      greetingTimeout:   8000,
+      socketTimeout:     8000,
     });
     const info = await transport.sendMail({
       from:    process.env.EMAIL_FROM || process.env.EMAIL_USER,
