@@ -45,7 +45,7 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .svcn{font-size:.88rem;font-weight:500;margin-bottom:.18rem;pointer-events:none}
 .svcs{font-size:.72rem;color:var(--mu);pointer-events:none}
 .svcp{font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:var(--blue);margin-top:.38rem;pointer-events:none}
-/* Pokemon-style staff cards */
+/* Staff cards */
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem}
 .stf{position:relative;border-radius:16px;cursor:pointer;transition:all .3s cubic-bezier(.34,1.56,.64,1);overflow:hidden;user-select:none;background:linear-gradient(135deg,#1a1a5e 0%,#0a0a2e 100%);box-shadow:0 4px 12px rgba(10,10,46,0.15),inset 0 0 0 1px rgba(26,86,219,0.2);aspect-ratio:3/4}
 .stf::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 0%,rgba(26,86,219,0.35) 0%,transparent 50%);pointer-events:none;transition:opacity .3s;opacity:.7}
@@ -110,6 +110,8 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 .dlnk{display:inline-block;background:var(--blue);color:var(--w);padding:.68rem 1.6rem;border-radius:8px;text-decoration:none;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;margin:.25rem;transition:background .2s}
 .dlnk:hover{background:var(--bd)}
 .dlnk.g{background:none;border:1.5px solid var(--bo);color:var(--mu)}
+.err-banner{background:rgba(192,0,10,0.07);border:1px solid rgba(192,0,10,0.2);border-radius:8px;padding:.7rem 1rem;font-size:.8rem;color:#c0000a;margin-bottom:.9rem;display:none}
+.err-banner.on{display:block}
 </style>
 </head>
 <body>
@@ -135,16 +137,19 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
 
 <div class="layout">
   <div>
+    <!-- STEP 1: SERVICE -->
     <div class="panel on" id="p1">
       <div class="ph"><p class="pt" data-en="Step 1 of 4" data-el="Βήμα 1 από 4">Step 1 of 4</p><h2 class="ptitle" data-en="Choose a service" data-el="Επιλέξτε υπηρεσία">Choose a service</h2></div>
       <div class="pb"><div class="sg" id="svcGrid"><p class="slmsg">Loading…</p></div></div>
       <div class="pf"><span></span><button class="bnext" id="n1" disabled data-en="Next →" data-el="Επόμενο →">Next →</button></div>
     </div>
+    <!-- STEP 2: STAFF -->
     <div class="panel" id="p2">
       <div class="ph"><p class="pt" data-en="Step 2 of 4" data-el="Βήμα 2 από 4">Step 2 of 4</p><h2 class="ptitle" data-en="Choose your stylist" data-el="Επιλέξτε κομμωτή">Choose your stylist</h2></div>
       <div class="pb"><div class="stg" id="stfGrid"><p class="slmsg">Loading…</p></div></div>
       <div class="pf"><button class="bback" id="b2" data-en="← Back" data-el="← Πίσω">← Back</button><button class="bnext" id="n2" disabled data-en="Next →" data-el="Επόμενο →">Next →</button></div>
     </div>
+    <!-- STEP 3: DATE & TIME -->
     <div class="panel" id="p3">
       <div class="ph"><p class="pt" data-en="Step 3 of 4" data-el="Βήμα 3 από 4">Step 3 of 4</p><h2 class="ptitle" data-en="Pick a date & time" data-el="Επιλέξτε ημερομηνία & ώρα">Pick a date & time</h2></div>
       <div class="pb">
@@ -154,14 +159,17 @@ nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-
       </div>
       <div class="pf"><button class="bback" id="b3" data-en="← Back" data-el="← Πίσω">← Back</button><button class="bnext" id="n3" disabled data-en="Next →" data-el="Επόμενο →">Next →</button></div>
     </div>
+    <!-- STEP 4: CONFIRM -->
     <div class="panel" id="p4">
       <div class="ph"><p class="pt" data-en="Step 4 of 4" data-el="Βήμα 4 από 4">Step 4 of 4</p><h2 class="ptitle" data-en="Confirm your booking" data-el="Επιβεβαίωση κράτησης">Confirm your booking</h2></div>
       <div class="pb">
+        <div class="err-banner" id="bookErr"></div>
         <label style="display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:.45rem" data-en="Notes (optional)" data-el="Σημειώσεις (προαιρετικό)">Notes (optional)</label>
-        <textarea class="nf" id="notes"></textarea>
+        <textarea class="nf" id="notes" placeholder="Any special requests…"></textarea>
       </div>
       <div class="pf"><button class="bback" id="b4" data-en="← Back" data-el="← Πίσω">← Back</button><button class="bnext" id="n4" data-en="Book Appointment" data-el="Κράτηση">Book Appointment</button></div>
     </div>
+    <!-- DONE -->
     <div class="panel" id="pdone">
       <div class="done">
         <div class="dico">✓</div>
@@ -213,34 +221,42 @@ function ajax(m, u, b, cb) {
   var x = new XMLHttpRequest();
   x.open(m, u); x.withCredentials = true;
   if (b) x.setRequestHeader('Content-Type', 'application/json');
-  x.onload = function() { try { cb(x.status, JSON.parse(x.responseText)); } catch(e) { cb(x.status, {}); } };
+  x.onload = function() {
+    try { cb(x.status, JSON.parse(x.responseText)); }
+    catch(e) { cb(x.status, {}); }
+  };
   x.onerror = function() { cb(0, { error: 'Network error' }); };
   x.send(b ? JSON.stringify(b) : null);
 }
 
-// ── Init ─────────────────────────────────────────────────────────────────────
+// ── Auth check ────────────────────────────────────────────────────────────────
 ajax('GET', '/api/me', null, function(s, u) {
   if (s !== 200 || !u || !u.id) { location.href = '/login?redirect=/book'; return; }
   document.getElementById('navUser').textContent = u.name ? u.name.split(' ')[0] : '';
 });
 
+// ── Business name ─────────────────────────────────────────────────────────────
 ajax('GET', '/api/config/public', null, function(s, cfg) {
   if (s === 200 && cfg && cfg.businessName) {
     document.getElementById('bizName').textContent = cfg.businessName.toUpperCase();
-    document.title = cfg.businessName;
+    document.title = 'Book — ' + cfg.businessName;
   }
 });
 
+// ── Load services ─────────────────────────────────────────────────────────────
 ajax('GET', '/api/bookings/services', null, function(s, d) {
-  if (s !== 200 || !Array.isArray(d)) return;
+  if (s !== 200 || !Array.isArray(d)) {
+    document.getElementById('svcGrid').innerHTML = '<p class="slmsg">Could not load services.</p>';
+    return;
+  }
   gServices = d;
   renderServices(gServices);
 });
 
+// ── Load all staff (filtering by service happens client-side after step 1) ────
 ajax('GET', '/api/bookings/staff', null, function(s, d) {
   if (s !== 200 || !Array.isArray(d)) return;
   gStaff = d;
-  renderStaff(gStaff);
 });
 
 function renderServices(svcs) {
@@ -255,9 +271,12 @@ function renderServices(svcs) {
 }
 
 function renderStaff(stf) {
-  if (!stf.length) return;
+  if (!stf.length) {
+    document.getElementById('stfGrid').innerHTML = '<p class="slmsg">No staff available for this service.</p>';
+    return;
+  }
   document.getElementById('stfGrid').innerHTML = stf.map(function(s, i) {
-    var title = (LANG === 'el' && s.title_el) ? s.title_el : (s.title_en || 'Stylist');
+    var title = (LANG === 'el' && s.title_el) ? s.title_el : (s.title_en || s.title || 'Stylist');
     var photoBlock = s.photo
       ? '<img src="' + s.photo + '" alt="' + s.name + '">'
       : '<span class="stf-initial">' + s.name[0] + '</span>';
@@ -275,7 +294,7 @@ function renderStaff(stf) {
 }
 
 function up(el, cls) { var c = el; while (c && c.tagName !== 'BODY') { if (c.classList && c.classList.contains(cls)) return c; c = c.parentElement; } return null; }
-function clr(cls) { var els = document.getElementsByClassName(cls); for (var i = 0; i < els.length; i++) els[i].classList.remove('on'); }
+function clr(cls) { document.querySelectorAll('.' + cls + '.on').forEach(function(e){ e.classList.remove('on'); }); }
 
 document.addEventListener('click', function(e) {
   var el = e.target;
@@ -287,6 +306,16 @@ document.addEventListener('click', function(e) {
     clr('svc'); svc.classList.add('on');
     document.getElementById('n1').disabled = false;
     updateSummary();
+    // Reload staff for this service
+    ajax('GET', '/api/bookings/staff?serviceId=' + gSvc.id, null, function(s, d) {
+      if (s === 200 && Array.isArray(d)) {
+        gStaff = d;
+        if (gStf && !gStaff.find(function(x){ return x.id === gStf.id; })) {
+          gStf = null; // reset if previous staff can't do this service
+          document.getElementById('n2').disabled = true;
+        }
+      }
+    });
   } else if (stf) {
     var i2 = parseInt(stf.getAttribute('data-i'), 10);
     if (isNaN(i2) || !gStaff[i2]) return;
@@ -304,7 +333,10 @@ document.addEventListener('click', function(e) {
   }
 });
 
-document.getElementById('n1').addEventListener('click', function() { goStep(2); });
+document.getElementById('n1').addEventListener('click', function() {
+  renderStaff(gStaff);
+  goStep(2);
+});
 document.getElementById('n2').addEventListener('click', function() { goStep(3); });
 document.getElementById('n3').addEventListener('click', function() { goStep(4); });
 document.getElementById('n4').addEventListener('click', function() { doBook(); });
@@ -323,6 +355,7 @@ function goStep(n) {
     if (i < n)  si.classList.add('done');
   }
   if (n === 3) renderWeek();
+  window.scrollTo(0, 0);
 }
 
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
@@ -353,20 +386,19 @@ function pickDate(iso) {
   document.getElementById('n3').disabled = true;
   renderWeek(); updateSummary();
   document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">' + (LANG === 'el' ? 'Φόρτωση…' : 'Loading…') + '</p>';
-  ajax('GET', '/api/bookings/slots?date=' + iso + '&staffId=' + gStf.id, null, function(s, slots) {
+  ajax('GET', '/api/bookings/slots?date=' + iso + '&staffId=' + gStf.id + '&serviceId=' + gSvc.id, null, function(s, slots) {
     if (s !== 200 || !Array.isArray(slots)) {
-      document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">Error.</p>'; return;
+      document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">Error loading slots.</p>'; return;
     }
-    var avail = 0; for (var i = 0; i < slots.length; i++) if (slots[i].available) avail++;
+    var avail = slots.filter(function(sl){ return sl.available; }).length;
     if (!avail) {
       document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">' + (LANG === 'el' ? 'Δεν υπάρχουν διαθέσιμες ώρες.' : 'No available slots.') + '</p>';
       return;
     }
     var h = '<div class="slg">';
-    for (var j = 0; j < slots.length; j++) {
-      var sl = slots[j];
+    slots.forEach(function(sl) {
       h += '<button class="slb"' + (!sl.available ? ' disabled' : '') + ' data-time="' + sl.time + '">' + sl.time + '</button>';
-    }
+    });
     h += '</div>';
     document.getElementById('slotsWrap').innerHTML = h;
   });
@@ -388,13 +420,27 @@ function setSum(id, val) {
 }
 
 function doBook() {
-  if (!gSvc || !gStf || !gDate || !gTime) { alert(LANG === 'el' ? 'Παρακαλώ ολοκληρώστε όλα τα βήματα.' : 'Please complete all steps.'); return; }
+  if (!gSvc || !gStf || !gDate || !gTime) {
+    alert(LANG === 'el' ? 'Παρακαλώ ολοκληρώστε όλα τα βήματα.' : 'Please complete all steps.'); return;
+  }
   var btn = document.getElementById('n4');
-  btn.disabled = true; btn.textContent = LANG === 'el' ? 'Αποστολή…' : 'Booking…';
-  ajax('POST', '/api/bookings', { serviceId: gSvc.id, staffId: gStf.id, date: gDate, time: gTime, notes: document.getElementById('notes').value }, function(s, d) {
+  var errEl = document.getElementById('bookErr');
+  errEl.className = 'err-banner';
+  btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Αποστολή…' : 'Booking…';
+
+  ajax('POST', '/api/bookings', {
+    serviceId: gSvc.id,
+    staffId:   gStf.id,
+    date:      gDate,
+    time:      gTime,
+    notes:     document.getElementById('notes').value,
+  }, function(s, d) {
     if (s !== 200) {
-      alert(d.error || (LANG === 'el' ? 'Σφάλμα.' : 'Booking failed.'));
-      btn.disabled = false; btn.textContent = LANG === 'el' ? 'Κράτηση' : 'Book Appointment';
+      errEl.textContent = d.error || (LANG === 'el' ? 'Σφάλμα.' : 'Booking failed.');
+      errEl.className = 'err-banner on';
+      btn.disabled = false;
+      btn.textContent = LANG === 'el' ? 'Κράτηση' : 'Book Appointment';
       return;
     }
     for (var i = 1; i <= 4; i++) {
@@ -403,6 +449,7 @@ function doBook() {
       document.getElementById('si' + i).classList.add('done');
     }
     document.getElementById('pdone').classList.add('on');
+    window.scrollTo(0, 0);
   });
 }
 
