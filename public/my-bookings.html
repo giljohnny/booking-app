@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1a56db">
+<title>My Bookings</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e;--r:12px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--cr);color:var(--tx);font-family:'DM Sans',sans-serif;min-height:100vh}
+nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;position:sticky;top:0;z-index:100}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-size:1.15rem;letter-spacing:.12em;color:var(--w);text-decoration:none}
+.nav-r{display:flex;align-items:center;gap:.8rem}
+.nl{color:rgba(255,255,255,0.6);text-decoration:none;font-size:.8rem;background:none;border:none;cursor:pointer;font-family:inherit;transition:color .2s}
+.nl:hover{color:var(--w)}
+.nl.btn{background:var(--w);color:var(--bdp);padding:.35rem .85rem;border-radius:8px;font-weight:500}
+.lang-btn{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:.28rem .6rem;cursor:pointer;font-family:'DM Sans',sans-serif;color:rgba(255,255,255,0.6);transition:all .2s}
+.lang-btn:hover{color:var(--w)}
+.ph{background:var(--w);border-bottom:1px solid var(--bo);padding:1.8rem 1.5rem}
+.phi{max-width:780px;margin:auto;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.ptag{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin-bottom:.3rem}
+.ptitle{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:300;line-height:1}
+.btn-book{background:var(--blue);color:var(--w);text-decoration:none;padding:.65rem 1.5rem;border-radius:8px;font-size:.78rem;font-weight:500;letter-spacing:.07em;text-transform:uppercase;transition:all .2s}
+.btn-book:hover{background:var(--bd);transform:translateY(-1px)}
+.main{max-width:780px;margin:1.8rem auto;padding:0 1.5rem}
+.filters{display:flex;background:var(--w);border:1px solid var(--bo);border-radius:10px;overflow:hidden;margin-bottom:1.4rem;width:fit-content}
+.fil{padding:.52rem 1.1rem;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;background:none;border:none;color:var(--mu);transition:all .15s;font-family:'DM Sans',sans-serif;border-right:1px solid var(--bo)}
+.fil:last-child{border-right:none}
+.fil.on{background:var(--blue);color:var(--w)}
+.msg{text-align:center;padding:3.5rem 2rem;color:var(--mu)}
+.msg .ei{font-size:2.8rem;display:block;margin-bottom:.9rem}
+.msg h3{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:300;margin-bottom:.45rem;color:var(--tx)}
+.msg p{font-size:.84rem;margin-bottom:1.4rem}
+.list{display:flex;flex-direction:column;gap:1px;background:var(--bo);border:1px solid var(--bo);border-radius:var(--r);overflow:hidden}
+.bc{background:var(--w);padding:1.2rem 1.5rem;display:grid;grid-template-columns:auto 1fr auto;gap:1.1rem;align-items:center;transition:background .15s}
+.bc:hover{background:#f5f8ff}
+.db{text-align:center;background:var(--cr);border:1px solid var(--bo);border-radius:10px;padding:.5rem .8rem;min-width:50px}
+.dbn{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--blue);line-height:1;display:block}
+.dbm{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);display:block;margin-top:.1rem}
+.bsvc{font-size:.92rem;font-weight:500;margin-bottom:.2rem}
+.bmeta{font-size:.75rem;color:var(--mu);display:flex;gap:.65rem;flex-wrap:wrap}
+.bday{font-size:.68rem;color:var(--mu);margin-top:.18rem}
+.bact{display:flex;flex-direction:column;align-items:flex-end;gap:.45rem}
+.badge{display:inline-block;padding:.2rem .62rem;border-radius:20px;font-size:.65rem;letter-spacing:.07em;text-transform:uppercase;font-weight:500}
+.b-c{background:rgba(26,86,219,0.08);color:var(--blue)}
+.b-d{background:rgba(34,197,94,0.1);color:#16a34a}
+.b-x{background:rgba(100,100,100,0.08);color:#666}
+.b-n{background:rgba(234,179,8,0.1);color:#a16207}
+.bprice{font-family:'Cormorant Garamond',serif;font-size:1.15rem}
+.btn-cancel{background:none;border:1px solid var(--bo);border-radius:8px;padding:.28rem .8rem;font-family:'DM Sans',sans-serif;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);cursor:pointer;transition:all .15s}
+.btn-cancel:hover{border-color:var(--blue);color:var(--blue)}
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(10,10,46,0.65);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.on{opacity:1;pointer-events:all}
+.modal{background:var(--w);border-radius:16px;padding:2rem;max-width:340px;width:100%;transform:translateY(10px);transition:transform .2s}
+.ov.on .modal{transform:translateY(0)}
+.modal h3{font-family:'Cormorant Garamond',serif;font-size:1.45rem;font-weight:300;margin-bottom:.4rem}
+.modal p{font-size:.83rem;color:var(--mu);margin-bottom:1.5rem;line-height:1.6}
+.mbtns{display:flex;gap:.65rem}
+.mbtns button{flex:1;padding:.65rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.mbno{background:none;border:1.5px solid var(--bo);color:var(--mu)}
+.mbno:hover{border-color:var(--tx);color:var(--tx)}
+.mbyes{background:var(--blue);border:none;color:var(--w);font-weight:500}
+.mbyes:hover{background:var(--bd)}
+@media(max-width:540px){.bc{grid-template-columns:auto 1fr}.bact{flex-direction:row;align-items:center;grid-column:1/-1}}
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-logo" href="/" id="bizName">YOUR BUSINESS</a>
+  <div class="nav-r">
+    <span class="nl" id="navUser"></span>
+    <a href="/book" class="nl btn" data-en="+ Book" data-el="+ Κράτηση">+ Book</a>
+    <a href="/auth/logout" class="nl" data-en="Sign Out" data-el="Αποσύνδεση">Sign Out</a>
+    <button class="lang-btn" onclick="toggleLang()" id="langBtn">EL</button>
+  </div>
+</nav>
+
+<div class="ph">
+  <div class="phi">
+    <div><p class="ptag" data-en="Your account" data-el="Ο λογαριασμός σας">Your account</p><h1 class="ptitle" data-en="My Bookings" data-el="Οι Κρατήσεις μου">My Bookings</h1></div>
+    <a href="/book" class="btn-book" data-en="+ New Appointment" data-el="+ Νέο Ραντεβού">+ New Appointment</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="filters">
+    <button class="fil on" id="f0" onclick="setFilter('all',0)" data-en="All" data-el="Όλα">All</button>
+    <button class="fil" id="f1" onclick="setFilter('confirmed',1)" data-en="Upcoming" data-el="Επερχόμενα">Upcoming</button>
+    <button class="fil" id="f2" onclick="setFilter('completed',2)" data-en="Completed" data-el="Ολοκληρωμένα">Completed</button>
+    <button class="fil" id="f3" onclick="setFilter('cancelled',3)" data-en="Cancelled" data-el="Ακυρωμένα">Cancelled</button>
+  </div>
+  <div id="container"><div class="msg"><span class="ei">⏳</span><h3 data-en="Loading…" data-el="Φόρτωση…">Loading…</h3></div></div>
+</div>
+
+<div class="ov" id="modal">
+  <div class="modal">
+    <h3 data-en="Cancel appointment?" data-el="Ακύρωση ραντεβού;">Cancel appointment?</h3>
+    <p data-en="Are you sure you want to cancel? This cannot be undone." data-el="Είστε σίγουροι ότι θέλετε να ακυρώσετε; Αυτή η ενέργεια δεν αναιρείται.">Are you sure you want to cancel? This cannot be undone.</p>
+    <div class="mbtns">
+      <button class="mbno" id="mbno" data-en="Keep it" data-el="Κράτηση">Keep it</button>
+      <button class="mbyes" id="mbyes" data-en="Yes, cancel" data-el="Ναι, ακύρωση">Yes, cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var LANG=localStorage.getItem('lang')||'en';
+var allBooks=[], curFilter='all', cancelId=null;
+
+function applyLang(){
+  document.querySelectorAll('[data-en]').forEach(function(el){
+    var t=el.getAttribute('data-'+LANG)||el.getAttribute('data-en');
+    if(el.tagName==='H1'||el.tagName==='H2')el.innerHTML=t; else el.textContent=t;
+  });
+  document.getElementById('langBtn').textContent=LANG==='en'?'EL':'EN';
+}
+function toggleLang(){LANG=LANG==='en'?'el':'en';localStorage.setItem('lang',LANG);applyLang();render();}
+
+function ajax(m,u,b,cb){var x=new XMLHttpRequest();x.open(m,u);x.withCredentials=true;if(b)x.setRequestHeader('Content-Type','application/json');x.onload=function(){try{cb(x.status,JSON.parse(x.responseText));}catch(e){cb(x.status,{});}};x.onerror=function(){cb(0,{error:'Network error'});};x.send(b?JSON.stringify(b):null);}
+
+ajax('GET','/api/me',null,function(s,u){
+  if(s!==200||!u||!u.id){location.href='/login?redirect=/my-bookings';return;}
+  document.getElementById('navUser').textContent=u.name?u.name.split(' ')[0]:'';
+  load();
+});
+
+function load(){
+  ajax('GET','/api/bookings/mine',null,function(s,d){
+    if(s!==200){document.getElementById('container').innerHTML='<div class="msg"><span class="ei">⚠️</span><h3>Error loading</h3><p>Please refresh.</p></div>';return;}
+    allBooks=Array.isArray(d)?d:[];
+    render();
+  });
+}
+
+function setFilter(f,i){
+  curFilter=f;
+  for(var j=0;j<4;j++) document.getElementById('f'+j).className='fil';
+  document.getElementById('f'+i).className='fil on';
+  render();
+}
+
+function render(){
+  var list=curFilter==='all'?allBooks:allBooks.filter(function(b){return b.status===curFilter;});
+  if(!list.length){
+    var empty=LANG==='el'?'Δεν υπάρχουν κρατήσεις':'No bookings here';
+    var sub=curFilter==='all'?(LANG==='el'?'Δεν έχετε κάνει ακόμα κρατήσεις.':'You haven\'t made any appointments yet.'):'';
+    document.getElementById('container').innerHTML='<div class="msg"><span class="ei">✂️</span><h3>'+empty+'</h3><p>'+sub+'</p><a href="/book" class="btn-book">'+(LANG==='el'?'Κράτηση τώρα':'Book Now')+'</a></div>';
+    return;
+  }
+  var h='<div class="list">';
+  for(var i=0;i<list.length;i++) h+=card(list[i]);
+  h+='</div>';
+  document.getElementById('container').innerHTML=h;
+}
+
+function card(b){
+  var d=new Date(b.date+'T12:00');
+  var badges={confirmed:'b-c',completed:'b-d',cancelled:'b-x','no-show':'b-n'};
+  var lbls={confirmed:LANG==='el'?'Επιβεβαιωμένο':'Confirmed',completed:LANG==='el'?'Ολοκληρώθηκε':'Completed',cancelled:LANG==='el'?'Ακυρώθηκε':'Cancelled','no-show':'No Show'};
+  return '<div class="bc">'
+    +'<div class="db"><span class="dbn">'+d.getDate()+'</span><span class="dbm">'+d.toLocaleDateString(LANG==='el'?'el-GR':'en-GB',{month:'short'})+'</span></div>'
+    +'<div><div class="bsvc">'+b.serviceName+'</div>'
+    +'<div class="bmeta"><span>🕐 '+b.time+'</span><span>✂️ '+b.staffName+'</span><span>⏱ '+b.serviceDuration+' min</span></div>'
+    +'<div class="bday">'+d.toLocaleDateString(LANG==='el'?'el-GR':'en-GB',{weekday:'long'})+'</div></div>'
+    +'<div class="bact"><span class="badge '+(badges[b.status]||'b-c')+'">'+(lbls[b.status]||b.status)+'</span>'
+    +(b.servicePrice?'<span class="bprice">€'+b.servicePrice+'</span>':'')
+    +(b.status==='confirmed'?'<button class="btn-cancel" data-id="'+b.id+'">'+(LANG==='el'?'Ακύρωση':'Cancel')+'</button>':'')
+    +'</div></div>';
+}
+
+document.addEventListener('click',function(e){
+  var btn=e.target.closest?e.target.closest('.btn-cancel'):null;
+  if(!btn&&e.target.classList.contains('btn-cancel'))btn=e.target;
+  if(btn&&btn.getAttribute('data-id')){cancelId=btn.getAttribute('data-id');document.getElementById('modal').className='ov on';}
+});
+
+document.getElementById('mbno').addEventListener('click',function(){document.getElementById('modal').className='ov';cancelId=null;});
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this){document.getElementById('modal').className='ov';cancelId=null;}});
+document.getElementById('mbyes').addEventListener('click',function(){
+  if(!cancelId)return;
+  ajax('DELETE','/api/bookings/'+cancelId,null,function(s){
+    document.getElementById('modal').className='ov'; cancelId=null;
+    if(s===200)load(); else alert('Error cancelling. Please try again.');
+  });
+});
+
+applyLang();
+</script>
+</body>
+</html>
