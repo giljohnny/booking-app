@@ -11,22 +11,22 @@ const path           = require('path');
 // passport is optional — only loaded when GOOGLE_CLIENT_ID is set
 let passport, GoogleStrategy;
 try {
-  passport      = require('passport');
+  passport       = require('passport');
   GoogleStrategy = require('passport-google-oauth20').Strategy;
-} catch(e) {
-  // packages not installed — Google OAuth will be disabled
-}
+} catch(e) { /* OAuth disabled */ }
 
 const db    = require('./lib/db');
-const staff = require('./lib/staff');
 const email = require('./lib/email');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
+const IS_PROD = process.env.NODE_ENV === 'production';
+
+// Trust proxy for secure cookies behind Render/Heroku/etc
+if (IS_PROD) app.set('trust proxy', 1);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SHOP RESOLVER  – every request gets req.shopId
-// Priority: custom header → query param → HOST subdomain → env fallback
+// SHOP RESOLVER
 // ─────────────────────────────────────────────────────────────────────────────
 app.use(async (req, res, next) => {
   req.shopId =
@@ -40,23 +40,60 @@ app.use(async (req, res, next) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // CORE MIDDLEWARE
 // ─────────────────────────────────────────────────────────────────────────────
-app.use(helmet({
-  contentSecurityPolicy: false,  // allow inline scripts in our HTML pages
+app.use(helmet({ contentSecurityPolicy: false }));
+// CORS: in production, restrict to APP_URL only
+app.use(cors({
+  origin: IS_PROD ? (process.env.APP_URL || true) : true,
+  credentials: true,
 }));
-app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+if (!process.env.SESSION_SECRET && IS_PROD) {
+  console.error('FATAL: SESSION_SECRET must be set in production.');
+  process.exit(1);
+}
 app.use(session({
   secret:            process.env.SESSION_SECRET || 'dev-secret-change-in-prod',
   resave:            false,
   saveUninitialized: false,
-  cookie: { maxAge: 7 * 24 * 60 * 60 * 1000 }, // 1 week
+  cookie: {
+    maxAge:   7 * 24 * 60 * 60 * 1000,
+    httpOnly: true,
+    secure:   IS_PROD,
+    sameSite: 'lax',
+  },
 }));
 if (passport) { app.use(passport.initialize()); app.use(passport.session()); }
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PASSPORT – Google OAuth (optional — only active when passport package installed)
+// IN-MEMORY RATE LIMITER (per IP per route bucket)
+// For multi-instance production, swap for Redis. Single-instance is fine.
+// ─────────────────────────────────────────────────────────────────────────────
+const rlBuckets = new Map();
+function rateLimit({ bucket, max, windowMs }) {
+  return (req, res, next) => {
+    const key  = bucket + ':' + (req.ip || req.headers['x-forwarded-for'] || 'unknown');
+    const now  = Date.now();
+    const rec  = rlBuckets.get(key) || { count: 0, resetAt: now + windowMs };
+    if (now > rec.resetAt) { rec.count = 0; rec.resetAt = now + windowMs; }
+    rec.count++;
+    rlBuckets.set(key, rec);
+    if (rec.count > max) {
+      return res.status(429).json({ error: 'Too many requests. Try again later.' });
+    }
+    next();
+  };
+}
+// Cleanup once an hour
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of rlBuckets) if (v.resetAt < now) rlBuckets.delete(k);
+}, 60 * 60 * 1000).unref();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PASSPORT – Google OAuth
 // ─────────────────────────────────────────────────────────────────────────────
 if (passport) {
   passport.serializeUser((user, done) => done(null, user.id));
@@ -77,7 +114,6 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
       if (!user) {
         user = await db.getUserByEmail(profile.emails[0].value);
         if (user) {
-          // merge google into existing account
           user.googleId = profile.id;
           user.avatar   = profile.photos?.[0]?.value || user.avatar;
           user.provider = 'google';
@@ -101,6 +137,10 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
   }));
 
   app.get('/auth/google',
+    (req, res, next) => {
+      if (req.query.redirect) req.session.authRedirect = req.query.redirect;
+      next();
+    },
     passport.authenticate('google', { scope: ['profile', 'email'] }));
 
   app.get('/auth/google/callback',
@@ -124,11 +164,14 @@ function requireUser(req, res, next) {
 }
 function requireStaff(req, res, next) {
   if (!req.session.staff) return res.status(401).json({ error: 'Staff auth required' });
+  // Verify staff still belongs to this shop (defense against shop-id manipulation)
+  if (req.session.staff.shopId !== req.shopId) return res.status(403).json({ error: 'Wrong shop' });
   req.currentStaff = req.session.staff;
   next();
 }
 function requireAdmin(req, res, next) {
   if (!req.session.staff) return res.status(401).json({ error: 'Staff auth required' });
+  if (req.session.staff.shopId !== req.shopId) return res.status(403).json({ error: 'Wrong shop' });
   if (req.session.staff.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   req.currentStaff = req.session.staff;
   next();
@@ -137,19 +180,25 @@ function requireAdmin(req, res, next) {
 // ─────────────────────────────────────────────────────────────────────────────
 // USER AUTH ROUTES
 // ─────────────────────────────────────────────────────────────────────────────
-app.post('/auth/register', async (req, res) => {
+const authLimiter = rateLimit({ bucket: 'auth', max: 10, windowMs: 15 * 60 * 1000 });
+
+app.post('/auth/register', authLimiter, async (req, res) => {
   try {
     const { name, email: rawEmail, password } = req.body;
     if (!name || !rawEmail || !password) return res.status(400).json({ error: 'All fields required.' });
     if (password.length < 8) return res.status(400).json({ error: 'Password must be 8+ characters.' });
+    if (password.length > 200) return res.status(400).json({ error: 'Password too long.' });
 
     const email_lc = rawEmail.toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email_lc))
+      return res.status(400).json({ error: 'Invalid email.' });
+
     const existing = await db.getUserByEmail(email_lc);
     if (existing) return res.status(409).json({ error: 'Email already registered.' });
 
     const user = {
       id:        uuidv4(),
-      name:      name.trim(),
+      name:      name.trim().slice(0, 100),
       email:     email_lc,
       password:  await bcrypt.hash(password, 12),
       googleId:  null,
@@ -166,18 +215,29 @@ app.post('/auth/register', async (req, res) => {
   }
 });
 
-app.post('/auth/login', async (req, res) => {
+app.post('/auth/login', authLimiter, async (req, res) => {
   try {
     const { email: rawEmail, password } = req.body;
     if (!rawEmail || !password) return res.status(400).json({ error: 'All fields required.' });
 
-    const user = await db.getUserByEmail(rawEmail.toLowerCase().trim());
-    if (!user) return res.status(401).json({ error: 'Invalid email or password.' });
+    const email_lc = rawEmail.toLowerCase().trim();
+    if (await db.isUserLocked(email_lc))
+      return res.status(429).json({ error: 'Account temporarily locked. Try again in 15 minutes.' });
+
+    const user = await db.getUserByEmail(email_lc);
+    if (!user) {
+      // Don't reveal whether email exists
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
     if (!user.password) return res.status(401).json({ error: 'This account uses Google Sign-In.' });
 
     const ok = await bcrypt.compare(password, user.password);
-    if (!ok) return res.status(401).json({ error: 'Invalid email or password.' });
+    if (!ok) {
+      await db.bumpUserFailedLogin(email_lc);
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
 
+    await db.resetUserFailedLogin(email_lc);
     req.session.user = user;
     const redirect = req.session.authRedirect || '/book';
     delete req.session.authRedirect;
@@ -188,6 +248,9 @@ app.post('/auth/login', async (req, res) => {
   }
 });
 
+app.post('/auth/logout', (req, res) => {
+  req.session.destroy(() => res.json({ ok: true }));
+});
 app.get('/auth/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/'));
 });
@@ -201,15 +264,45 @@ app.get('/api/me', (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // STAFF AUTH ROUTES
 // ─────────────────────────────────────────────────────────────────────────────
-app.post('/staff/login', async (req, res) => {
+const staffLoginLimiter = rateLimit({ bucket: 'staff-login', max: 6, windowMs: 15 * 60 * 1000 });
+
+app.post('/staff/login', staffLoginLimiter, async (req, res) => {
   try {
     const { key } = req.body;
-    if (!key) return res.status(400).json({ error: 'Key required.' });
+    if (!key || key.length > 200) return res.status(400).json({ error: 'Key required.' });
 
-    const member = await db.getStaffByKey(req.shopId, key);
-    if (!member) return res.status(401).json({ error: 'Invalid staff key.' });
+    // Load all staff for this shop; bcrypt.compare against each
+    // (acceptable for typical shop sizes <50 staff; for larger, add an index column)
+    const allStaff = await db.getAllStaffForAuth(req.shopId);
 
-    req.session.staff = member;
+    let matched = null;
+    for (const s of allStaff) {
+      if (s.locked_until && new Date(s.locked_until) > new Date()) continue;
+      // Prefer bcrypt hash; fall back to plaintext during migration window
+      if (s.auth_key_hash) {
+        const ok = await bcrypt.compare(key, s.auth_key_hash);
+        if (ok) { matched = s; break; }
+      } else if (s.auth_key && s.auth_key === key) {
+        // Auto-migrate: hash and save
+        const hash = await bcrypt.hash(key, 12);
+        await db.updateStaffAuthHash(s.id, hash);
+        matched = s; break;
+      }
+    }
+
+    if (!matched) {
+      // Bump fail counter on all matching (best-effort — we can't know which)
+      // In practice this means we can't selectively bump; rate-limit middleware covers this.
+      return res.status(401).json({ error: 'Invalid staff key.' });
+    }
+
+    await db.resetStaffFailedLogin(matched.id);
+    req.session.staff = {
+      id:     matched.id,
+      shopId: matched.shop_id,
+      name:   matched.name,
+      role:   matched.role,
+    };
     res.json({ ok: true, redirect: '/staff' });
   } catch (e) {
     console.error('Staff login error:', e);
@@ -228,7 +321,7 @@ app.get('/staff/api/me', requireStaff, (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PUBLIC CONFIG  (business name, address etc – no secrets)
+// PUBLIC CONFIG
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/config/public', async (req, res) => {
   try {
@@ -248,20 +341,18 @@ app.get('/api/config/public', async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – SERVICES  (public)
+// BOOKING – SERVICES (public)
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/bookings/services', async (req, res) => {
-  try {
-    const svcs = await db.getServices(req.shopId);
-    res.json(svcs);
-  } catch (e) {
+  try { res.json(await db.getServices(req.shopId)); }
+  catch (e) {
     console.error('Services error:', e);
     res.status(500).json({ error: 'Could not load services' });
   }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – STAFF  (public – filtered by service if ?serviceId given)
+// BOOKING – STAFF (public)
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/bookings/staff', async (req, res) => {
   try {
@@ -270,13 +361,9 @@ app.get('/api/bookings/staff', async (req, res) => {
 
     if (serviceId) {
       const assignments = await db.getStaffServices(req.shopId);
-      staffList = staffList.filter(s => {
-        const sids = assignments[s.id] || [];
-        return sids.includes(serviceId);
-      });
+      staffList = staffList.filter(s => (assignments[s.id] || []).includes(serviceId));
     }
 
-    // Strip auth_key before sending to client
     const safe = staffList.map(s => ({
       id:          s.id,
       name:        s.name,
@@ -293,74 +380,66 @@ app.get('/api/bookings/staff', async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – SLOTS
+// BOOKING – SLOTS (shared helper used by public + staff)
 // ─────────────────────────────────────────────────────────────────────────────
+async function computeSlots(shopId, date, staffId, serviceId, includePast = false) {
+  const cfg         = await db.getConfig(shopId);
+  const bookings    = await db.getBookingsByDate(shopId, date);
+  const slotMinutes = cfg.slotDuration || 30;
+
+  let requestedSvc = null;
+  if (serviceId) {
+    const svcs = await db.getServices(shopId);
+    requestedSvc = svcs.find(s => s.id === serviceId) || null;
+  }
+
+  const dayOfWeek = new Date(date + 'T12:00').getDay();
+  const isoDay    = dayOfWeek === 0 ? 7 : dayOfWeek;
+  const workDays  = cfg.workingDays || [1,2,3,4,5,6];
+  if (!workDays.includes(isoDay)) return [];
+
+  const [startH, startM] = (cfg.workingHours?.start || '09:00').split(':').map(Number);
+  const [endH,   endM]   = (cfg.workingHours?.end   || '19:00').split(':').map(Number);
+  const startTotal = startH * 60 + startM;
+  const endTotal   = endH   * 60 + endM;
+
+  const staffBookings = bookings.filter(b => b.staffId === staffId && b.status !== 'cancelled');
+
+  const slots = [];
+  const now   = new Date();
+  const isToday = date === now.toISOString().split('T')[0];
+
+  for (let t = startTotal; t + slotMinutes <= endTotal; t += slotMinutes) {
+    const h    = String(Math.floor(t / 60)).padStart(2, '0');
+    const m    = String(t % 60).padStart(2, '0');
+    const time = `${h}:${m}`;
+
+    if (isToday && !includePast) {
+      const slotDate = new Date();
+      slotDate.setHours(Math.floor(t / 60), t % 60, 0, 0);
+      if (slotDate <= now) { slots.push({ time, available: false }); continue; }
+    }
+
+    const requestedDuration = requestedSvc ? requestedSvc.duration : slotMinutes;
+    const slotEnd = t + requestedDuration;
+    if (slotEnd > endTotal) { slots.push({ time, available: false }); continue; }
+
+    const conflict = staffBookings.some(b => {
+      const [bh, bm] = b.time.split(':').map(Number);
+      const bStart = bh * 60 + bm;
+      const bEnd   = bStart + (b.serviceDuration || slotMinutes);
+      return t < bEnd && slotEnd > bStart;
+    });
+    slots.push({ time, available: !conflict });
+  }
+  return slots;
+}
+
 app.get('/api/bookings/slots', async (req, res) => {
   try {
     const { date, staffId, serviceId } = req.query;
     if (!date || !staffId) return res.status(400).json({ error: 'date and staffId required' });
-
-    const cfg         = await db.getConfig(req.shopId);
-    const bookings    = await db.getBookingsByDate(req.shopId, date);
-    const slotMinutes = cfg.slotDuration || 30;
-
-    // Look up the requested service to know its real duration
-    let requestedSvc = null;
-    if (serviceId) {
-      const svcs = await db.getServices(req.shopId);
-      requestedSvc = svcs.find(s => s.id === serviceId) || null;
-    }
-
-    // Check if date is a working day
-    const dayOfWeek = new Date(date + 'T12:00').getDay(); // 0=Sun
-    const isoDay    = dayOfWeek === 0 ? 7 : dayOfWeek;    // 1=Mon…7=Sun
-    const workDays  = cfg.workingDays || [1,2,3,4,5,6];
-    if (!workDays.includes(isoDay)) {
-      return res.json([]);
-    }
-
-    const [startH, startM] = (cfg.workingHours?.start || '09:00').split(':').map(Number);
-    const [endH,   endM]   = (cfg.workingHours?.end   || '19:00').split(':').map(Number);
-    const startTotal = startH * 60 + startM;
-    const endTotal   = endH   * 60 + endM;
-
-    // Staff bookings on that day
-    const staffBookings = bookings.filter(b =>
-      b.staffId === staffId && b.status !== 'cancelled'
-    );
-
-    // Build slots
-    const slots = [];
-    const now   = new Date();
-    const isToday = date === now.toISOString().split('T')[0];
-
-    for (let t = startTotal; t + slotMinutes <= endTotal; t += slotMinutes) {
-      const h   = String(Math.floor(t / 60)).padStart(2, '0');
-      const m   = String(t % 60).padStart(2, '0');
-      const time = `${h}:${m}`;
-
-      // Past-time check
-      if (isToday) {
-        const slotDate = new Date();
-        slotDate.setHours(Math.floor(t / 60), t % 60, 0, 0);
-        if (slotDate <= now) { slots.push({ time, available: false }); continue; }
-      }
-
-      // Conflict check – slot overlaps any existing booking
-      const requestedDuration = requestedSvc ? requestedSvc.duration : slotMinutes;
-      const slotEnd = t + requestedDuration;
-      // Slot end must not pass closing time
-      if (slotEnd > endTotal) { slots.push({ time, available: false }); continue; }
-
-      const conflict = staffBookings.some(b => {
-        const [bh, bm] = b.time.split(':').map(Number);
-        const bStart = bh * 60 + bm;
-        const bEnd   = bStart + (b.serviceDuration || slotMinutes);
-        return t < bEnd && slotEnd > bStart;
-      });
-
-      slots.push({ time, available: !conflict });
-    }
+    const slots = await computeSlots(req.shopId, date, staffId, serviceId, false);
     res.json(slots);
   } catch (e) {
     console.error('Slots error:', e);
@@ -368,91 +447,175 @@ app.get('/api/bookings/slots', async (req, res) => {
   }
 });
 
+// Staff version — includes past times so they can log late walk-ins
+app.get('/staff/api/slots', requireStaff, async (req, res) => {
+  try {
+    const { date, staffId, serviceId } = req.query;
+    if (!date || !staffId) return res.status(400).json({ error: 'date and staffId required' });
+    const slots = await computeSlots(req.shopId, date, staffId, serviceId, true);
+    res.json(slots);
+  } catch (e) {
+    console.error('Staff slots error:', e);
+    res.status(500).json({ error: 'Could not load slots' });
+  }
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – CREATE  (requires user login)
+// BOOKING CREATE — shared helper (used by user + staff manual)
 // ─────────────────────────────────────────────────────────────────────────────
-app.post('/api/bookings', requireUser, async (req, res) => {
+const bookingLimiter = rateLimit({ bucket: 'booking', max: 20, windowMs: 5 * 60 * 1000 });
+
+async function createBookingForUser({ shopId, user, serviceId, staffId, date, time, notes, source, bookedBy }) {
+  const [svcList, staffList] = await Promise.all([
+    db.getServices(shopId),
+    db.getStaffList(shopId),
+  ]);
+  const svc = svcList.find(s => s.id === serviceId);
+  const stf = staffList.find(s => s.id === staffId);
+  if (!svc) { const e = new Error('Service not found.'); e.code = 'NOT_FOUND'; throw e; }
+  if (!stf) { const e = new Error('Staff not found.');   e.code = 'NOT_FOUND'; throw e; }
+
+  // Application-level overlap check (better error message than the DB unique violation)
+  const existing = await db.getBookingsByDate(shopId, date);
+  const [nh, nm] = time.split(':').map(Number);
+  const newStart = nh * 60 + nm;
+  const newEnd   = newStart + (svc.duration || 30);
+  const conflict = existing.some(b => {
+    if (b.staffId !== staffId || b.status === 'cancelled') return false;
+    const [bh, bm] = b.time.split(':').map(Number);
+    const bStart = bh * 60 + bm;
+    const bEnd   = bStart + (b.serviceDuration || 30);
+    return newStart < bEnd && newEnd > bStart;
+  });
+  if (conflict) { const e = new Error('That slot was just taken. Please pick another time.'); e.code = 'SLOT_TAKEN'; throw e; }
+
+  const booking = {
+    id:              uuidv4(),
+    shopId,
+    userId:          user.id,
+    userName:        user.name,
+    userEmail:       user.email,
+    serviceId:       svc.id,
+    serviceName:     svc.name_en,
+    serviceDuration: svc.duration,
+    servicePrice:    svc.price,
+    staffId:         stf.id,
+    staffName:       stf.name,
+    date,
+    time,
+    notes:           (notes || '').slice(0, 500),
+    status:          'confirmed',
+    staffNote:       '',
+    source:          source || 'online',
+    bookedByStaffId:   bookedBy?.id   || null,
+    bookedByStaffName: bookedBy?.name || null,
+    createdAt:       new Date().toISOString(),
+  };
+  await db.saveBooking(booking); // DB unique index is the final guarantee
+  return { booking, svc, stf };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BOOKING – CREATE (user)
+// ─────────────────────────────────────────────────────────────────────────────
+app.post('/api/bookings', requireUser, bookingLimiter, async (req, res) => {
   try {
     const { serviceId, staffId, date, time, notes } = req.body;
     if (!serviceId || !staffId || !date || !time)
       return res.status(400).json({ error: 'Missing required fields.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
 
-    const [svcList, staffList] = await Promise.all([
-      db.getServices(req.shopId),
-      db.getStaffList(req.shopId),
-    ]);
-
-    const svc  = svcList.find(s => s.id === serviceId);
-    const stf  = staffList.find(s => s.id === staffId);
-
-    if (!svc)  return res.status(404).json({ error: 'Service not found.' });
-    if (!stf)  return res.status(404).json({ error: 'Staff not found.' });
-
-    // Double-book guard — full overlap check
-    const existing = await db.getBookingsByDate(req.shopId, date);
-    const [nh, nm] = time.split(':').map(Number);
-    const newStart = nh * 60 + nm;
-    const newEnd   = newStart + (svc.duration || 30);
-    const conflict = existing.some(b => {
-      if (b.staffId !== staffId || b.status === 'cancelled') return false;
-      const [bh, bm] = b.time.split(':').map(Number);
-      const bStart = bh * 60 + bm;
-      const bEnd   = bStart + (b.serviceDuration || 30);
-      return newStart < bEnd && newEnd > bStart;
+    const { booking } = await createBookingForUser({
+      shopId: req.shopId, user: req.currentUser,
+      serviceId, staffId, date, time, notes, source: 'online',
     });
-    if (conflict) return res.status(409).json({ error: 'That slot was just taken. Please pick another time.' });
 
-    const u       = req.currentUser;
-    const booking = {
-      id:              uuidv4(),
-      shopId:          req.shopId,
-      userId:          u.id,
-      userName:        u.name,
-      userEmail:       u.email,
-      serviceId:       svc.id,
-      serviceName:     svc.name_en,
-      serviceDuration: svc.duration,
-      servicePrice:    svc.price,
-      staffId:         stf.id,
-      staffName:       stf.name,
-      date,
-      time,
-      notes:           notes || '',
-      status:          'confirmed',
-      staffNote:       '',
-      createdAt:       new Date().toISOString(),
-    };
-
-    await db.saveBooking(booking);
-
-    // Send confirmation email — log any failure so it's visible in Render logs
-    const cfg = await db.getConfig(req.shopId);
-    email.sendBookingConfirmation(booking, cfg.businessName)
+    const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    email.sendBookingConfirmation(booking, cfg.businessName, emailCfg)
       .catch(e => console.error('[email] booking confirmation failed:', e.message));
 
     res.json({ ok: true, bookingId: booking.id });
   } catch (e) {
+    if (e.code === 'SLOT_TAKEN') return res.status(409).json({ error: e.message });
+    if (e.code === 'NOT_FOUND')  return res.status(404).json({ error: e.message });
     console.error('Create booking error:', e);
     res.status(500).json({ error: 'Booking failed. Please try again.' });
   }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – MY BOOKINGS
+// STAFF API — MANUAL BOOKING (phone-in / walk-in)
+// Body: { serviceId, staffId, date, time, customerName, customerEmail?, notes?, sendEmail? }
+// ─────────────────────────────────────────────────────────────────────────────
+app.post('/staff/api/bookings', requireStaff, async (req, res) => {
+  try {
+    const { serviceId, staffId, date, time, customerName, customerEmail, notes, sendEmail } = req.body;
+    if (!serviceId || !staffId || !date || !time || !customerName)
+      return res.status(400).json({ error: 'serviceId, staffId, date, time, customerName required' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+
+    // Non-admins can only book for themselves
+    if (req.currentStaff.role !== 'admin' && staffId !== req.currentStaff.id)
+      return res.status(403).json({ error: 'You can only book for yourself.' });
+
+    const user = await db.findOrCreateWalkInUser({
+      name:  customerName.trim().slice(0, 100),
+      email: customerEmail ? customerEmail.toLowerCase().trim() : null,
+    });
+
+    const { booking } = await createBookingForUser({
+      shopId: req.shopId, user,
+      serviceId, staffId, date, time, notes,
+      source: customerEmail ? 'phone' : 'walkin',
+      bookedBy: { id: req.currentStaff.id, name: req.currentStaff.name },
+    });
+
+    // Only email if explicitly requested AND we have a real email
+    if (sendEmail && customerEmail && !user.email.endsWith('@no-email.local')) {
+      const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+      email.sendBookingConfirmation(booking, cfg.businessName, emailCfg)
+        .catch(e => console.error('[email] manual booking confirmation failed:', e.message));
+    }
+
+    res.json({ ok: true, bookingId: booking.id });
+  } catch (e) {
+    if (e.code === 'SLOT_TAKEN') return res.status(409).json({ error: e.message });
+    if (e.code === 'NOT_FOUND')  return res.status(404).json({ error: e.message });
+    console.error('Staff manual booking error:', e);
+    res.status(500).json({ error: 'Booking failed.' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BOOKING – MY BOOKINGS / CANCEL
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/bookings/mine', requireUser, async (req, res) => {
-  try {
-    const bookings = await db.getBookingsByUser(req.shopId, req.currentUser.id);
-    res.json(bookings);
-  } catch (e) {
+  try { res.json(await db.getBookingsByUser(req.shopId, req.currentUser.id)); }
+  catch (e) {
     console.error('My bookings error:', e);
     res.status(500).json({ error: 'Could not load bookings' });
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – CANCEL (user cancels their own)
-// ─────────────────────────────────────────────────────────────────────────────
+async function triggerWaitlistForSlot(shopId, staffId, date, time, baseSlot, hostname) {
+  try {
+    const [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
+    // ATOMIC: claim returns rows that are now marked notified=true
+    const waiters = await db.claimWaitersForSlot(shopId, staffId, date, time);
+    const appUrl  = process.env.APP_URL || 'https://' + hostname;
+    const bookUrl = appUrl + '/book';
+    for (const waiter of waiters) {
+      email.sendWaitlistAvailable(waiter, baseSlot, bookUrl, cfg.businessName, emailCfg)
+        .catch(e => console.error('[email] waitlist available failed:', e.message));
+    }
+    if (waiters.length) console.log('[waitlist] Notified', waiters.length, 'waiter(s) for', date, time);
+  } catch (e) {
+    console.error('[waitlist] Notification error:', e.message);
+  }
+}
+
 app.delete('/api/bookings/:id', requireUser, async (req, res) => {
   try {
     const booking = await db.getBookingById(req.shopId, req.params.id);
@@ -462,26 +625,12 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
 
     await db.updateBooking(req.shopId, { ...booking, status: 'cancelled' });
 
-    const cfg = await db.getConfig(req.shopId);
-
-    // Notify user of cancellation
-    email.sendBookingCancellation(booking, cfg.businessName)
+    const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
       .catch(e => console.error('[email] cancellation failed:', e.message));
 
-    // ── Waitlist trigger ──────────────────────────────────────────────────────
-    try {
-      const waiters = await db.getWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time);
-      const appUrl  = process.env.APP_URL || 'https://' + req.hostname;
-      const bookUrl = appUrl + '/book';
-      for (const waiter of waiters) {
-        email.sendWaitlistAvailable(waiter, booking, bookUrl, cfg.businessName)
-          .catch(e => console.error('[email] waitlist available failed:', e.message));
-        await db.markWaitlistNotified(waiter.id);
-      }
-      if (waiters.length) console.log('[waitlist] Notified', waiters.length, 'waiter(s) for', booking.date, booking.time);
-    } catch(wErr) {
-      console.error('[waitlist] Notification error:', wErr.message);
-    }
+    // Fire waitlist notifications (atomic claim)
+    triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname);
 
     res.json({ ok: true });
   } catch (e) {
@@ -491,22 +640,16 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – BOOKINGS BY DATE OR DATE RANGE
+// STAFF API – BOOKINGS
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   try {
     const { date, from, to } = req.query;
     let bookings;
+    if (from && to)      bookings = await db.getAllBookingsInRange(req.shopId, from, to);
+    else if (date)       bookings = await db.getBookingsByDate(req.shopId, date);
+    else                 return res.status(400).json({ error: 'date OR (from + to) is required' });
 
-    if (from && to) {
-      bookings = await db.getAllBookingsInRange(req.shopId, from, to);
-    } else if (date) {
-      bookings = await db.getBookingsByDate(req.shopId, date);
-    } else {
-      return res.status(400).json({ error: 'date OR (from + to) is required' });
-    }
-
-    // Non-admins only see their own bookings
     if (req.currentStaff.role !== 'admin') {
       bookings = bookings.filter(b => b.staffId === req.currentStaff.id);
     }
@@ -517,38 +660,28 @@ app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – UPDATE BOOKING STATUS
-// ─────────────────────────────────────────────────────────────────────────────
 app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
   try {
     const booking = await db.getBookingById(req.shopId, req.params.id);
     if (!booking) return res.status(404).json({ error: 'Not found.' });
 
-    // Non-admins can only update their own
     if (req.currentStaff.role !== 'admin' && booking.staffId !== req.currentStaff.id)
       return res.status(403).json({ error: 'Forbidden.' });
 
-    const newStatus = req.body.status || booking.status;
+    // Whitelist allowed status values
+    const allowedStatuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
+    const newStatus = req.body.status && allowedStatuses.includes(req.body.status)
+      ? req.body.status
+      : booking.status;
+
     await db.updateBooking(req.shopId, {
       ...booking,
       status:    newStatus,
-      staffNote: req.body.staffNote || booking.staffNote,
+      staffNote: (req.body.staffNote || booking.staffNote || '').slice(0, 500),
     });
 
-    // If staff cancels a booking, trigger waitlist notifications
     if (newStatus === 'cancelled' && booking.status !== 'cancelled') {
-      try {
-        const cfg     = await db.getConfig(req.shopId);
-        const waiters = await db.getWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time);
-        const bookUrl = (process.env.APP_URL || 'https://' + req.hostname) + '/book';
-        for (const waiter of waiters) {
-          email.sendWaitlistAvailable(waiter, booking, bookUrl, cfg.businessName)
-            .catch(e => console.error('[email] waitlist available failed:', e.message));
-          await db.markWaitlistNotified(waiter.id);
-        }
-        if (waiters.length) console.log('[waitlist] Notified', waiters.length, 'waiter(s)');
-      } catch(wErr) { console.error('[waitlist] Error:', wErr.message); }
+      triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname);
     }
 
     res.json({ ok: true });
@@ -559,26 +692,20 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – CUSTOMERS
+// STAFF API – CUSTOMERS, SERVICES, CONFIG, EMAIL
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/customers', requireAdmin, async (req, res) => {
-  try {
-    const customers = await db.getCustomers(req.shopId);
-    res.json(customers);
-  } catch (e) {
+  try { res.json(await db.getCustomers(req.shopId)); }
+  catch (e) {
     console.error('Customers error:', e);
     res.status(500).json({ error: 'Could not load customers' });
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – SERVICES CRUD  (admin only)
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/services', requireStaff, async (req, res) => {
   try { res.json(await db.getServices(req.shopId)); }
   catch (e) { res.status(500).json({ error: 'Error' }); }
 });
-
 app.put('/staff/api/services', requireAdmin, async (req, res) => {
   try {
     if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Array expected' });
@@ -590,9 +717,6 @@ app.put('/staff/api/services', requireAdmin, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – STAFF LIST
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/staff-list', requireStaff, async (req, res) => {
   try {
     const list = await db.getStaffList(req.shopId);
@@ -600,14 +724,10 @@ app.get('/staff/api/staff-list', requireStaff, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – STAFF ↔ SERVICE ASSIGNMENTS
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/staff-services', requireStaff, async (req, res) => {
   try { res.json(await db.getStaffServices(req.shopId)); }
   catch (e) { res.status(500).json({ error: 'Error' }); }
 });
-
 app.put('/staff/api/staff-services', requireAdmin, async (req, res) => {
   try {
     await db.saveStaffServices(req.shopId, req.body);
@@ -615,23 +735,196 @@ app.put('/staff/api/staff-services', requireAdmin, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – CONFIG  (admin only for writes)
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/config', requireStaff, async (req, res) => {
   try { res.json(await db.getConfig(req.shopId)); }
   catch (e) { res.status(500).json({ error: 'Error' }); }
 });
-
 app.put('/staff/api/config', requireAdmin, async (req, res) => {
   try {
     await db.saveConfig(req.shopId, req.body);
     res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: 'Save failed.' });  }
+  } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
+});
+
+// Per-shop email config (Gmail / SMTP per tenant)
+app.get('/staff/api/email-config', requireAdmin, async (req, res) => {
+  try {
+    const cfg = await db.getEmailConfig(req.shopId);
+    if (!cfg) return res.json(null);
+    // Don't leak the password back
+    const { pass, resendKey, ...safe } = cfg;
+    res.json({ ...safe, hasPass: !!pass, hasResendKey: !!resendKey });
+  } catch (e) { res.status(500).json({ error: 'Error' }); }
+});
+app.put('/staff/api/email-config', requireAdmin, async (req, res) => {
+  try {
+    const incoming = req.body || {};
+    const existing = (await db.getEmailConfig(req.shopId)) || {};
+    // Preserve existing secrets if not re-supplied
+    const merged = {
+      provider: incoming.provider || existing.provider,
+      host:     incoming.host     || existing.host,
+      port:     incoming.port     || existing.port,
+      secure:   incoming.secure !== undefined ? incoming.secure : existing.secure,
+      user:     incoming.user     || existing.user,
+      pass:     incoming.pass     || existing.pass,
+      resendKey: incoming.resendKey || existing.resendKey,
+      from:     incoming.from     || existing.from,
+    };
+    await db.saveEmailConfig(req.shopId, merged);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Save email config error:', e);
+    res.status(500).json({ error: 'Save failed.' });
+  }
+});
+
+app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
+  const { to } = req.body;
+  if (!to) return res.status(400).json({ error: '"to" email address is required.' });
+  try {
+    const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    await email.sendBookingConfirmation({
+      userName:        'Test User',
+      userEmail:       to,
+      serviceName:     'Test Service',
+      date:            new Date().toISOString().split('T')[0],
+      time:            '10:00',
+      staffName:       'Test Staff',
+      serviceDuration: 30,
+      servicePrice:    0,
+      notes:           'This is a test email.',
+    }, cfg.businessName, emailCfg);
+    res.json({ ok: true, to });
+  } catch (e) {
+    console.error('[email-test] Error:', e.message);
+    res.status(500).json({ ok: false, error: e.message });
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PAGE ROUTES  (serve HTML files; redirect to login if not authed)
+// WAITLIST – CART-STYLE BATCH JOIN
+// Body: { items: [{ serviceId, staffId, date, time }, ...] }
+// ─────────────────────────────────────────────────────────────────────────────
+const waitlistLimiter = rateLimit({ bucket: 'waitlist', max: 30, windowMs: 10 * 60 * 1000 });
+
+app.post('/api/waitlist/batch', requireUser, waitlistLimiter, async (req, res) => {
+  try {
+    const { items } = req.body;
+    if (!Array.isArray(items) || items.length === 0)
+      return res.status(400).json({ error: 'items array required' });
+    if (items.length > 20) return res.status(400).json({ error: 'Max 20 items per request' });
+
+    const [svcList, staffList] = await Promise.all([
+      db.getServices(req.shopId),
+      db.getStaffList(req.shopId),
+    ]);
+    const svcMap = new Map(svcList.map(s => [s.id, s]));
+    const stfMap = new Map(staffList.map(s => [s.id, s]));
+
+    const u = req.currentUser;
+    const created = [];
+    const skipped = [];
+
+    for (const it of items) {
+      if (!it.serviceId || !it.staffId || !it.date || !it.time) {
+        skipped.push({ ...it, reason: 'missing-fields' }); continue;
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(it.date) || !/^\d{2}:\d{2}$/.test(it.time)) {
+        skipped.push({ ...it, reason: 'invalid-format' }); continue;
+      }
+      const svc = svcMap.get(it.serviceId);
+      const stf = stfMap.get(it.staffId);
+      if (!svc || !stf) { skipped.push({ ...it, reason: 'not-found' }); continue; }
+
+      const entry = {
+        id:          uuidv4(),
+        userId:      u.id,
+        userName:    u.name,
+        userEmail:   u.email,
+        serviceId:   svc.id,
+        serviceName: svc.name_en,
+        staffId:     stf.id,
+        staffName:   stf.name,
+        date:        it.date,
+        time:        it.time,
+      };
+      try {
+        await db.addToWaitlist(req.shopId, entry);
+        created.push(entry);
+      } catch (e) {
+        if (e.code === 'ALREADY_WAITLISTED') skipped.push({ ...it, reason: 'duplicate' });
+        else { console.error('[waitlist] insert err:', e); skipped.push({ ...it, reason: 'error' }); }
+      }
+    }
+
+    if (created.length) {
+      const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+      email.sendWaitlistBatchConfirmation(u, created, cfg.businessName, emailCfg)
+        .catch(e => console.error('[email] waitlist batch confirm failed:', e.message));
+    }
+
+    res.json({ ok: true, created: created.length, skipped });
+  } catch(e) {
+    console.error('Waitlist batch error:', e);
+    res.status(500).json({ error: 'Could not join waitlist.' });
+  }
+});
+
+// Legacy single-add endpoint (kept for back-compat)
+app.post('/api/waitlist', requireUser, waitlistLimiter, async (req, res) => {
+  try {
+    const { serviceId, staffId, date, time } = req.body;
+    if (!serviceId || !staffId || !date || !time)
+      return res.status(400).json({ error: 'Missing fields.' });
+
+    const [svcList, staffList] = await Promise.all([
+      db.getServices(req.shopId), db.getStaffList(req.shopId),
+    ]);
+    const svc = svcList.find(s => s.id === serviceId);
+    const stf = staffList.find(s => s.id === staffId);
+    if (!svc) return res.status(404).json({ error: 'Service not found.' });
+    if (!stf) return res.status(404).json({ error: 'Staff not found.' });
+
+    const u = req.currentUser;
+    const entry = {
+      id: uuidv4(), userId: u.id, userName: u.name, userEmail: u.email,
+      serviceId: svc.id, serviceName: svc.name_en,
+      staffId: stf.id, staffName: stf.name, date, time,
+    };
+    try { await db.addToWaitlist(req.shopId, entry); }
+    catch (e) {
+      if (e.code === 'ALREADY_WAITLISTED') return res.status(409).json({ error: 'Already on waitlist.' });
+      throw e;
+    }
+
+    const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    email.sendWaitlistConfirmation(entry, entry, cfg.businessName, emailCfg)
+      .catch(e => console.error('[email] waitlist confirmation failed:', e.message));
+
+    res.json({ ok: true });
+  } catch(e) {
+    console.error('Waitlist join error:', e);
+    res.status(500).json({ error: 'Could not join waitlist.' });
+  }
+});
+
+app.get('/api/waitlist/mine', requireUser, async (req, res) => {
+  try { res.json(await db.getWaitlistByUser(req.shopId, req.currentUser.id)); }
+  catch(e) { res.status(500).json({ error: 'Could not load waitlist.' }); }
+});
+
+app.delete('/api/waitlist/:id', requireUser, async (req, res) => {
+  try {
+    await db.removeFromWaitlist(req.shopId, req.params.id, req.currentUser.id);
+    res.json({ ok: true });
+  } catch(e) {
+    res.status(500).json({ error: 'Could not remove from waitlist.' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PAGE ROUTES
 // ─────────────────────────────────────────────────────────────────────────────
 function servePublic(file) {
   return (req, res) => res.sendFile(path.join(__dirname, 'public', file));
@@ -656,113 +949,14 @@ app.get('/',            servePublic('index.html'));
 app.get('/login',       servePublic('login.html'));
 app.get('/book',        serveProtected('book.html'));
 app.get('/my-bookings', serveProtected('my-bookings.html'));
+app.get('/account',     serveProtected('account.html'));
 app.get('/staff/login', servePublic('staff-login.html'));
 app.get('/staff',       serveStaff('staff.html'));
 
 // ─────────────────────────────────────────────────────────────────────────────
-// EMAIL TEST  POST /staff/api/email-test  { "to": "someone@example.com" }
-// ─────────────────────────────────────────────────────────────────────────────
-app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
-  const { to } = req.body;
-  if (!to) return res.status(400).json({ error: '"to" email address is required.' });
-  try {
-    const cfg = await db.getConfig(req.shopId);
-
-    await email.sendBookingConfirmation({
-      userName:        'Test User',
-      userEmail:       to,
-      serviceName:     'Test Service',
-      date:            new Date().toISOString().split('T')[0],
-      time:            '10:00',
-      staffName:       'Test Staff',
-      serviceDuration: 30,
-      servicePrice:    0,
-      notes:           'This is a test email.',
-    }, cfg.businessName);
-
-    res.json({ ok: true, to });
-  } catch (e) {
-    console.error('[email-test] Error:', e.message);
-    res.status(500).json({ ok: false, error: e.message });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// WAITLIST – JOIN
-// ─────────────────────────────────────────────────────────────────────────────
-app.post('/api/waitlist', requireUser, async (req, res) => {
-  try {
-    const { serviceId, staffId, date, time } = req.body;
-    if (!serviceId || !staffId || !date || !time)
-      return res.status(400).json({ error: 'Missing fields.' });
-
-    const [svcList, staffList] = await Promise.all([
-      db.getServices(req.shopId),
-      db.getStaffList(req.shopId),
-    ]);
-    const svc = svcList.find(s => s.id === serviceId);
-    const stf = staffList.find(s => s.id === staffId);
-    if (!svc) return res.status(404).json({ error: 'Service not found.' });
-    if (!stf) return res.status(404).json({ error: 'Staff not found.' });
-
-    const u = req.currentUser;
-    const entry = {
-      id:          uuidv4(),
-      userId:      u.id,
-      userName:    u.name,
-      userEmail:   u.email,
-      serviceId:   svc.id,
-      serviceName: svc.name_en,
-      staffId:     stf.id,
-      staffName:   stf.name,
-      date,
-      time,
-    };
-    await db.addToWaitlist(req.shopId, entry);
-
-    const cfg = await db.getConfig(req.shopId);
-    email.sendWaitlistConfirmation(entry, entry, cfg.businessName)
-      .catch(e => console.error('[email] waitlist confirmation failed:', e.message));
-
-    res.json({ ok: true });
-  } catch(e) {
-    console.error('Waitlist join error:', e);
-    res.status(500).json({ error: 'Could not join waitlist.' });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// WAITLIST – MY LIST
-// ─────────────────────────────────────────────────────────────────────────────
-app.get('/api/waitlist/mine', requireUser, async (req, res) => {
-  try {
-    const entries = await db.getWaitlistByUser(req.shopId, req.currentUser.id);
-    res.json(entries);
-  } catch(e) {
-    res.status(500).json({ error: 'Could not load waitlist.' });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// WAITLIST – LEAVE
-// ─────────────────────────────────────────────────────────────────────────────
-app.delete('/api/waitlist/:id', requireUser, async (req, res) => {
-  try {
-    await db.removeFromWaitlist(req.shopId, req.params.id, req.currentUser.id);
-    res.json({ ok: true });
-  } catch(e) {
-    res.status(500).json({ error: 'Could not remove from waitlist.' });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// 404
+// 404 + ERROR
 // ─────────────────────────────────────────────────────────────────────────────
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ERROR HANDLER
-// ─────────────────────────────────────────────────────────────────────────────
 app.use((err, req, res, next) => {
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
@@ -771,4 +965,5 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`🚀 Booking SaaS running on port ${PORT}`);
   console.log(`   Default shop: ${process.env.SHOP_ID || 'demo-shop'}`);
+  console.log(`   Mode: ${IS_PROD ? 'PRODUCTION' : 'development'}`);
 });
