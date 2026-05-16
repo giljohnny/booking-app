@@ -156,6 +156,10 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--cr); }
         <input type="email" id="mb_email">
       </div>
       <div class="field">
+        <label data-en="Customer Phone (optional)" data-el="Τηλέφωνο Πελάτη (προαιρετικό)">Customer Phone (optional)</label>
+        <input type="tel" id="mb_phone" placeholder="+30 ...">
+      </div>
+      <div class="field">
         <label data-en="Service" data-el="Υπηρεσία">Service</label>
         <select id="mb_svc"></select>
       </div>
@@ -438,7 +442,14 @@ function loadBookings() {
   document.getElementById('bookingsBox').innerHTML = '<div class="spinner"></div>';
 
   api('GET', '/staff/api/bookings?date=' + d).then(function (r) {
-    if (!r.ok) { document.getElementById('bookingsBox').innerHTML = '<p class="muted">Failed.</p>'; return; }
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) {
+      document.getElementById('bookingsBox').innerHTML =
+        '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
+        (r.data && r.data.error ? r.data.error : 'Failed to load.') +
+        '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">Try again</button></div>';
+      return;
+    }
     var bks = (r.data || []).sort(function (a, b) { return a.time.localeCompare(b.time); });
     if (!bks.length) {
       document.getElementById('bookingsBox').innerHTML =
@@ -551,6 +562,7 @@ document.getElementById('mb_btn').addEventListener('click', function () {
   var body = {
     customerName:  document.getElementById('mb_name').value.trim(),
     customerEmail: document.getElementById('mb_email').value.trim() || null,
+    customerPhone: document.getElementById('mb_phone').value.trim() || null,
     serviceId:     document.getElementById('mb_svc').value,
     staffId:       document.getElementById('mb_stf').value,
     date:          document.getElementById('mb_date').value,
@@ -575,6 +587,7 @@ document.getElementById('mb_btn').addEventListener('click', function () {
       // reset form
       document.getElementById('mb_name').value = '';
       document.getElementById('mb_email').value = '';
+      document.getElementById('mb_phone').value = '';
       document.getElementById('mb_notes').value = '';
       document.getElementById('mb_sendEmail').checked = false;
       loadManualSlots();
@@ -589,8 +602,11 @@ document.getElementById('mb_btn').addEventListener('click', function () {
 //  SERVICES
 // ─────────────────────────────────────────────────────────────────────────
 function loadServices() {
+  document.getElementById('svcList').innerHTML = '<div class="spinner"></div>';
   api('GET', '/staff/api/services').then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
     if (r.ok) { SVCS = r.data || []; renderSvcs(); }
+    else { document.getElementById('svcList').innerHTML = '<p class="muted" style="color:var(--er)">' + (r.data && r.data.error ? r.data.error : 'Failed to load.') + '</p>'; }
   });
 }
 function renderSvcs() {
@@ -639,14 +655,21 @@ document.getElementById('saveSvcBtn').addEventListener('click', function () {
 //  STAFF ↔ SERVICE ASSIGNMENTS
 // ─────────────────────────────────────────────────────────────────────────
 function loadStaffPane() {
+  document.getElementById('stfList').innerHTML = '<div class="spinner"></div>';
   Promise.all([
     api('GET', '/staff/api/staff-list'),
     api('GET', '/staff/api/services'),
     api('GET', '/staff/api/staff-services'),
   ]).then(function (rs) {
-    if (rs[0].ok) STAFFLIST = rs[0].data || [];
-    if (rs[1].ok) SVCS      = rs[1].data || [];
-    if (rs[2].ok) ASSIGN    = rs[2].data || {};
+    if (rs[0].status === 401) { location.href = '/staff/login'; return; }
+    var failed = rs.find(function (r) { return !r.ok; });
+    if (failed) {
+      document.getElementById('stfList').innerHTML = '<p class="muted" style="color:var(--er)">' + (failed.data && failed.data.error ? failed.data.error : 'Failed to load.') + '</p>';
+      return;
+    }
+    STAFFLIST = rs[0].data || [];
+    SVCS      = rs[1].data || [];
+    ASSIGN    = rs[2].data || {};
     renderStaffPane();
   });
 }
@@ -687,7 +710,11 @@ document.getElementById('saveStfBtn').addEventListener('click', function () {
 function loadCustomers() {
   document.getElementById('custList').innerHTML = '<div class="spinner"></div>';
   api('GET', '/staff/api/customers').then(function (r) {
-    if (!r.ok) return;
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) {
+      document.getElementById('custList').innerHTML = '<p class="muted" style="color:var(--er)">' + (r.data && r.data.error ? r.data.error : 'Failed to load.') + '</p>';
+      return;
+    }
     var list = r.data || [];
     if (!list.length) {
       document.getElementById('custList').innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν πελάτες ακόμα.' : 'No customers yet.') + '</p>';
@@ -710,7 +737,8 @@ function loadCustomers() {
 // ─────────────────────────────────────────────────────────────────────────
 function loadSettings() {
   api('GET', '/staff/api/config').then(function (r) {
-    if (!r.ok) return;
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) { toast(r.data && r.data.error ? r.data.error : 'Failed to load config.', 'err'); return; }
     var c = r.data || {};
     document.getElementById('cfg_name').value  = c.businessName || '';
     document.getElementById('cfg_addr').value  = c.address || '';
@@ -761,7 +789,8 @@ document.getElementById('saveCfgBtn').addEventListener('click', function () {
 // ─────────────────────────────────────────────────────────────────────────
 function loadEmailConfig() {
   api('GET', '/staff/api/email-config').then(function (r) {
-    if (!r.ok) return;
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) { toast(r.data && r.data.error ? r.data.error : 'Failed to load email config.', 'err'); return; }
     var c = r.data || {};
     document.getElementById('em_provider').value = c.provider || '';
     document.getElementById('em_host').value     = c.host || '';
@@ -839,7 +868,14 @@ function loadAnalytics() {
   document.getElementById('an_avgRev').textContent   = '…';
 
   api('GET', '/staff/api/bookings?from=' + fromIso + '&to=' + toIso).then(function (r) {
-    if (!r.ok) { document.getElementById('an_staffCards').innerHTML = '<p class="muted">Failed to load.</p>'; return; }
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) {
+      document.getElementById('an_staffCards').innerHTML = '<p class="muted" style="color:var(--er)">' + (r.data && r.data.error ? r.data.error : 'Failed to load.') + '</p>';
+      document.getElementById('an_totalRev').textContent = '—';
+      document.getElementById('an_totalBk').textContent  = '—';
+      document.getElementById('an_avgRev').textContent   = '—';
+      return;
+    }
     var all = r.data || [];
     var valid = all.filter(function (b) { return b.status === 'confirmed' || b.status === 'completed'; });
 
