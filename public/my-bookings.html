@@ -96,9 +96,18 @@ function loadBookings() {
         (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
       return;
     }
-    bookings = r.data || [];
+    // Defensive: coerce to array so a malformed response can't leave .filter()
+    // throwing silently (which would leave the spinner spinning forever).
+    bookings = Array.isArray(r.data) ? r.data : [];
     document.getElementById('bkCount').textContent = bookings.filter(function (b) { return b.status !== 'cancelled'; }).length;
     renderBookings();
+  }).catch(function (err) {
+    console.error('loadBookings failed:', err);
+    document.getElementById('pane-bk').innerHTML =
+      '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
+      (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') +
+      '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
+      (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
   });
 }
 
@@ -164,9 +173,15 @@ function loadWaitlist() {
         (r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')) + '</p></div>';
       return;
     }
-    waitlist = (r.data || []).filter(function (w) { return !w.notified; });
+    var raw = Array.isArray(r.data) ? r.data : [];
+    waitlist = raw.filter(function (w) { return !w.notified; });
     document.getElementById('wlCount').textContent = waitlist.length;
     renderWaitlist();
+  }).catch(function (err) {
+    console.error('loadWaitlist failed:', err);
+    document.getElementById('pane-wl').innerHTML =
+      '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er)">' +
+      (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') + '</p></div>';
   });
 }
 

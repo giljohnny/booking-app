@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a2e">
+<title>Leave a Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+/* Star picker — buttons (not inputs) so the focus ring + a11y are simple. */
+.stars { display: flex; gap: 0.4rem; justify-content: center; margin: 1rem 0 1.4rem; }
+.star-btn {
+  font-size: 2.3rem; line-height: 1;
+  color: rgba(0,0,0,0.18);
+  padding: 0.2rem 0.4rem; border-radius: 8px;
+  transition: color 0.15s, transform 0.1s;
+  background: none; border: none; cursor: pointer;
+}
+.star-btn.on { color: #f5b400; }
+.star-btn:active { transform: scale(0.92); }
+.star-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.char-count { font-size: 0.72rem; color: var(--mu); text-align: right; margin-top: 0.3rem; }
+.char-count.over { color: var(--er); }
+
+.review-summary {
+  background: var(--cr); border-radius: 10px;
+  padding: 0.9rem 1rem; margin-bottom: 1rem;
+  font-size: 0.88rem;
+}
+.review-summary .label { color: var(--mu); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.review-summary strong { display: block; margin-top: 0.15rem; }
+
+.done-card { text-align: center; padding: 2rem 1rem; }
+.done-card .big-star { font-size: 3rem; color: #f5b400; margin-bottom: 0.6rem; }
+</style>
+</head>
+<body>
+
+<div class="screen screen-pad-bottom" style="padding-top:2rem;max-width:520px">
+  <h2 class="h1" style="text-align:center;margin-bottom:1.4rem"
+      data-en="Rate Your Visit" data-el="Αξιολογήστε την Επίσκεψη">Rate Your Visit</h2>
+
+  <div id="loading"><div class="spinner"></div></div>
+
+  <div id="errBox" style="display:none">
+    <div class="card" style="text-align:center;padding:1.6rem">
+      <p class="muted" id="errMsg" style="color:var(--er)">—</p>
+    </div>
+  </div>
+
+  <div id="formBox" style="display:none">
+    <div class="review-summary">
+      <span class="label" data-en="Stylist" data-el="Stylist">Stylist</span>
+      <strong id="sumStaff">—</strong>
+      <span class="label" style="margin-top:0.6rem;display:inline-block"
+            data-en="Service" data-el="Υπηρεσία">Service</span>
+      <strong id="sumService">—</strong>
+    </div>
+
+    <p class="section-label" style="text-align:center;margin-bottom:0.4rem"
+       data-en="How was it?" data-el="Πώς ήταν;">How was it?</p>
+    <div class="stars" id="starRow" role="radiogroup" aria-label="Rating">
+      <!-- 5 star buttons injected by JS — defining them in JS keeps the
+           keyboard-handler and click-handler binding in one place. -->
+    </div>
+
+    <div class="field">
+      <label data-en="Comment (optional)" data-el="Σχόλιο (προαιρετικό)">Comment (optional)</label>
+      <textarea id="commentInp" maxlength="300" rows="4"
+                placeholder="What stood out about your visit?"></textarea>
+      <div class="char-count" id="charCount">0 / 300</div>
+    </div>
+
+    <button class="btn" id="submitBtn" disabled
+            data-en="Submit Review" data-el="Αποστολή">Submit Review</button>
+  </div>
+
+  <div id="doneBox" style="display:none">
+    <div class="card done-card">
+      <div class="big-star">★</div>
+      <h3 class="h2" data-en="Thank you!" data-el="Ευχαριστούμε!">Thank you!</h3>
+      <p class="muted" style="margin-top:0.5rem"
+         data-en="Your review has been submitted."
+         data-el="Η αξιολόγησή σας υποβλήθηκε.">Your review has been submitted.</p>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var token = params.get('token');
+  var state = { rating: 0, submitting: false };
+
+  function show(id) {
+    ['loading', 'errBox', 'formBox', 'doneBox'].forEach(function (k) {
+      document.getElementById(k).style.display = (k === id) ? 'block' : 'none';
+    });
+  }
+
+  function fail(msg) {
+    document.getElementById('errMsg').textContent = msg;
+    show('errBox');
+  }
+
+  if (!token) {
+    fail(LANG === 'el' ? 'Λείπει το token.' : 'Missing review token.');
+    return;
+  }
+
+  // Build 5 stars. Using buttons (not radios) so focus & click are simple.
+  // Keyboard: 1-5 sets rating; arrow keys move focus.
+  function buildStars() {
+    var row = document.getElementById('starRow');
+    for (var i = 1; i <= 5; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'star-btn';
+      b.setAttribute('data-val', String(i));
+      b.setAttribute('aria-label', i + ' star' + (i === 1 ? '' : 's'));
+      b.textContent = '★';
+      b.addEventListener('click', function () {
+        setRating(parseInt(this.getAttribute('data-val'), 10));
+      });
+      row.appendChild(b);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (state.submitting) return;
+      if (e.key >= '1' && e.key <= '5') setRating(parseInt(e.key, 10));
+    });
+  }
+
+  function setRating(v) {
+    state.rating = v;
+    var btns = document.querySelectorAll('.star-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', (i + 1) <= v);
+    }
+    document.getElementById('submitBtn').disabled = !(v >= 1 && v <= 5);
+  }
+
+  // Char counter (cosmetic — server also enforces 300)
+  function bindCharCounter() {
+    var ta = document.getElementById('commentInp');
+    var cc = document.getElementById('charCount');
+    ta.addEventListener('input', function () {
+      var n = ta.value.length;
+      cc.textContent = n + ' / 300';
+      cc.classList.toggle('over', n > 300);
+    });
+  }
+
+  function submit() {
+    if (state.submitting) return;
+    if (!(state.rating >= 1 && state.rating <= 5)) return;
+    state.submitting = true;
+    var btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = LANG === 'el' ? 'Αποστολή…' : 'Submitting…';
+
+    api('POST', '/api/reviews/submit', {
+      token: token,
+      rating: state.rating,
+      comment: (document.getElementById('commentInp').value || '').slice(0, 300),
+    }).then(function (r) {
+      if (r.ok) { show('doneBox'); return; }
+      state.submitting = false;
+      btn.disabled = false;
+      btn.textContent = LANG === 'el' ? 'Αποστολή' : 'Submit Review';
+      // 410 = already submitted, 404 = bad token — both terminal.
+      if (r.status === 410 || r.status === 404) {
+        fail(r.data && r.data.error
+          ? r.data.error
+          : (LANG === 'el' ? 'Ο σύνδεσμος δεν είναι έγκυρος.' : 'This link is no longer valid.'));
+      } else {
+        toast(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Αποτυχία' : 'Failed'), 'err');
+      }
+    });
+  }
+
+  // Load the booking summary (staff name, service) so the customer sees
+  // what they're reviewing. The token gates everything — no booking-id leak.
+  api('GET', '/api/reviews/by-token/' + encodeURIComponent(token)).then(function (r) {
+    if (r.status === 404) {
+      fail(LANG === 'el' ? 'Ο σύνδεσμος δεν είναι έγκυρος.' : 'This review link is invalid or expired.');
+      return;
+    }
+    if (r.status === 410) {
+      fail(LANG === 'el' ? 'Η αξιολόγηση έχει ήδη υποβληθεί.' : 'This review has already been submitted.');
+      return;
+    }
+    if (!r.ok) {
+      fail(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.'));
+      return;
+    }
+    var d = r.data || {};
+    document.getElementById('sumStaff').textContent   = d.staffName   || '—';
+    document.getElementById('sumService').textContent = d.serviceName || '—';
+    buildStars();
+    bindCharCounter();
+    document.getElementById('submitBtn').addEventListener('click', submit);
+    show('formBox');
+  }).catch(function (err) {
+    console.error('review load failed:', err);
+    fail(LANG === 'el' ? 'Σφάλμα δικτύου.' : 'Network error.');
+  });
+})();
+</script>
+</body>
+</html>

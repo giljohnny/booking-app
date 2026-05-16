@@ -485,17 +485,101 @@ function loadBookings() {
 
     var sels = document.querySelectorAll('.status-sel');
     for (var i = 0; i < sels.length; i++) {
+      // Remember the prior value so we can revert if the user cancels the
+      // "send review?" popup. We stash it on the element itself.
+      sels[i].setAttribute('data-prev', sels[i].value);
       sels[i].addEventListener('change', function () {
         var id = this.getAttribute('data-id'), s = this.value, self = this;
+        var prev = self.getAttribute('data-prev');
+
+        // Only the confirmed → completed transition asks about the review link.
+        // Any other status change goes straight to the PATCH.
+        var isCompletionTransition = (s === 'completed' && prev !== 'completed');
+        if (isCompletionTransition) {
+          askReviewConfirm(function (decision) {
+            // decision: 'yes' | 'no' | 'cancel'
+            if (decision === 'cancel') {
+              self.value = prev; // revert dropdown — no PATCH
+              return;
+            }
+            self.disabled = true;
+            api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), {
+              status: s, requestReview: decision === 'yes',
+            }).then(function (r) {
+              self.disabled = false;
+              if (r.ok) {
+                self.setAttribute('data-prev', s);
+                toast(LANG === 'el'
+                  ? (decision === 'yes' ? 'Ενημερώθηκε · Θα σταλεί review' : 'Ενημερώθηκε')
+                  : (decision === 'yes' ? 'Updated · Review link queued'    : 'Updated'), 'ok');
+                loadBookings();
+              } else {
+                self.value = prev;
+                toast(r.data.error || 'Failed', 'err');
+              }
+            });
+          });
+          return;
+        }
+
+        // Non-completion status change — straight through, unchanged behaviour.
         self.disabled = true;
         api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), { status: s }).then(function (r) {
           self.disabled = false;
-          if (r.ok) { toast(LANG === 'el' ? 'Ενημερώθηκε' : 'Updated', 'ok'); loadBookings(); }
-          else { toast(r.data.error || 'Failed', 'err'); }
+          if (r.ok) {
+            self.setAttribute('data-prev', s);
+            toast(LANG === 'el' ? 'Ενημερώθηκε' : 'Updated', 'ok');
+            loadBookings();
+          } else {
+            self.value = prev;
+            toast(r.data.error || 'Failed', 'err');
+          }
         });
       });
     }
   });
+}
+
+// Small modal asking whether to email the customer a review link.
+// Calls back with 'yes', 'no', or 'cancel'. Built once, reused; idempotent.
+function askReviewConfirm(cb) {
+  // Remove any prior instance to avoid stacking
+  var prior = document.getElementById('reviewConfirmBg');
+  if (prior) prior.remove();
+
+  var bg = document.createElement('div');
+  bg.id = 'reviewConfirmBg';
+  bg.className = 'modal-bg on';
+  bg.style.alignItems = 'center'; // centre-screen for desktop staff UI
+
+  var titleTxt = LANG === 'el' ? 'Αποστολή review;' : 'Send review link to customer?';
+  var bodyTxt  = LANG === 'el'
+    ? 'Θα σταλεί email με σύνδεσμο review περίπου 1 ώρα μετά.'
+    : 'A review-request email will be sent ~1 hour after marking complete.';
+  var yesTxt   = LANG === 'el' ? 'Ναι, αποστολή' : 'Yes, send';
+  var noTxt    = LANG === 'el' ? 'Όχι, ολοκλήρωση χωρίς review' : 'No, complete without review';
+  var cancelTxt = LANG === 'el' ? 'Άκυρο' : 'Cancel';
+
+  bg.innerHTML =
+    '<div class="modal" style="max-width:420px;border-radius:14px;animation:none">' +
+      '<div class="modal-title">' + titleTxt + '</div>' +
+      '<p class="muted" style="margin-bottom:1.2rem">' + bodyTxt + '</p>' +
+      '<button class="btn"        id="rcYes" style="margin-bottom:.5rem">' + yesTxt + '</button>' +
+      '<button class="btn btn-ghost" id="rcNo" style="margin-bottom:.5rem">' + noTxt + '</button>' +
+      '<button class="btn btn-ghost" id="rcCancel" style="border-color:transparent;color:var(--mu)">' + cancelTxt + '</button>' +
+    '</div>';
+
+  document.body.appendChild(bg);
+
+  function close(decision) {
+    bg.remove();
+    cb(decision);
+  }
+  document.getElementById('rcYes').addEventListener('click',    function () { close('yes'); });
+  document.getElementById('rcNo').addEventListener('click',     function () { close('no');  });
+  document.getElementById('rcCancel').addEventListener('click', function () { close('cancel'); });
+  // Backdrop click = cancel
+  bg.addEventListener('click', function (e) { if (e.target === bg) close('cancel'); });
 }
 
 // ─────────────────────────────────────────────────────────────────────────
