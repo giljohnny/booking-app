@@ -61,6 +61,20 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   font-size: 0.8rem; color: var(--mu);
 }
 .staff-link a { color: var(--blue); text-decoration: underline; }
+
+/* Desktop: constrain auth card width */
+@media (min-width: 600px) {
+  body { background: linear-gradient(160deg, #0a0a2e 0%, #1a1a5e 100%); display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  .auth-wrap { min-height:auto; width:100%; max-width:420px; border-radius:20px; overflow:hidden; box-shadow:0 24px 80px rgba(0,0,0,0.4); }
+  .auth-card { flex:none; }
+}
+/* Entry animations */
+.auth-top { animation: authTopIn .4s ease both; }
+.auth-card { animation: authCardIn .4s .1s ease both; }
+@keyframes authTopIn { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:none} }
+@keyframes authCardIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+.btn { transition: transform .12s, background .15s, box-shadow .15s; }
+.btn:hover:not([disabled]) { box-shadow: 0 4px 16px rgba(26,86,219,0.3); }
 </style>
 </head>
 <body>
@@ -113,6 +127,10 @@ body { padding-bottom: env(safe-area-inset-bottom); }
       <div class="field">
         <label data-en="Email" data-el="Email">Email</label>
         <input type="email" id="regEmail" autocomplete="email">
+      </div>
+      <div class="field">
+        <label data-en="Phone" data-el="Τηλέφωνο">Phone</label>
+        <input type="tel" id="regPhone" autocomplete="tel" placeholder="+30 ...">
       </div>
       <div class="field">
         <label data-en="Password (8+ chars)" data-el="Κωδικός (8+ χαρακτήρες)">Password (8+ chars)</label>
@@ -199,7 +217,8 @@ document.getElementById('regBtn').addEventListener('click', function () {
   if (!n || !e || !pw) return showErr(LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία.' : 'All fields required.');
   if (pw.length < 8) return showErr(LANG === 'el' ? 'Ο κωδικός πρέπει να έχει 8+ χαρακτήρες.' : 'Password must be 8+ characters.');
   btn.disabled = true;
-  api('POST', '/auth/register', { name: n, email: e, password: pw }).then(function (r) {
+  var ph = document.getElementById('regPhone').value.trim();
+  api('POST', '/auth/register', { name: n, email: e, password: pw, phone: ph }).then(function (r) {
     btn.disabled = false;
     if (r.ok) location.href = r.data.redirect || getRedirect();
     else showErr(r.data.error || 'Registration failed');
