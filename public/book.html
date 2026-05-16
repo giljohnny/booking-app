@@ -2,523 +2,497 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1a56db">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a2e">
 <title>Book</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
 <style>
-:root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e;--r:12px}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--cr);color:var(--tx);font-family:'DM Sans',sans-serif;min-height:100vh}
-nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;position:sticky;top:0;z-index:100}
-.nav-logo{font-family:'Cormorant Garamond',serif;font-size:1.15rem;letter-spacing:.12em;color:var(--w);text-decoration:none}
-.nav-r{display:flex;align-items:center;gap:.8rem}
-.nu{font-size:.8rem;color:rgba(255,255,255,0.5)}
-.nl{color:rgba(255,255,255,0.6);text-decoration:none;font-size:.8rem;background:none;border:none;cursor:pointer;font-family:inherit;transition:color .2s}
-.nl:hover{color:var(--w)}
-.lang-btn{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:.28rem .6rem;cursor:pointer;font-family:inherit;color:rgba(255,255,255,0.7);transition:all .2s}
-.lang-btn:hover{color:var(--w);background:rgba(255,255,255,0.2)}
-.steps{display:flex;align-items:center;justify-content:center;padding:1rem 1.5rem;background:var(--w);border-bottom:1px solid var(--bo);overflow-x:auto;gap:0}
-.si{display:flex;align-items:center;gap:.4rem;flex-shrink:0}
-.sid{width:25px;height:25px;border-radius:50%;background:var(--bo);display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:500;color:var(--mu);transition:all .3s}
-.sil{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);transition:color .3s;white-space:nowrap}
-.si.active .sid{background:var(--blue);color:var(--w);box-shadow:0 0 0 3px rgba(26,86,219,0.15)}
-.si.active .sil{color:var(--blue)}
-.si.done .sid{background:var(--bdp);color:var(--w)}
-.si.done .sil{color:var(--tx)}
-.sln{width:28px;height:2px;background:var(--bo);margin:0 .3rem;flex-shrink:0}
-.layout{max-width:960px;margin:1.6rem auto;padding:0 1.4rem;display:grid;grid-template-columns:1fr 260px;gap:1.4rem;align-items:start}
-@media(max-width:680px){.layout{grid-template-columns:1fr}.sum{order:-1}}
-.panel{background:var(--w);border-radius:var(--r);border:1px solid var(--bo);display:none}
-.panel.on{display:block}
-.ph{padding:1.2rem 1.4rem;border-bottom:1px solid var(--bo)}
-.pt{font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin-bottom:.25rem}
-.ptitle{font-family:'Cormorant Garamond',serif;font-size:1.65rem;font-weight:300}
-.pb{padding:1.2rem 1.4rem}
-.pf{display:flex;justify-content:space-between;align-items:center;padding:.95rem 1.4rem;border-top:1px solid var(--bo)}
-/* Services */
-.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1px;background:var(--bo);border-radius:8px;overflow:hidden;border:1px solid var(--bo)}
-.svc{background:var(--w);padding:1.15rem;cursor:pointer;transition:background .15s;user-select:none}
-.svc:hover{background:#f0f4ff}
-.svc.on{background:var(--bdp);color:var(--w)}
-.svc.on .svcs,.svc.on .svcp{color:rgba(255,255,255,0.55)}
-.svcn{font-size:.88rem;font-weight:500;margin-bottom:.18rem;pointer-events:none}
-.svcs{font-size:.72rem;color:var(--mu);pointer-events:none}
-.svcp{font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:var(--blue);margin-top:.38rem;pointer-events:none}
-/* Staff cards */
-.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem}
-.stf{position:relative;border-radius:16px;cursor:pointer;transition:all .3s cubic-bezier(.34,1.56,.64,1);overflow:hidden;user-select:none;background:linear-gradient(135deg,#1a1a5e 0%,#0a0a2e 100%);box-shadow:0 4px 12px rgba(10,10,46,0.15),inset 0 0 0 1px rgba(26,86,219,0.2);aspect-ratio:3/4}
-.stf::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 0%,rgba(26,86,219,0.35) 0%,transparent 50%);pointer-events:none;transition:opacity .3s;opacity:.7}
-.stf::after{content:'';position:absolute;inset:3px;border-radius:13px;border:1px solid rgba(255,255,255,0.08);pointer-events:none}
-.stf:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 14px 30px rgba(26,86,219,0.35),inset 0 0 0 1px rgba(26,86,219,0.5)}
-.stf:hover::before{opacity:1}
-.stf.on{transform:translateY(-4px) scale(1.02);box-shadow:0 14px 36px rgba(26,86,219,0.55),inset 0 0 0 2px var(--blue),0 0 0 4px rgba(26,86,219,0.2)}
-.stf.on::before{opacity:1;background:radial-gradient(circle at 30% 0%,rgba(26,86,219,0.55) 0%,transparent 50%)}
-.stf-photo{position:absolute;top:14px;left:14px;right:14px;bottom:50%;border-radius:10px;background:rgba(255,255,255,0.08);overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.1)}
-.stf-photo img{width:100%;height:100%;object-fit:cover}
-.stf-initial{font-family:'Cormorant Garamond',serif;font-size:3.5rem;color:rgba(255,255,255,0.85);text-shadow:0 2px 8px rgba(0,0,0,0.3)}
-.stf-info{position:absolute;left:14px;right:14px;bottom:14px;height:46%;display:flex;flex-direction:column;justify-content:flex-end;padding:.5rem .25rem 0;pointer-events:none}
-.stf-name{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--w);font-weight:400;margin-bottom:.15rem;line-height:1.1}
-.stf-title{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,0.55);margin-bottom:.4rem}
-.stf-specs{display:flex;flex-wrap:wrap;gap:.2rem;margin-top:.2rem}
-.stf-spec{font-size:.55rem;background:rgba(26,86,219,0.3);color:rgba(255,255,255,0.9);padding:.12rem .4rem;border-radius:8px;border:1px solid rgba(26,86,219,0.45);letter-spacing:.04em;text-transform:uppercase}
-/* Week */
-.wn{display:flex;align-items:center;gap:.7rem;margin-bottom:.9rem}
-.wnb{width:31px;height:31px;border:1px solid var(--bo);background:none;border-radius:8px;cursor:pointer;font-size:.88rem;display:flex;align-items:center;justify-content:center;font-family:inherit;color:var(--tx);transition:all .15s}
-.wnb:hover{border-color:var(--blue);color:var(--blue)}
-.wl{font-family:'Cormorant Garamond',serif;font-size:1rem;flex:1}
-.wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:1rem}
-.dbt{aspect-ratio:1;border:1.5px solid var(--bo);background:var(--w);border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:.15rem;font-family:inherit;font-size:1rem;color:var(--tx);transition:all .2s}
-.dbt:hover:not([disabled]){border-color:var(--blue)}
-.dbt.on{background:var(--blue);border-color:var(--blue);color:var(--w)}
-.dbt[disabled]{opacity:.2;cursor:not-allowed}
-.dbtd{font-size:.52rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);pointer-events:none}
-.dbt.on .dbtd{color:rgba(255,255,255,0.7)}
-.dbtn{font-size:.85rem;font-weight:500;pointer-events:none}
-/* Slots */
-.slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:5px}
-.slb{padding:.48rem .3rem;border:1.5px solid var(--bo);background:var(--w);border-radius:8px;font-family:inherit;font-size:.78rem;cursor:pointer;text-align:center;color:var(--tx);transition:all .15s;line-height:1.3}
-.slb:hover:not([disabled]):not(.wl-slot-btn){border-color:var(--blue);color:var(--blue)}
-.slb.on{background:var(--blue);border-color:var(--blue);color:var(--w)}
-/* Unavailable slot — shows waitlist option */
-.slb.unavail{opacity:1;cursor:pointer;border-color:rgba(161,98,7,0.3);color:#a16207;background:rgba(234,179,8,0.04);font-size:.72rem}
-.slb.unavail:hover{border-color:#a16207;background:rgba(234,179,8,0.1)}
-.slb.unavail.joined{background:rgba(234,179,8,0.12);border-color:#a16207;cursor:default;color:#a16207}
-.slb.unavail.loading{opacity:.5;cursor:default}
-.slmsg{color:var(--mu);font-size:.82rem;padding:.65rem 0}
-.nf{width:100%;background:var(--cr);border:1.5px solid var(--bo);border-radius:var(--r);padding:.78rem 1rem;font-family:inherit;font-size:.88rem;color:var(--tx);resize:vertical;min-height:80px;outline:none;transition:border-color .2s}
-.nf:focus{border-color:var(--blue)}
-.bback{background:none;border:1.5px solid var(--bo);border-radius:8px;padding:.58rem 1.2rem;font-family:inherit;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--mu);transition:all .15s}
-.bback:hover{border-color:var(--tx);color:var(--tx)}
-.bnext{background:var(--blue);color:var(--w);border:none;border-radius:8px;padding:.63rem 1.6rem;font-family:inherit;font-size:.76rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s}
-.bnext:hover:not([disabled]){background:var(--bd);transform:translateY(-1px)}
-.bnext[disabled]{opacity:.28;cursor:not-allowed;transform:none}
-/* Summary */
-.sum{background:var(--w);border-radius:var(--r);border:1px solid var(--bo);position:sticky;top:75px;overflow:hidden}
-.sumhd{background:var(--bdp);padding:.9rem 1.2rem}
-.sumhd h3{font-family:'Cormorant Garamond',serif;font-size:1rem;font-weight:300;color:var(--w)}
-.sumbd{padding:.95rem 1.2rem}
-.sr{display:flex;justify-content:space-between;align-items:start;padding:.45rem 0;border-bottom:1px solid var(--bo);font-size:.79rem}
-.sr:last-child{border-bottom:none}
-.sl{color:var(--mu);font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;padding-top:.08rem;flex-shrink:0}
-.sv{font-weight:500;text-align:right;margin-left:.4rem}
-.sv.e{color:var(--mu);font-style:italic;font-weight:300;font-size:.73rem}
-.sumpr{background:var(--cr);padding:.78rem 1.2rem;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--bo)}
-.sumprl{font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
-.sumprv{font-family:'Cormorant Garamond',serif;font-size:1.65rem;color:var(--blue)}
-/* Done */
-.done{text-align:center;padding:2.8rem 2rem}
-.dico{width:66px;height:66px;background:rgba(26,86,219,0.08);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1.3rem;font-size:1.8rem;color:var(--blue)}
-.dtit{font-family:'Cormorant Garamond',serif;font-size:1.85rem;font-weight:300;margin-bottom:.4rem}
-.dsub{color:var(--mu);font-size:.84rem;margin-bottom:1.7rem}
-.dlnk{display:inline-block;background:var(--blue);color:var(--w);padding:.68rem 1.6rem;border-radius:8px;text-decoration:none;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;margin:.25rem;transition:background .2s}
-.dlnk:hover{background:var(--bd)}
-.dlnk.g{background:none;border:1.5px solid var(--bo);color:var(--mu)}
-.err-banner{background:rgba(192,0,10,0.07);border:1px solid rgba(192,0,10,0.2);border-radius:8px;padding:.7rem 1rem;font-size:.8rem;color:#c0000a;margin-bottom:.9rem;display:none}
-.err-banner.on{display:block}
-/* Waitlist legend */
-.slot-legend{display:flex;gap:1rem;margin-bottom:.75rem;flex-wrap:wrap}
-.slot-legend-item{display:flex;align-items:center;gap:.35rem;font-size:.68rem;color:var(--mu)}
-.slot-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+/* Booking-page-specific tweaks */
+.svc-card.on, .staff-card.on { border-color: var(--blue); background: rgba(26,86,219,0.05); }
+.staff-card { display: flex; gap: 0.75rem; align-items: center; padding: 0.85rem; }
+.staff-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--bdp));
+  color: var(--w); display: flex; align-items: center; justify-content: center;
+  font-weight: 500; font-size: 1rem; flex-shrink: 0;
+}
+.date-strip { display: flex; gap: 0.45rem; overflow-x: auto; padding: 0.2rem 0 0.6rem; scrollbar-width: none; }
+.date-strip::-webkit-scrollbar { display: none; }
+.date-chip {
+  flex-shrink: 0; min-width: 60px;
+  text-align: center;
+  background: var(--w); border: 1.5px solid var(--bo); border-radius: 12px;
+  padding: 0.55rem 0.4rem;
+  cursor: pointer; transition: all 0.15s;
+}
+.date-chip.on { background: var(--bdp); color: var(--w); border-color: var(--bdp); }
+.date-chip.closed { opacity: 0.4; cursor: not-allowed; }
+.date-chip .dow { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.date-chip .day { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; line-height: 1; margin: 0.15rem 0; }
+.date-chip .mon { font-size: 0.66rem; color: var(--mu); }
+.date-chip.on .mon { color: rgba(255,255,255,0.65); }
+
+.legend { display: flex; gap: 1rem; font-size: 0.75rem; color: var(--mu); margin-top: 0.5rem; }
+.legend-dot {
+  display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.3rem;
+  vertical-align: -1px;
+}
+
+.cart-item { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0; border-bottom: 1px solid var(--bo); }
+.cart-item:last-child { border-bottom: none; }
+.cart-item-body { flex: 1; min-width: 0; }
+.cart-item .x-btn { color: var(--er); padding: 0.3rem 0.6rem; }
 </style>
 </head>
 <body>
-<nav>
-  <a class="nav-logo" href="/" id="bizName">YOUR BUSINESS</a>
-  <div class="nav-r">
-    <span class="nu" id="navUser"></span>
-    <a href="/my-bookings" class="nl" data-en="My Bookings" data-el="Κρατήσεις">My Bookings</a>
-    <a href="/auth/logout" class="nl" data-en="Sign Out" data-el="Αποσύνδεση">Sign Out</a>
-    <button class="lang-btn" id="langBtn">EL</button>
-  </div>
-</nav>
 
-<div class="steps">
-  <div class="si active" id="si1"><div class="sid">1</div><div class="sil" data-en="Service" data-el="Υπηρεσία">Service</div></div>
-  <div class="sln"></div>
-  <div class="si" id="si2"><div class="sid">2</div><div class="sil" data-en="Stylist" data-el="Κομμωτής">Stylist</div></div>
-  <div class="sln"></div>
-  <div class="si" id="si3"><div class="sid">3</div><div class="sil" data-en="Date & Time" data-el="Ημ/νία & Ώρα">Date & Time</div></div>
-  <div class="sln"></div>
-  <div class="si" id="si4"><div class="sid">4</div><div class="sil" data-en="Confirm" data-el="Επιβεβαίωση">Confirm</div></div>
+<div class="screen screen-pad-bottom">
+
+  <!-- Step indicator -->
+  <div class="steps">
+    <div class="step on"   id="s1" data-en="Service" data-el="Υπηρεσία">Service</div>
+    <div class="step"      id="s2" data-en="Stylist" data-el="Stylist">Stylist</div>
+    <div class="step"      id="s3" data-en="Date"    data-el="Ημ/νία">Date</div>
+    <div class="step"      id="s4" data-en="Time"    data-el="Ώρα">Time</div>
+  </div>
+
+  <!-- ── Step 1: Service ─────────────────────────────────────────────────── -->
+  <section id="pane-svc" class="pane">
+    <h2 class="h2" style="margin-bottom:0.5rem" data-en="Choose a service" data-el="Επιλέξτε υπηρεσία">Choose a service</h2>
+    <div id="svcGrid"><div class="spinner"></div></div>
+  </section>
+
+  <!-- ── Step 2: Stylist ─────────────────────────────────────────────────── -->
+  <section id="pane-stf" class="pane" style="display:none">
+    <h2 class="h2" style="margin-bottom:0.5rem" data-en="Choose your stylist" data-el="Επιλέξτε stylist">Choose your stylist</h2>
+    <div id="stfGrid"><div class="spinner"></div></div>
+  </section>
+
+  <!-- ── Step 3: Date ────────────────────────────────────────────────────── -->
+  <section id="pane-date" class="pane" style="display:none">
+    <h2 class="h2" style="margin-bottom:0.5rem" data-en="Pick a date" data-el="Επιλέξτε ημέρα">Pick a date</h2>
+    <div class="date-strip" id="dateStrip"></div>
+  </section>
+
+  <!-- ── Step 4: Time ────────────────────────────────────────────────────── -->
+  <section id="pane-time" class="pane" style="display:none">
+    <h2 class="h2" style="margin-bottom:0.5rem" data-en="Pick a time" data-el="Επιλέξτε ώρα">Pick a time</h2>
+    <div id="slotsBox"><div class="spinner"></div></div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:var(--w);border:1.5px solid var(--bo)"></span><span data-en="Available" data-el="Διαθέσιμο">Available</span></span>
+      <span><span class="legend-dot" style="background:rgba(180,83,9,0.15);border:1.5px solid rgba(180,83,9,0.35)"></span><span data-en="Waitlist" data-el="Λίστα αναμονής">Waitlist</span></span>
+      <span><span class="legend-dot" style="border:1.5px dashed var(--bo)"></span><span data-en="Taken" data-el="Κατειλημμένο">Taken</span></span>
+    </div>
+
+    <!-- Inline booking-confirm card (appears when an available slot is selected) -->
+    <div id="confirmCard" class="card" style="margin-top:1rem;display:none">
+      <p class="section-label" data-en="Confirm Booking" data-el="Επιβεβαίωση κράτησης">Confirm Booking</p>
+      <div id="confirmSummary" style="margin-bottom:0.8rem"></div>
+      <div class="field">
+        <label data-en="Notes (optional)" data-el="Σημειώσεις (προαιρετικό)">Notes (optional)</label>
+        <textarea id="notesInp" maxlength="500"></textarea>
+      </div>
+      <button class="btn" id="confirmBtn" data-en="Confirm Booking" data-el="Επιβεβαίωση">Confirm Booking</button>
+    </div>
+  </section>
+
+  <!-- ── Waitlist cart button (floats above tab bar) -->
+  <button class="cart-fab" id="cartFab">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6 h15 l-2 9 H8 z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M6 6 L4 3 H2"/></svg>
+    <span id="cartLabel" data-en="Waitlist" data-el="Λίστα αναμονής">Waitlist</span>
+    <span class="cart-badge" id="cartBadge">0</span>
+  </button>
 </div>
 
-<div class="layout">
-  <div>
-    <!-- STEP 1: SERVICE -->
-    <div class="panel on" id="p1">
-      <div class="ph"><p class="pt" data-en="Step 1 of 4" data-el="Βήμα 1 από 4">Step 1 of 4</p><h2 class="ptitle" data-en="Choose a service" data-el="Επιλέξτε υπηρεσία">Choose a service</h2></div>
-      <div class="pb"><div class="sg" id="svcGrid"><p class="slmsg">Loading…</p></div></div>
-      <div class="pf"><span></span><button class="bnext" id="n1" disabled data-en="Next →" data-el="Επόμενο →">Next →</button></div>
+<!-- ── Cart modal ─────────────────────────────────────────────────────────── -->
+<div class="modal-bg" id="cartModal">
+  <div class="modal">
+    <div class="modal-grip"></div>
+    <div class="modal-title" data-en="Your Waitlist" data-el="Η Λίστα Αναμονής σας">Your Waitlist</div>
+    <p class="muted" style="margin-bottom:0.8rem" data-en="Review the slots you've added. We'll email you the moment any open up."
+       data-el="Δείτε τα ραντεβού που προσθέσατε. Θα σας ειδοποιήσουμε μόλις ανοίξει κάποιο.">
+       Review the slots you've added. We'll email you the moment any open up.</p>
+    <div id="cartItems"></div>
+    <div id="cartActions" style="margin-top:1rem">
+      <button class="btn" id="cartConfirmBtn" data-en="Confirm Waitlist" data-el="Επιβεβαίωση Λίστας">Confirm Waitlist</button>
+      <button class="btn btn-ghost" id="cartCloseBtn" style="margin-top:0.5rem" data-en="Keep Browsing" data-el="Συνέχεια">Keep Browsing</button>
     </div>
-    <!-- STEP 2: STAFF -->
-    <div class="panel" id="p2">
-      <div class="ph"><p class="pt" data-en="Step 2 of 4" data-el="Βήμα 2 από 4">Step 2 of 4</p><h2 class="ptitle" data-en="Choose your stylist" data-el="Επιλέξτε κομμωτή">Choose your stylist</h2></div>
-      <div class="pb"><div class="stg" id="stfGrid"><p class="slmsg">Loading…</p></div></div>
-      <div class="pf"><button class="bback" id="b2" data-en="← Back" data-el="← Πίσω">← Back</button><button class="bnext" id="n2" disabled data-en="Next →" data-el="Επόμενο →">Next →</button></div>
-    </div>
-    <!-- STEP 3: DATE & TIME -->
-    <div class="panel" id="p3">
-      <div class="ph"><p class="pt" data-en="Step 3 of 4" data-el="Βήμα 3 από 4">Step 3 of 4</p><h2 class="ptitle" data-en="Pick a date & time" data-el="Επιλέξτε ημερομηνία & ώρα">Pick a date & time</h2></div>
-      <div class="pb">
-        <div class="wn"><button class="wnb" id="wPrev">‹</button><span class="wl" id="wLbl"></span><button class="wnb" id="wNext">›</button></div>
-        <div class="wd" id="wDays"></div>
-        <div id="slotsWrap"><p class="slmsg" data-en="Select a date above" data-el="Επιλέξτε ημερομηνία">Select a date above</p></div>
-      </div>
-      <div class="pf"><button class="bback" id="b3" data-en="← Back" data-el="← Πίσω">← Back</button><button class="bnext" id="n3" disabled data-en="Next →" data-el="Επόμενο →">Next →</button></div>
-    </div>
-    <!-- STEP 4: CONFIRM -->
-    <div class="panel" id="p4">
-      <div class="ph"><p class="pt" data-en="Step 4 of 4" data-el="Βήμα 4 από 4">Step 4 of 4</p><h2 class="ptitle" data-en="Confirm your booking" data-el="Επιβεβαίωση κράτησης">Confirm your booking</h2></div>
-      <div class="pb">
-        <div class="err-banner" id="bookErr"></div>
-        <label style="display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:.45rem" data-en="Notes (optional)" data-el="Σημειώσεις (προαιρετικό)">Notes (optional)</label>
-        <textarea class="nf" id="notes" placeholder="Any special requests…"></textarea>
-      </div>
-      <div class="pf"><button class="bback" id="b4" data-en="← Back" data-el="← Πίσω">← Back</button><button class="bnext" id="n4" data-en="Book Appointment" data-el="Κράτηση">Book Appointment</button></div>
-    </div>
-    <!-- DONE -->
-    <div class="panel" id="pdone">
-      <div class="done">
-        <div class="dico">✓</div>
-        <h2 class="dtit" data-en="You're all set!" data-el="Η κράτηση ολοκληρώθηκε!">You're all set!</h2>
-        <p class="dsub" data-en="Confirmation sent to your email." data-el="Στάλθηκε επιβεβαίωση στο email.">Confirmation sent to your email.</p>
-        <a href="/my-bookings" class="dlnk" data-en="View My Bookings" data-el="Οι Κρατήσεις μου">View My Bookings</a>
-        <a href="/" class="dlnk g" data-en="Home" data-el="Αρχική">Home</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="sum">
-    <div class="sumhd"><h3 data-en="Your Appointment" data-el="Το Ραντεβού σας">Your Appointment</h3></div>
-    <div class="sumbd">
-      <div class="sr"><span class="sl" data-en="Service" data-el="Υπηρεσία">Service</span><span class="sv e" id="xsvc">—</span></div>
-      <div class="sr"><span class="sl" data-en="Duration" data-el="Διάρκεια">Duration</span><span class="sv e" id="xdur">—</span></div>
-      <div class="sr"><span class="sl" data-en="Stylist" data-el="Κομμωτής">Stylist</span><span class="sv e" id="xstf">—</span></div>
-      <div class="sr"><span class="sl" data-en="Date" data-el="Ημερομηνία">Date</span><span class="sv e" id="xdat">—</span></div>
-      <div class="sr"><span class="sl" data-en="Time" data-el="Ώρα">Time</span><span class="sv e" id="xtim">—</span></div>
-    </div>
-    <div class="sumpr"><span class="sumprl" data-en="Total" data-el="Σύνολο">Total</span><span class="sumprv" id="xprc">—</span></div>
   </div>
 </div>
 
+<script src="/app.js"></script>
 <script>
-var LANG = localStorage.getItem('lang') || 'en';
-var gSvc = null, gStf = null, gDate = null, gTime = null, gWeek = 0;
-var gServices = [], gStaff = [];
-var DAYS_EN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-var DAYS_EL = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
+window.renderTopbar('YOUR BUSINESS');
+window.renderTabnav('book');
 
-// Track which slots the user has already joined waitlist for
-var gWaitlistJoined = {};
+// ── State ─────────────────────────────────────────────────────────────────
+var state = {
+  svcs:       [],
+  stafflist:  [],
+  selectedSvc:   null,
+  selectedStaff: null,
+  selectedDate:  null,
+  selectedTime:  null,
+  selectedAvail: null,   // true=book, false=waitlist
+  workDays:      [1,2,3,4,5,6],
+  cart:          JSON.parse(sessionStorage.getItem('waitcart') || '[]'),  // waitlist cart
+};
 
-function t(en, el) { return LANG === 'el' ? el : en; }
+function saveCart() { sessionStorage.setItem('waitcart', JSON.stringify(state.cart)); }
 
-function applyLang() {
-  document.querySelectorAll('[data-en]').forEach(function(el) {
-    el.textContent = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
+// ── Show success banner from URL flag ───────────────────────────────────
+(function () {
+  var p = new URLSearchParams(location.search);
+  if (p.get('booked') === '1') showBanner('ok', LANG === 'el' ? 'Κράτηση επιβεβαιώθηκε ✓' : 'Booking confirmed ✓');
+  if (p.get('wait')   === '1') showBanner('ok', LANG === 'el' ? 'Λίστα αναμονής αποθηκεύτηκε ✓' : 'Waitlist saved ✓');
+})();
+function showBanner(kind, msg) {
+  var b = document.createElement('div');
+  b.className = 'banner banner-' + kind;
+  b.textContent = msg;
+  var s = document.querySelector('.screen');
+  s.insertBefore(b, s.firstChild);
+  setTimeout(function () { b.style.transition = 'opacity 0.4s'; b.style.opacity = '0'; }, 3000);
+  setTimeout(function () { b.remove(); }, 3500);
+}
+
+// ── Step navigation ───────────────────────────────────────────────────────
+function show(step) {
+  ['svc','stf','date','time'].forEach(function (k, i) {
+    document.getElementById('pane-' + k).style.display = (i+1 === step) ? 'block' : 'none';
+    var s = document.getElementById('s' + (i+1));
+    s.classList.toggle('on', i+1 === step);
+    s.classList.toggle('done', i+1 < step);
   });
-  document.getElementById('langBtn').textContent = LANG === 'en' ? 'EL' : 'EN';
-  renderServices(gServices);
-  renderStaff(gStaff);
-  updateSummary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-document.getElementById('langBtn').addEventListener('click', function() {
-  LANG = LANG === 'en' ? 'el' : 'en';
-  localStorage.setItem('lang', LANG);
-  applyLang();
-});
-
-function ajax(m, u, b, cb) {
-  var x = new XMLHttpRequest();
-  x.open(m, u); x.withCredentials = true;
-  if (b) x.setRequestHeader('Content-Type', 'application/json');
-  x.onload = function() {
-    try { cb(x.status, JSON.parse(x.responseText)); }
-    catch(e) { cb(x.status, {}); }
-  };
-  x.onerror = function() { cb(0, { error: 'Network error' }); };
-  x.send(b ? JSON.stringify(b) : null);
-}
-
-// ── Auth check ────────────────────────────────────────────────────────────────
-ajax('GET', '/api/me', null, function(s, u) {
-  if (s !== 200 || !u || !u.id) { location.href = '/login?redirect=/book'; return; }
-  document.getElementById('navUser').textContent = u.name ? u.name.split(' ')[0] : '';
-});
-
-// ── Business name ─────────────────────────────────────────────────────────────
-ajax('GET', '/api/config/public', null, function(s, cfg) {
-  if (s === 200 && cfg && cfg.businessName) {
-    document.getElementById('bizName').textContent = cfg.businessName.toUpperCase();
-    document.title = 'Book — ' + cfg.businessName;
-  }
-});
-
-// ── Load services ─────────────────────────────────────────────────────────────
-ajax('GET', '/api/bookings/services', null, function(s, d) {
-  if (s !== 200 || !Array.isArray(d)) {
-    document.getElementById('svcGrid').innerHTML = '<p class="slmsg">Could not load services.</p>';
-    return;
-  }
-  gServices = d;
-  renderServices(gServices);
-});
-
-// ── Load all staff ────────────────────────────────────────────────────────────
-ajax('GET', '/api/bookings/staff', null, function(s, d) {
-  if (s !== 200 || !Array.isArray(d)) return;
-  gStaff = d;
-});
-
-function renderServices(svcs) {
-  if (!svcs.length) return;
-  document.getElementById('svcGrid').innerHTML = svcs.map(function(s, i) {
-    var name = (LANG === 'el' && s.name_el) ? s.name_el : (s.name_en || s.name || '');
-    return '<div class="svc' + (gSvc && gSvc.id === s.id ? ' on' : '') + '" data-i="' + i + '">'
-      + '<div class="svcn">' + name + '</div>'
-      + '<div class="svcs">' + s.duration + ' min</div>'
-      + '<div class="svcp">€' + s.price + '</div></div>';
+// ── Step 1: Services ──────────────────────────────────────────────────────
+function renderSvcs() {
+  var box = document.getElementById('svcGrid');
+  if (!state.svcs.length) { box.innerHTML = '<p class="muted">No services available.</p>'; return; }
+  box.innerHTML = state.svcs.map(function (s) {
+    var name = (LANG === 'el' && s.name_el) ? s.name_el : (s.name_en || s.name);
+    var on = state.selectedSvc && state.selectedSvc.id === s.id ? ' on' : '';
+    return '<div class="card card-action svc-card' + on + '" data-id="' + s.id + '"><div class="card-row">' +
+      '<div><div class="card-title">' + name + '</div><div class="card-sub">' + s.duration + ' min</div></div>' +
+      '<div class="card-price">€' + s.price + '</div></div></div>';
   }).join('');
-}
-
-function renderStaff(stf) {
-  if (!stf.length) {
-    document.getElementById('stfGrid').innerHTML = '<p class="slmsg">No staff available for this service.</p>';
-    return;
-  }
-  document.getElementById('stfGrid').innerHTML = stf.map(function(s, i) {
-    var title = (LANG === 'el' && s.title_el) ? s.title_el : (s.title_en || s.title || 'Stylist');
-    var photoBlock = s.photo
-      ? '<img src="' + s.photo + '" alt="' + s.name + '">'
-      : '<span class="stf-initial">' + s.name[0] + '</span>';
-    var specs = (s.specialties || []).slice(0, 3).map(function(sp) {
-      return '<span class="stf-spec">' + sp + '</span>';
-    }).join('');
-    return '<div class="stf' + (gStf && gStf.id === s.id ? ' on' : '') + '" data-i="' + i + '">'
-      + '<div class="stf-photo">' + photoBlock + '</div>'
-      + '<div class="stf-info">'
-      +   '<div class="stf-name">' + s.name + '</div>'
-      +   '<div class="stf-title">' + title + '</div>'
-      +   (specs ? '<div class="stf-specs">' + specs + '</div>' : '')
-      + '</div></div>';
-  }).join('');
-}
-
-function up(el, cls) { var c = el; while (c && c.tagName !== 'BODY') { if (c.classList && c.classList.contains(cls)) return c; c = c.parentElement; } return null; }
-function clr(cls) { document.querySelectorAll('.' + cls + '.on').forEach(function(e){ e.classList.remove('on'); }); }
-
-document.addEventListener('click', function(e) {
-  var el = e.target;
-  var svc = up(el, 'svc'), stf = up(el, 'stf'), dbt = up(el, 'dbt'), slb = up(el, 'slb');
-  if (svc) {
-    var i = parseInt(svc.getAttribute('data-i'), 10);
-    if (isNaN(i) || !gServices[i]) return;
-    gSvc = gServices[i];
-    clr('svc'); svc.classList.add('on');
-    document.getElementById('n1').disabled = false;
-    updateSummary();
-    ajax('GET', '/api/bookings/staff?serviceId=' + gSvc.id, null, function(s, d) {
-      if (s === 200 && Array.isArray(d)) {
-        gStaff = d;
-        if (gStf && !gStaff.find(function(x){ return x.id === gStf.id; })) {
-          gStf = null;
-          document.getElementById('n2').disabled = true;
-        }
-      }
+  // wire
+  var cards = box.querySelectorAll('.svc-card');
+  for (var i = 0; i < cards.length; i++) {
+    cards[i].addEventListener('click', function () {
+      var id = this.getAttribute('data-id');
+      state.selectedSvc = state.svcs.find(function (s) { return s.id === id; });
+      state.selectedStaff = null; state.selectedDate = null; state.selectedTime = null;
+      renderSvcs();
+      loadStaff();
+      show(2);
     });
-  } else if (stf) {
-    var i2 = parseInt(stf.getAttribute('data-i'), 10);
-    if (isNaN(i2) || !gStaff[i2]) return;
-    gStf = { id: gStaff[i2].id, name: gStaff[i2].name };
-    clr('stf'); stf.classList.add('on');
-    document.getElementById('n2').disabled = false;
-    updateSummary();
-  } else if (dbt && !dbt.disabled && dbt.getAttribute('data-date')) {
-    pickDate(dbt.getAttribute('data-date'));
-  } else if (slb && slb.classList.contains('unavail') && !slb.classList.contains('joined') && !slb.classList.contains('loading')) {
-    // Waitlist click on a taken slot
-    joinWaitlist(slb.getAttribute('data-time'), slb);
-  } else if (slb && !slb.disabled && !slb.classList.contains('unavail') && slb.getAttribute('data-time')) {
-    gTime = slb.getAttribute('data-time');
-    clr('slb'); slb.classList.add('on');
-    document.getElementById('n3').disabled = false;
-    updateSummary();
   }
-});
-
-document.getElementById('n1').addEventListener('click', function() {
-  renderStaff(gStaff);
-  goStep(2);
-});
-document.getElementById('n2').addEventListener('click', function() { goStep(3); });
-document.getElementById('n3').addEventListener('click', function() { goStep(4); });
-document.getElementById('n4').addEventListener('click', function() { doBook(); });
-document.getElementById('b2').addEventListener('click', function() { goStep(1); });
-document.getElementById('b3').addEventListener('click', function() { goStep(2); });
-document.getElementById('b4').addEventListener('click', function() { goStep(3); });
-document.getElementById('wPrev').addEventListener('click', function() { gWeek--; renderWeek(); });
-document.getElementById('wNext').addEventListener('click', function() { gWeek++; renderWeek(); });
-
-function goStep(n) {
-  for (var i = 1; i <= 4; i++) {
-    document.getElementById('p' + i).classList.toggle('on', i === n);
-    var si = document.getElementById('si' + i);
-    si.classList.remove('active', 'done');
-    if (i === n) si.classList.add('active');
-    if (i < n)  si.classList.add('done');
-  }
-  if (n === 3) renderWeek();
-  window.scrollTo(0, 0);
 }
 
-function pad(n) { return n < 10 ? '0' + n : '' + n; }
-function fmtDate(d, o) { return d.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-GB', o); }
-
-function renderWeek() {
-  var today = new Date(); today.setHours(0, 0, 0, 0);
-  var base = new Date(today); base.setDate(today.getDate() + gWeek * 7);
-  var dow = base.getDay(); if (dow === 0) dow = 7;
-  var mon = new Date(base); mon.setDate(base.getDate() - dow + 1);
-  var DAYS = LANG === 'el' ? DAYS_EL : DAYS_EN;
-  var h = '';
-  for (var i = 0; i < 7; i++) {
-    var d = new Date(mon); d.setDate(mon.getDate() + i); d.setHours(0, 0, 0, 0);
-    var iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    var past = d < today;
-    var on = iso === gDate ? ' on' : '';
-    h += '<button class="dbt' + on + '"' + (past ? ' disabled' : '') + ' data-date="' + iso + '">'
-       + '<span class="dbtd">' + DAYS[i] + '</span><span class="dbtn">' + d.getDate() + '</span></button>';
+// ── Step 2: Staff ─────────────────────────────────────────────────────────
+function loadStaff() {
+  document.getElementById('stfGrid').innerHTML = '<div class="spinner"></div>';
+  api('GET', '/api/bookings/staff?serviceId=' + encodeURIComponent(state.selectedSvc.id)).then(function (r) {
+    if (!r.ok) return;
+    state.stafflist = r.data || [];
+    renderStaff();
+  });
+}
+function renderStaff() {
+  var box = document.getElementById('stfGrid');
+  if (!state.stafflist.length) {
+    box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχει διαθέσιμος stylist.' : 'No stylist available for this service.') + '</p>';
+    return;
   }
-  document.getElementById('wDays').innerHTML = h;
-  var end = new Date(mon); end.setDate(mon.getDate() + 6);
-  document.getElementById('wLbl').textContent = fmtDate(mon, {day:'numeric',month:'short'}) + ' — ' + fmtDate(end, {day:'numeric',month:'short',year:'numeric'});
+  box.innerHTML = state.stafflist.map(function (s) {
+    var on = state.selectedStaff && state.selectedStaff.id === s.id ? ' on' : '';
+    var initials = (s.name || '?').split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+    var title = (LANG === 'el' && s.title_el) ? s.title_el : (s.title_en || '');
+    return '<div class="card card-action staff-card' + on + '" data-id="' + s.id + '">' +
+      '<div class="staff-avatar">' + initials + '</div>' +
+      '<div><div class="card-title">' + s.name + '</div>' +
+      (title ? '<div class="card-sub">' + title + '</div>' : '') + '</div></div>';
+  }).join('');
+  var cards = box.querySelectorAll('.staff-card');
+  for (var i = 0; i < cards.length; i++) {
+    cards[i].addEventListener('click', function () {
+      var id = this.getAttribute('data-id');
+      state.selectedStaff = state.stafflist.find(function (s) { return s.id === id; });
+      state.selectedDate = null; state.selectedTime = null;
+      renderStaff();
+      loadDates();
+      show(3);
+    });
+  }
 }
 
-function pickDate(iso) {
-  gDate = iso; gTime = null;
-  document.getElementById('n3').disabled = true;
-  renderWeek(); updateSummary();
-  document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">' + t('Loading…', 'Φόρτωση…') + '</p>';
-  ajax('GET', '/api/bookings/slots?date=' + iso + '&staffId=' + gStf.id + '&serviceId=' + gSvc.id, null, function(s, slots) {
-    if (s !== 200 || !Array.isArray(slots)) {
-      document.getElementById('slotsWrap').innerHTML = '<p class="slmsg">Error loading slots.</p>'; return;
-    }
+// ── Step 3: Date strip (next 14 days) ─────────────────────────────────────
+function loadDates() {
+  var strip = document.getElementById('dateStrip');
+  var dows_en = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  var dows_el = ['ΚΥΡ','ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ'];
+  var mons_en = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var mons_el = ['Ιαν','Φεβ','Μαρ','Απρ','Μαι','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
 
-    var hasAvail = slots.some(function(sl){ return sl.available; });
-    var hasTaken = slots.some(function(sl){ return !sl.available; });
+  var html = '';
+  var today = new Date();
+  for (var i = 0; i < 14; i++) {
+    var d = new Date(today);
+    d.setDate(today.getDate() + i);
+    var iso = d.toISOString().split('T')[0];
+    var dow = d.getDay();
+    var isoDow = dow === 0 ? 7 : dow;
+    var closed = state.workDays.indexOf(isoDow) === -1;
+    var dowTxt = LANG === 'el' ? dows_el[dow] : dows_en[dow];
+    var monTxt = LANG === 'el' ? mons_el[d.getMonth()] : mons_en[d.getMonth()];
+    html += '<div class="date-chip' + (closed ? ' closed' : '') + '" data-date="' + iso + '">' +
+      '<div class="dow">' + dowTxt + '</div>' +
+      '<div class="day">' + d.getDate() + '</div>' +
+      '<div class="mon">' + monTxt + '</div></div>';
+  }
+  strip.innerHTML = html;
+  var chips = strip.querySelectorAll('.date-chip');
+  for (var j = 0; j < chips.length; j++) {
+    (function (chip) {
+      chip.addEventListener('click', function () {
+        if (chip.classList.contains('closed')) return;
+        for (var k = 0; k < chips.length; k++) chips[k].classList.remove('on');
+        chip.classList.add('on');
+        state.selectedDate = chip.getAttribute('data-date');
+        state.selectedTime = null;
+        loadSlots();
+        show(4);
+      });
+    })(chips[j]);
+  }
+}
 
-    // Legend
-    var legend = '<div class="slot-legend">';
-    legend += '<div class="slot-legend-item"><div class="slot-legend-dot" style="background:var(--blue)"></div>' + t('Available', 'Διαθέσιμο') + '</div>';
-    if (hasTaken) legend += '<div class="slot-legend-item"><div class="slot-legend-dot" style="background:rgba(161,98,7,0.25);border:1px solid rgba(161,98,7,0.4)"></div>' + t('Tap to join waitlist', 'Πατήστε για λίστα αναμονής') + '</div>';
-    legend += '</div>';
+// ── Step 4: Slots ─────────────────────────────────────────────────────────
+function loadSlots() {
+  var box = document.getElementById('slotsBox');
+  box.innerHTML = '<div class="spinner"></div>';
+  document.getElementById('confirmCard').style.display = 'none';
+  state.selectedTime = null;
 
-    if (!hasAvail) {
-      var msg = '<p class="slmsg" style="margin-bottom:.6rem">' + t('No available slots — tap a time to join the waitlist.', 'Δεν υπάρχουν διαθέσιμες ώρες — πατήστε για λίστα αναμονής.') + '</p>';
-      document.getElementById('slotsWrap').innerHTML = legend + msg + renderSlotGrid(slots);
+  var url = '/api/bookings/slots?date=' + state.selectedDate +
+            '&staffId=' + encodeURIComponent(state.selectedStaff.id) +
+            '&serviceId=' + encodeURIComponent(state.selectedSvc.id);
+
+  api('GET', url).then(function (r) {
+    if (!r.ok) { box.innerHTML = '<p class="muted">Failed to load times.</p>'; return; }
+    var slots = r.data || [];
+    if (!slots.length) {
+      box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν ώρες αυτή την ημέρα.' : 'No times available this day.') + '</p>';
       return;
     }
+    box.innerHTML = '<div class="slot-grid">' + slots.map(function (s) {
+      var cls = s.available ? 'avail' : 'waitlist';   // unavailable = waitlist option
+      // Mark slots that have already passed (today's past times) as taken (not waitlist-able)
+      var isPast = isPastSlot(state.selectedDate, s.time);
+      if (isPast) cls = 'taken';
+      // If user already has this in cart, show as 'on'
+      if (inCart(s.time)) cls += ' on';
+      return '<div class="slot ' + cls + '" data-time="' + s.time + '" data-avail="' + (s.available ? '1' : '0') + '">' + s.time + '</div>';
+    }).join('') + '</div>';
 
-    document.getElementById('slotsWrap').innerHTML = legend + renderSlotGrid(slots);
-  });
-}
-
-function renderSlotGrid(slots) {
-  var h = '<div class="slg">';
-  slots.forEach(function(sl) {
-    var key = gDate + '_' + sl.time;
-    var alreadyJoined = !!gWaitlistJoined[key];
-    if (sl.available) {
-      h += '<button class="slb" data-time="' + sl.time + '">' + sl.time + '</button>';
-    } else if (alreadyJoined) {
-      h += '<button class="slb unavail joined" data-time="' + sl.time + '">'
-        + sl.time + '<br><span style="font-size:.58rem">✓ ' + t('waitlist', 'αναμονή') + '</span></button>';
-    } else {
-      h += '<button class="slb unavail" data-time="' + sl.time + '">'
-        + sl.time + '<br><span style="font-size:.58rem">+ ' + t('waitlist', 'αναμονή') + '</span></button>';
-    }
-  });
-  h += '</div>';
-  return h;
-}
-
-function joinWaitlist(time, btn) {
-  if (!gSvc || !gStf || !gDate) return;
-  btn.classList.add('loading');
-  btn.innerHTML = time + '<br><span style="font-size:.58rem">…</span>';
-  ajax('POST', '/api/waitlist', {
-    serviceId: gSvc.id,
-    staffId:   gStf.id,
-    date:      gDate,
-    time:      time,
-  }, function(s, d) {
-    btn.classList.remove('loading');
-    if (s === 200) {
-      var key = gDate + '_' + time;
-      gWaitlistJoined[key] = true;
-      btn.classList.add('joined');
-      btn.innerHTML = time + '<br><span style="font-size:.58rem">✓ ' + t('waitlist', 'αναμονή') + '</span>';
-    } else {
-      btn.innerHTML = time + '<br><span style="font-size:.58rem">+ ' + t('waitlist', 'αναμονή') + '</span>';
-      alert(d.error || t('Could not join waitlist.', 'Σφάλμα εγγραφής.'));
+    var slotEls = box.querySelectorAll('.slot');
+    for (var i = 0; i < slotEls.length; i++) {
+      var el = slotEls[i];
+      if (el.classList.contains('taken')) continue;
+      (function (slot) {
+        slot.addEventListener('click', function () {
+          var time = slot.getAttribute('data-time');
+          var avail = slot.getAttribute('data-avail') === '1';
+          if (avail) {
+            // Book flow — show inline confirm
+            // Deselect any other slots
+            var allEls = box.querySelectorAll('.slot');
+            for (var k = 0; k < allEls.length; k++) allEls[k].classList.remove('on');
+            slot.classList.add('on');
+            state.selectedTime = time;
+            state.selectedAvail = true;
+            showConfirm();
+          } else {
+            // Waitlist flow — toggle cart
+            toggleCart(time);
+            slot.classList.toggle('on', inCart(time));
+          }
+        });
+      })(el);
     }
   });
 }
 
-function updateSummary() {
-  setSum('xsvc', gSvc ? ((LANG === 'el' && gSvc.name_el) ? gSvc.name_el : (gSvc.name_en || gSvc.name)) : null);
-  setSum('xdur', gSvc ? gSvc.duration + ' min' : null);
-  setSum('xstf', gStf ? gStf.name : null);
-  setSum('xdat', gDate ? new Date(gDate + 'T12:00').toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-GB', {weekday:'short',day:'numeric',month:'short'}) : null);
-  setSum('xtim', gTime || null);
-  document.getElementById('xprc').textContent = gSvc ? '€' + gSvc.price : '—';
+function isPastSlot(date, time) {
+  var now = new Date();
+  var todayIso = now.toISOString().split('T')[0];
+  if (date !== todayIso) return false;
+  var parts = time.split(':');
+  var slot = new Date(); slot.setHours(parts[0], parts[1], 0, 0);
+  return slot <= now;
 }
 
-function setSum(id, val) {
-  var el = document.getElementById(id);
-  el.textContent = val !== null ? val : '—';
-  el.className = 'sv' + (val !== null ? '' : ' e');
+// ── Booking confirm ───────────────────────────────────────────────────────
+function showConfirm() {
+  var card = document.getElementById('confirmCard');
+  var s = state.selectedSvc;
+  var svcName = (LANG === 'el' && s.name_el) ? s.name_el : s.name_en;
+  document.getElementById('confirmSummary').innerHTML =
+    '<div style="font-size:0.9rem"><strong>' + svcName + '</strong> · ' + s.duration + ' min · €' + s.price + '<br>' +
+    '<span class="muted">' + state.selectedStaff.name + ' · ' + state.selectedDate + ' · ' + state.selectedTime + '</span></div>';
+  card.style.display = 'block';
+  setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
 }
 
-function doBook() {
-  if (!gSvc || !gStf || !gDate || !gTime) {
-    alert(t('Please complete all steps.', 'Παρακαλώ ολοκληρώστε όλα τα βήματα.')); return;
-  }
-  var btn = document.getElementById('n4');
-  var errEl = document.getElementById('bookErr');
-  errEl.className = 'err-banner';
-  btn.disabled = true;
-  btn.textContent = t('Booking…', 'Αποστολή…');
-
-  ajax('POST', '/api/bookings', {
-    serviceId: gSvc.id,
-    staffId:   gStf.id,
-    date:      gDate,
-    time:      gTime,
-    notes:     document.getElementById('notes').value,
-  }, function(s, d) {
-    if (s !== 200) {
-      errEl.textContent = d.error || t('Booking failed.', 'Σφάλμα.');
-      errEl.className = 'err-banner on';
+document.getElementById('confirmBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Κράτηση…' : 'Booking…';
+  api('POST', '/api/bookings', {
+    serviceId: state.selectedSvc.id,
+    staffId:   state.selectedStaff.id,
+    date:      state.selectedDate,
+    time:      state.selectedTime,
+    notes:     document.getElementById('notesInp').value.trim(),
+  }).then(function (r) {
+    if (r.ok) {
+      location.href = '/my-bookings?booked=1';
+    } else {
       btn.disabled = false;
-      btn.textContent = t('Book Appointment', 'Κράτηση');
-      return;
+      btn.textContent = LANG === 'el' ? 'Επιβεβαίωση' : 'Confirm Booking';
+      toast(r.data.error || (LANG === 'el' ? 'Αποτυχία κράτησης' : 'Booking failed'), 'err');
+      if (r.status === 409) loadSlots();  // refresh — someone took it
     }
-    for (var i = 1; i <= 4; i++) {
-      document.getElementById('p' + i).classList.remove('on');
-      document.getElementById('si' + i).classList.remove('active');
-      document.getElementById('si' + i).classList.add('done');
-    }
-    document.getElementById('pdone').classList.add('on');
-    window.scrollTo(0, 0);
+  });
+});
+
+// ── Waitlist cart ─────────────────────────────────────────────────────────
+function inCart(time) {
+  return state.cart.some(function (c) {
+    return c.serviceId === state.selectedSvc.id && c.staffId === state.selectedStaff.id &&
+           c.date === state.selectedDate && c.time === time;
   });
 }
+function toggleCart(time) {
+  if (!state.selectedSvc || !state.selectedStaff || !state.selectedDate) return;
+  var idx = state.cart.findIndex(function (c) {
+    return c.serviceId === state.selectedSvc.id && c.staffId === state.selectedStaff.id &&
+           c.date === state.selectedDate && c.time === time;
+  });
+  if (idx >= 0) {
+    state.cart.splice(idx, 1);
+    toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed');
+  } else {
+    if (state.cart.length >= 20) {
+      toast(LANG === 'el' ? 'Μέγιστο 20 στη λίστα' : 'Max 20 in waitlist', 'err');
+      return;
+    }
+    state.cart.push({
+      serviceId: state.selectedSvc.id,
+      serviceName_en: state.selectedSvc.name_en,
+      serviceName_el: state.selectedSvc.name_el,
+      staffId:   state.selectedStaff.id,
+      staffName: state.selectedStaff.name,
+      date:      state.selectedDate,
+      time:      time,
+    });
+    toast(LANG === 'el' ? '+ Στη λίστα αναμονής' : '+ Added to waitlist');
+  }
+  saveCart();
+  updateFab();
+}
+function updateFab() {
+  var fab = document.getElementById('cartFab');
+  document.getElementById('cartBadge').textContent = state.cart.length;
+  fab.classList.toggle('on', state.cart.length > 0);
+}
+document.getElementById('cartFab').addEventListener('click', openCart);
 
-applyLang();
-renderWeek();
-updateSummary();
+function openCart() {
+  var box = document.getElementById('cartItems');
+  if (!state.cart.length) {
+    box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Άδειο.' : 'Empty.') + '</p>';
+  } else {
+    box.innerHTML = state.cart.map(function (c, i) {
+      var svcName = (LANG === 'el' && c.serviceName_el) ? c.serviceName_el : c.serviceName_en;
+      return '<div class="cart-item">' +
+        '<div class="cart-item-body"><div class="card-title">' + svcName + '</div>' +
+        '<div class="card-sub">' + c.staffName + ' · ' + c.date + ' · ' + c.time + '</div></div>' +
+        '<button class="x-btn" data-i="' + i + '">✕</button></div>';
+    }).join('');
+    var xs = box.querySelectorAll('.x-btn');
+    for (var i = 0; i < xs.length; i++) {
+      xs[i].addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-i'));
+        state.cart.splice(idx, 1);
+        saveCart();
+        updateFab();
+        openCart();
+        loadSlots();   // refresh slot highlighting
+      });
+    }
+  }
+  document.getElementById('cartModal').classList.add('on');
+}
+document.getElementById('cartCloseBtn').addEventListener('click', function () {
+  document.getElementById('cartModal').classList.remove('on');
+});
+document.getElementById('cartModal').addEventListener('click', function (e) {
+  if (e.target === this) this.classList.remove('on');
+});
+
+document.getElementById('cartConfirmBtn').addEventListener('click', function () {
+  if (!state.cart.length) return;
+  var btn = this; btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+  var items = state.cart.map(function (c) {
+    return { serviceId: c.serviceId, staffId: c.staffId, date: c.date, time: c.time };
+  });
+  api('POST', '/api/waitlist/batch', { items: items }).then(function (r) {
+    btn.disabled = false;
+    btn.textContent = LANG === 'el' ? 'Επιβεβαίωση Λίστας' : 'Confirm Waitlist';
+    if (r.ok) {
+      var skipped = (r.data.skipped || []).length;
+      state.cart = [];
+      saveCart();
+      updateFab();
+      document.getElementById('cartModal').classList.remove('on');
+      if (skipped) {
+        toast((LANG === 'el' ? 'Αποθηκεύτηκε. ' + skipped + ' παραλείφθηκαν.' :
+                                'Saved. ' + skipped + ' skipped.'), 'ok');
+      }
+      // Redirect to my-bookings with a flag
+      location.href = '/my-bookings?wait=1';
+    } else {
+      toast(r.data.error || 'Failed', 'err');
+    }
+  });
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────
+api('GET', '/api/config/public').then(function (r) {
+  if (r.ok && r.data && Array.isArray(r.data.workingDays)) state.workDays = r.data.workingDays;
+});
+
+api('GET', '/api/bookings/services').then(function (r) {
+  if (r.ok && Array.isArray(r.data)) {
+    state.svcs = r.data;
+    renderSvcs();
+  }
+});
+
+document.addEventListener('langchanged', function () {
+  renderSvcs();
+  if (state.selectedSvc) renderStaff();
+  if (state.selectedStaff) loadDates();
+  if (state.selectedDate) loadSlots();
+  if (state.cart.length) openCart();
+});
+
+updateFab();
 </script>
 </body>
 </html>
