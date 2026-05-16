@@ -2,206 +2,226 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1a56db">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a2e">
 <title>Sign In</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
 <style>
-:root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--cr);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;overflow:hidden}
-.left{width:44%;background:var(--bdp);display:flex;flex-direction:column;justify-content:center;padding:4rem;position:relative;overflow:hidden}
-.logo-row{display:flex;align-items:center;gap:1rem;margin-bottom:4rem}
-.logo-row svg{width:38px;height:38px}
-.logo-txt{font-family:'Cormorant Garamond',serif;font-size:1.2rem;letter-spacing:.14em;color:var(--w)}
-.headline{font-family:'Cormorant Garamond',serif;font-size:clamp(2.2rem,4vw,3.4rem);font-weight:300;line-height:1.15;color:var(--w);margin-bottom:1.5rem}
-.headline em{font-style:italic;color:rgba(255,255,255,0.6)}
-.subtext{font-size:.88rem;color:rgba(255,255,255,0.38);line-height:1.7;max-width:280px}
-.right{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3rem 2rem;background:var(--w);position:relative;overflow-y:auto}
-.lang-row{position:absolute;top:1.5rem;right:2rem;display:flex;gap:.5rem;align-items:center}
-.lang-btn{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;background:var(--cr);border:1px solid var(--bo);border-radius:6px;padding:.28rem .65rem;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--mu);transition:all .2s}
-.lang-btn.on,.lang-btn:hover{background:var(--blue);color:var(--w);border-color:var(--blue)}
-.back{position:absolute;top:1.5rem;left:2rem;color:var(--mu);font-size:.78rem;text-decoration:none}
-.back:hover{color:var(--blue)}
-.form-box{width:100%;max-width:390px}
-.form-title{font-family:'Cormorant Garamond',serif;font-size:2.1rem;font-weight:400;margin-bottom:.3rem}
-.form-sub{font-size:.83rem;color:var(--mu);margin-bottom:2.2rem}
-.tabs{display:flex;border-bottom:1px solid var(--bo);margin-bottom:1.8rem}
-.tab{flex:1;padding:.65rem;text-align:center;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--mu);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;background:none;border-left:none;border-right:none;border-top:none;font-family:inherit}
-.tab.on{color:var(--blue);border-bottom-color:var(--blue)}
-.pane{display:none}
-.pane.on{display:block}
-.field{margin-bottom:1.1rem}
-.field label{display:block;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:.45rem}
-.field input{width:100%;background:var(--cr);border:1.5px solid var(--bo);border-radius:9px;padding:.82rem 1rem;font-family:inherit;font-size:.93rem;color:var(--tx);outline:none;transition:all .2s}
-.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,0.1);background:var(--w)}
-.btn-s{width:100%;background:var(--blue);color:var(--w);border:none;border-radius:9px;padding:.9rem;font-family:inherit;font-size:.86rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:.4rem}
-.btn-s:hover:not([disabled]){background:var(--bd);transform:translateY(-1px)}
-.btn-s[disabled]{opacity:.5;cursor:not-allowed}
-.divider{display:flex;align-items:center;gap:1rem;margin:1.3rem 0;color:var(--mu);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase}
-.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--bo)}
-.btn-g{width:100%;background:var(--w);color:var(--tx);border:1.5px solid var(--bo);border-radius:9px;padding:.82rem;font-family:inherit;font-size:.86rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.7rem;transition:all .2s;text-decoration:none}
-.btn-g:hover{border-color:var(--blue)}
-.err{background:rgba(192,0,10,0.07);border:1px solid rgba(192,0,10,0.2);border-radius:8px;padding:.65rem 1rem;font-size:.8rem;color:#c0000a;margin-bottom:.9rem;display:none}
-.err.on{display:block}
-@media(max-width:680px){body{flex-direction:column;overflow:auto}.left{width:100%;padding:2.2rem 1.8rem;min-height:auto}.headline{font-size:2rem;margin-bottom:.7rem}.subtext{display:none}.logo-row{margin-bottom:1.2rem}.right{padding:1.8rem 1.4rem;min-height:auto}}
+body { padding-bottom: env(safe-area-inset-bottom); }
+.auth-wrap {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  background: linear-gradient(160deg, #0a0a2e 0%, #1a1a5e 100%);
+}
+.auth-top {
+  padding: 2.5rem 1.5rem 2rem;
+  text-align: center;
+  color: var(--w);
+}
+.auth-top h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.9rem; font-weight: 300; line-height: 1.15;
+  margin-bottom: 0.4rem;
+}
+.auth-top h1 em { font-style: italic; color: rgba(255,255,255,0.6); }
+.auth-top p { color: rgba(255,255,255,0.55); font-size: 0.88rem; }
+.auth-card {
+  flex: 1;
+  background: var(--w);
+  border-top-left-radius: 24px; border-top-right-radius: 24px;
+  padding: 1.6rem 1.2rem 2rem;
+}
+.auth-tabs {
+  display: flex; background: var(--cr);
+  border-radius: 10px; padding: 0.3rem;
+  margin-bottom: 1.4rem;
+}
+.auth-tab {
+  flex: 1; padding: 0.6rem; border-radius: 7px;
+  font-size: 0.88rem; font-weight: 500;
+  color: var(--mu); transition: all 0.15s;
+}
+.auth-tab.on { background: var(--w); color: var(--bdp); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+.lang-row { display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1rem; }
+.lang-row .lang-btn {
+  width: 36px; height: 24px;
+  background: var(--w); border: 1.5px solid var(--bo);
+}
+.divider { display: flex; align-items: center; gap: 0.8rem; margin: 1.2rem 0; color: var(--mu); font-size: 0.75rem; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--bo); }
+.btn-google {
+  background: var(--w); color: var(--tx);
+  border: 1.5px solid var(--bo);
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+}
+.btn-google:hover { background: var(--cr); }
+.staff-link {
+  text-align: center; margin-top: 1rem;
+  font-size: 0.8rem; color: var(--mu);
+}
+.staff-link a { color: var(--blue); text-decoration: underline; }
 </style>
 </head>
 <body>
-<div class="left">
-  <div class="logo-row">
-    <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><path d="M12 28 Q20 12 28 28" stroke="rgba(255,255,255,0.85)" stroke-width="1.5" fill="none"/><circle cx="20" cy="10" r="2" fill="rgba(255,255,255,0.7)"/></svg>
-    <span class="logo-txt" id="bizName">YOUR BUSINESS</span>
+
+<div class="auth-wrap">
+  <div class="auth-top">
+    <div style="display:flex;align-items:center;justify-content:center;gap:0.6rem;margin-bottom:1rem">
+      <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+        <path d="M12 28 Q20 12 28 28" stroke="rgba(255,255,255,0.85)" stroke-width="1.5" fill="none"/>
+        <circle cx="20" cy="10" r="2" fill="rgba(255,255,255,0.7)"/>
+      </svg>
+      <span id="bizName" style="font-family:'Cormorant Garamond',serif;font-size:1rem;letter-spacing:0.14em">YOUR BUSINESS</span>
+    </div>
+    <h1 data-en-html="Welcome <em>back</em>" data-el-html="Καλώς <em>ορίσατε</em>">Welcome <em>back</em></h1>
+    <p data-en="Sign in to book your appointment" data-el="Συνδεθείτε για να κλείσετε ραντεβού">Sign in to book your appointment</p>
   </div>
-  <h1 class="headline" data-en-html="Welcome<br><em>back.</em>" data-el-html="Καλώς<br><em>ήρθατε.</em>">Welcome<br><em>back.</em></h1>
-  <p class="subtext" data-en="Sign in to manage your appointments." data-el="Συνδεθείτε για να διαχειριστείτε τα ραντεβού σας.">Sign in to manage your appointments.</p>
+
+  <div class="auth-card">
+    <div class="lang-row">
+      <button class="lang-btn" id="langToggle" aria-label="Switch language"></button>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab on" id="tabLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
+      <button class="auth-tab"    id="tabReg"   data-en="Register" data-el="Εγγραφή">Register</button>
+    </div>
+
+    <div id="errBox" class="banner banner-err" style="display:none"></div>
+
+    <!-- Login -->
+    <div id="loginForm">
+      <div class="field">
+        <label data-en="Email" data-el="Email">Email</label>
+        <input type="email" id="loginEmail" autocomplete="email">
+      </div>
+      <div class="field">
+        <label data-en="Password" data-el="Κωδικός">Password</label>
+        <input type="password" id="loginPass" autocomplete="current-password">
+      </div>
+      <button class="btn" id="loginBtn" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
+    </div>
+
+    <!-- Register -->
+    <div id="regForm" style="display:none">
+      <div class="field">
+        <label data-en="Name" data-el="Όνομα">Name</label>
+        <input type="text" id="regName" autocomplete="name">
+      </div>
+      <div class="field">
+        <label data-en="Email" data-el="Email">Email</label>
+        <input type="email" id="regEmail" autocomplete="email">
+      </div>
+      <div class="field">
+        <label data-en="Password (8+ chars)" data-el="Κωδικός (8+ χαρακτήρες)">Password (8+ chars)</label>
+        <input type="password" id="regPass" autocomplete="new-password">
+      </div>
+      <button class="btn" id="regBtn" data-en="Create Account" data-el="Δημιουργία">Create Account</button>
+    </div>
+
+    <div id="googleSection">
+      <div class="divider"><span data-en="or" data-el="ή">or</span></div>
+      <button class="btn btn-google" id="googleBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M21.35 11.1H12v3.8h5.35c-.5 2.4-2.4 3.85-5.35 3.85a6.45 6.45 0 1 1 0-12.9c1.6 0 3.05.6 4.15 1.55l2.85-2.85A10.4 10.4 0 0 0 12 1.5a10.5 10.5 0 1 0 0 21c5.95 0 10-4.2 10-10.2 0-.65-.05-1.25-.15-1.85z"/>
+        </svg>
+        <span data-en="Continue with Google" data-el="Συνέχεια με Google">Continue with Google</span>
+      </button>
+    </div>
+
+    <div class="staff-link">
+      <span data-en="Staff member?" data-el="Υπάλληλος;">Staff member?</span>
+      <a href="/staff/login" data-en="Sign in here" data-el="Συνδεθείτε εδώ">Sign in here</a>
+    </div>
+  </div>
 </div>
 
-<div class="right">
-  <a href="/" class="back" data-en="← Home" data-el="← Αρχική">← Home</a>
-  <div class="lang-row">
-    <button class="lang-btn on" id="btnEN">EN</button>
-    <button class="lang-btn" id="btnEL">EL</button>
-  </div>
-  <div class="form-box">
-    <h2 class="form-title" data-en="Sign in" data-el="Σύνδεση">Sign in</h2>
-    <p class="form-sub" data-en="Access your account" data-el="Πρόσβαση στον λογαριασμό σας">Access your account</p>
-
-    <!-- Show error from URL param (e.g. google auth failure) -->
-    <div class="err" id="urlErr"></div>
-
-    <div class="tabs">
-      <button class="tab on" id="tabLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
-      <button class="tab" id="tabReg" data-en="Create Account" data-el="Εγγραφή">Create Account</button>
-    </div>
-
-    <div class="pane on" id="pLogin">
-      <div class="err" id="lerr"></div>
-      <div class="field"><label data-en="Email" data-el="Email">Email</label><input type="email" id="lemail" autocomplete="email"></div>
-      <div class="field"><label data-en="Password" data-el="Κωδικός">Password</label><input type="password" id="lpass" autocomplete="current-password"></div>
-      <button class="btn-s" id="btnLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
-      <div class="divider" data-en="or" data-el="ή">or</div>
-      <a href="/auth/google" class="btn-g" id="gLoginBtn">
-        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 6.293C4.672 4.166 6.656 3.58 9 3.58z"/></svg>
-        <span data-en="Continue with Google" data-el="Συνέχεια με Google">Continue with Google</span>
-      </a>
-    </div>
-
-    <div class="pane" id="pReg">
-      <div class="err" id="rerr"></div>
-      <div class="field"><label data-en="Full Name" data-el="Ονοματεπώνυμο">Full Name</label><input type="text" id="rname" autocomplete="name"></div>
-      <div class="field"><label data-en="Email" data-el="Email">Email</label><input type="email" id="remail" autocomplete="email"></div>
-      <div class="field"><label data-en="Password" data-el="Κωδικός">Password</label><input type="password" id="rpass" autocomplete="new-password"></div>
-      <button class="btn-s" id="btnReg" data-en="Create Account" data-el="Δημιουργία">Create Account</button>
-      <div class="divider" data-en="or" data-el="ή">or</div>
-      <a href="/auth/google" class="btn-g">
-        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 6.293C4.672 4.166 6.656 3.58 9 3.58z"/></svg>
-        <span data-en="Continue with Google" data-el="Συνέχεια με Google">Continue with Google</span>
-      </a>
-    </div>
-  </div>
-</div>
-
+<script src="/app.js"></script>
 <script>
-var LANG = localStorage.getItem('lang') || 'en';
-var redirectTo = new URLSearchParams(location.search).get('redirect') || '/book';
+// Initialise flag on the local toggle
+document.getElementById('langToggle').innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
+document.getElementById('langToggle').addEventListener('click', function () {
+  setLang(LANG === 'en' ? 'el' : 'en');
+});
 
-// Show URL error
-var urlError = new URLSearchParams(location.search).get('error');
-if (urlError) {
-  var ue = document.getElementById('urlErr');
-  ue.textContent = urlError === 'google' ? 'Google sign-in failed. Please try again.' : urlError;
-  ue.className = 'err on';
+// Tabs
+var tabLogin = document.getElementById('tabLogin'), tabReg = document.getElementById('tabReg');
+var loginForm = document.getElementById('loginForm'), regForm = document.getElementById('regForm');
+tabLogin.addEventListener('click', function () {
+  tabLogin.classList.add('on'); tabReg.classList.remove('on');
+  loginForm.style.display = 'block'; regForm.style.display = 'none';
+  hideErr();
+});
+tabReg.addEventListener('click', function () {
+  tabReg.classList.add('on'); tabLogin.classList.remove('on');
+  regForm.style.display = 'block'; loginForm.style.display = 'none';
+  hideErr();
+});
+
+function showErr(msg) {
+  var b = document.getElementById('errBox');
+  b.textContent = msg; b.style.display = 'flex';
+}
+function hideErr() { document.getElementById('errBox').style.display = 'none'; }
+
+// URL-flag (e.g. ?error=google)
+var p = new URLSearchParams(location.search);
+if (p.get('error') === 'google') showErr(LANG === 'el' ? 'Αποτυχία σύνδεσης Google.' : 'Google sign-in failed.');
+
+function getRedirect() {
+  var p = new URLSearchParams(location.search);
+  return p.get('redirect') || '/book';
 }
 
-// Preserve redirect through Google OAuth
-document.getElementById('gLoginBtn').href = '/auth/google?redirect=' + encodeURIComponent(redirectTo);
-
-function applyLang() {
-  document.querySelectorAll('[data-en]').forEach(function(el) {
-    el.textContent = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
-  });
-  document.querySelectorAll('[data-en-html]').forEach(function(el) {
-    el.innerHTML = el.getAttribute('data-' + LANG + '-html') || el.getAttribute('data-en-html');
-  });
-  document.getElementById('btnEN').className = 'lang-btn' + (LANG === 'en' ? ' on' : '');
-  document.getElementById('btnEL').className = 'lang-btn' + (LANG === 'el' ? ' on' : '');
-}
-
-document.getElementById('btnEN').addEventListener('click', function() { LANG = 'en'; localStorage.setItem('lang', LANG); applyLang(); });
-document.getElementById('btnEL').addEventListener('click', function() { LANG = 'el'; localStorage.setItem('lang', LANG); applyLang(); });
-
-function sw(t) {
-  document.getElementById('tabLogin').className = 'tab' + (t === 'login' ? ' on' : '');
-  document.getElementById('tabReg').className   = 'tab' + (t === 'reg' ? ' on' : '');
-  document.getElementById('pLogin').className   = 'pane' + (t === 'login' ? ' on' : '');
-  document.getElementById('pReg').className     = 'pane' + (t === 'reg' ? ' on' : '');
-}
-document.getElementById('tabLogin').addEventListener('click', function() { sw('login'); });
-document.getElementById('tabReg').addEventListener('click', function() { sw('reg'); });
-
-function ajax(method, url, body, cb) {
-  var x = new XMLHttpRequest();
-  x.open(method, url); x.withCredentials = true;
-  if (body) x.setRequestHeader('Content-Type', 'application/json');
-  x.onload = function() { try { cb(x.status, JSON.parse(x.responseText)); } catch(e) { cb(x.status, {}); } };
-  x.onerror = function() { cb(0, { error: 'Network error' }); };
-  x.send(body ? JSON.stringify(body) : null);
-}
-
-function showErr(id, msg) { var e = document.getElementById(id); e.textContent = msg; e.className = 'err on'; }
-function clearErr(id) { document.getElementById(id).className = 'err'; }
-
-document.getElementById('btnLogin').addEventListener('click', function() {
-  var em = document.getElementById('lemail').value.trim();
-  var pw = document.getElementById('lpass').value;
-  clearErr('lerr');
-  if (!em || !pw) return showErr('lerr', LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία' : 'Please fill in all fields.');
-  var btn = this; btn.disabled = true; btn.textContent = '…';
-  ajax('POST', '/auth/login', { email: em, password: pw }, function(s, d) {
+// Login
+document.getElementById('loginBtn').addEventListener('click', function () {
+  hideErr();
+  var btn = this, e = document.getElementById('loginEmail').value.trim(),
+      pw = document.getElementById('loginPass').value;
+  if (!e || !pw) return showErr(LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία.' : 'All fields required.');
+  btn.disabled = true;
+  api('POST', '/auth/login', { email: e, password: pw }).then(function (r) {
     btn.disabled = false;
-    btn.textContent = LANG === 'el' ? 'Σύνδεση' : 'Sign In';
-    if (s === 200) location.href = d.redirect || redirectTo;
-    else showErr('lerr', d.error || (LANG === 'el' ? 'Αποτυχία σύνδεσης' : 'Login failed.'));
+    if (r.ok) location.href = r.data.redirect || getRedirect();
+    else showErr(r.data.error || 'Sign-in failed');
   });
 });
 
-document.getElementById('btnReg').addEventListener('click', function() {
-  var n  = document.getElementById('rname').value.trim();
-  var em = document.getElementById('remail').value.trim();
-  var pw = document.getElementById('rpass').value;
-  clearErr('rerr');
-  if (!n || !em || !pw) return showErr('rerr', LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία' : 'Please fill in all fields.');
-  if (pw.length < 8) return showErr('rerr', LANG === 'el' ? 'Ελάχιστο 8 χαρακτήρες' : 'Minimum 8 characters.');
-  var btn = this; btn.disabled = true; btn.textContent = '…';
-  ajax('POST', '/auth/register', { name: n, email: em, password: pw }, function(s, d) {
+// Register
+document.getElementById('regBtn').addEventListener('click', function () {
+  hideErr();
+  var btn = this,
+      n = document.getElementById('regName').value.trim(),
+      e = document.getElementById('regEmail').value.trim(),
+      pw = document.getElementById('regPass').value;
+  if (!n || !e || !pw) return showErr(LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία.' : 'All fields required.');
+  if (pw.length < 8) return showErr(LANG === 'el' ? 'Ο κωδικός πρέπει να έχει 8+ χαρακτήρες.' : 'Password must be 8+ characters.');
+  btn.disabled = true;
+  api('POST', '/auth/register', { name: n, email: e, password: pw }).then(function (r) {
     btn.disabled = false;
-    btn.textContent = LANG === 'el' ? 'Δημιουργία' : 'Create Account';
-    if (s === 200) location.href = d.redirect || redirectTo;
-    else showErr('rerr', d.error || (LANG === 'el' ? 'Αποτυχία' : 'Registration failed.'));
+    if (r.ok) location.href = r.data.redirect || getRedirect();
+    else showErr(r.data.error || 'Registration failed');
   });
 });
 
-document.addEventListener('keydown', function(e) {
-  if (e.key !== 'Enter') return;
-  if (document.getElementById('pLogin').classList.contains('on')) document.getElementById('btnLogin').click();
-  else document.getElementById('btnReg').click();
+document.getElementById('googleBtn').addEventListener('click', function () {
+  var rd = getRedirect();
+  location.href = '/auth/google?redirect=' + encodeURIComponent(rd);
 });
 
-// Business name
-ajax('GET', '/api/config/public', null, function(s, cfg) {
-  if (s === 200 && cfg && cfg.businessName) {
-    document.getElementById('bizName').textContent = cfg.businessName.toUpperCase();
-    document.title = cfg.businessName + ' — Sign In';
+// Load business name
+api('GET', '/api/config/public').then(function (r) {
+  if (r.ok && r.data && r.data.businessName) {
+    var name = r.data.businessName.toUpperCase();
+    document.getElementById('bizName').textContent = name;
+    document.title = r.data.businessName;
   }
 });
 
-// Already logged in?
-ajax('GET', '/api/me', null, function(s, u) {
-  if (s === 200 && u && u.id) location.href = redirectTo;
-});
-
-applyLang();
+// Hide Google section if not configured (best-effort heuristic: just leave it visible;
+// if it isn't configured the click will hit /login?error=google after passport bounces)
 </script>
 </body>
 </html>
