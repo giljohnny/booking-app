@@ -433,6 +433,29 @@ app.get('/api/bookings/staff', async (req, res) => {
       staffList = staffList.filter(s => (assignments[s.id] || []).includes(serviceId));
     }
 
+    // When a service is selected, compute next-available + review stats per
+    // staff in parallel so the client can offer "Fastest Available" and show
+    // star ratings during selection.
+    let nextAvailMap = {};
+    let reviewStatsMap = {};
+    if (serviceId && staffList.length) {
+      const [nextResults, statsResults] = await Promise.all([
+        Promise.all(staffList.map(s =>
+          findNextAvailable(req.shopId, s.id, serviceId).catch(e => {
+            console.error('[staff] next-avail err for', s.id, e.message);
+            return null;
+          })
+        )),
+        Promise.all(staffList.map(s =>
+          db.getStaffReviewStats(req.shopId, s.id).catch(() => ({ avg: null, count: 0 }))
+        )),
+      ]);
+      staffList.forEach((s, i) => {
+        nextAvailMap[s.id] = nextResults[i];
+        reviewStatsMap[s.id] = statsResults[i];
+      });
+    }
+
     const safe = staffList.map(s => ({
       id:          s.id,
       name:        s.name,
@@ -440,6 +463,9 @@ app.get('/api/bookings/staff', async (req, res) => {
       title_el:    s.title_el || null,
       photo:       s.photo    || null,
       specialties: s.specialties || [],
+      nextAvailable: nextAvailMap[s.id] || null,
+      rating:        reviewStatsMap[s.id] ? reviewStatsMap[s.id].avg : null,
+      reviewCount:   reviewStatsMap[s.id] ? reviewStatsMap[s.id].count : 0,
     }));
     res.json(safe);
   } catch (e) {
@@ -515,6 +541,23 @@ app.get('/api/bookings/slots', async (req, res) => {
     res.status(500).json({ error: 'Could not load slots' });
   }
 });
+
+// Find the earliest future available slot for a staff member, scanning forward
+// up to `daysAhead` days. Returns { date, time } or null. Used by the
+// "Fastest Available" feature on the booking page.
+// Note: we scan day-by-day. For typical shops (≤7 day horizon) the cost is small.
+async function findNextAvailable(shopId, staffId, serviceId, daysAhead = 14) {
+  const today = new Date();
+  for (let i = 0; i < daysAhead; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const iso = d.toISOString().split('T')[0];
+    const slots = await computeSlots(shopId, iso, staffId, serviceId, false);
+    const first = slots.find(s => s.available);
+    if (first) return { date: iso, time: first.time };
+  }
+  return null;
+}
 
 // Staff version — includes past times so they can log late walk-ins
 app.get('/staff/api/slots', requireStaff, async (req, res) => {
@@ -745,11 +788,39 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
       ? req.body.status
       : booking.status;
 
-    await db.updateBooking(req.shopId, {
+    // Review-request workflow: when a booking transitions to "completed" AND
+    // the staff explicitly opted in via the confirmation popup, mark it so
+    // the background scheduler will send the review email ~1h later.
+    // Skipped silently for walk-ins with no real email address.
+    const transitioningToCompleted = newStatus === 'completed' && booking.status !== 'completed';
+    const wantsReview = !!req.body.requestReview;
+    const hasRealEmail = booking.userEmail && !/@no-email\.local$/i.test(booking.userEmail);
+    const patch = {
       ...booking,
       status:    newStatus,
       staffNote: (req.body.staffNote || booking.staffNote || '').slice(0, 500),
-    });
+    };
+    if (transitioningToCompleted && wantsReview && hasRealEmail) {
+      patch.reviewRequested = true;
+      patch.reviewRequestedAt = new Date().toISOString();
+      // Create the pending review row up front so the token exists; if the
+      // unique constraint trips (re-mark), we just log and continue.
+      try {
+        await db.createPendingReview({
+          id:         uuidv4(),
+          shopId:     req.shopId,
+          bookingId:  booking.id,
+          staffId:    booking.staffId,
+          userId:     booking.userId,
+          userName:   booking.userName,
+          token:      uuidv4().replace(/-/g, '') + uuidv4().replace(/-/g, ''),
+        });
+      } catch (e) {
+        if (e.code !== 'REVIEW_EXISTS') console.error('[review] create pending err:', e.message);
+      }
+    }
+
+    await db.updateBooking(req.shopId, patch);
 
     if (newStatus === 'cancelled' && booking.status !== 'cancelled') {
       triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname);
@@ -995,6 +1066,143 @@ app.delete('/api/waitlist/:id', requireUser, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// REVIEWS — public submission (token-based, no auth) + staff-side listing
+// ─────────────────────────────────────────────────────────────────────────────
+const reviewSubmitLimiter = rateLimit({ bucket: 'review-submit', max: 30, windowMs: 10 * 60 * 1000 });
+
+// Fetch the pending review by token so the form can prefill (staff + service).
+// Returns minimal info so the token doesn't leak booking details.
+app.get('/api/reviews/by-token/:token', async (req, res) => {
+  try {
+    const token = String(req.params.token || '').slice(0, 100);
+    if (!token) return res.status(400).json({ error: 'Token required' });
+    const review = await db.getReviewByToken(token);
+    if (!review) return res.status(404).json({ error: 'Invalid or expired link.' });
+    if (review.submittedAt) return res.status(410).json({ error: 'Review already submitted.' });
+
+    const booking = await db.getBookingById(review.shopId, review.bookingId);
+    res.json({
+      staffName:   booking ? booking.staffName  : null,
+      serviceName: booking ? booking.serviceName: null,
+      date:        booking ? booking.date       : null,
+      userName:    review.userName,
+    });
+  } catch (e) {
+    console.error('Review fetch error:', e);
+    res.status(500).json({ error: 'Could not load review' });
+  }
+});
+
+app.post('/api/reviews/submit', reviewSubmitLimiter, async (req, res) => {
+  try {
+    const { token, rating, comment } = req.body || {};
+    if (!token) return res.status(400).json({ error: 'Token required' });
+    const r = Number(rating);
+    if (!Number.isFinite(r) || r < 1 || r > 5) return res.status(400).json({ error: 'Rating must be 1-5' });
+    const c = String(comment || '').slice(0, 300);
+
+    const existing = await db.getReviewByToken(String(token));
+    if (!existing) return res.status(404).json({ error: 'Invalid or expired link.' });
+    if (existing.submittedAt) return res.status(410).json({ error: 'Review already submitted.' });
+
+    await db.submitReview(String(token), r, c);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Review submit error:', e);
+    res.status(500).json({ error: 'Submit failed' });
+  }
+});
+
+// Public listing of submitted reviews for a staff member (used by booking flow + staff profile)
+app.get('/api/staff/:staffId/reviews', async (req, res) => {
+  try {
+    const [reviews, stats] = await Promise.all([
+      db.getStaffReviews(req.shopId, req.params.staffId, 20),
+      db.getStaffReviewStats(req.shopId, req.params.staffId),
+    ]);
+    res.json({ stats, reviews });
+  } catch (e) {
+    console.error('Staff reviews error:', e);
+    res.status(500).json({ error: 'Could not load reviews' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REVIEW EMAIL SCHEDULER
+// Polls every REVIEW_EMAIL_POLL_MINUTES (default 5) for bookings flagged
+// review_requested where the request landed ≥ REVIEW_EMAIL_DELAY_MINUTES
+// (default 60) ago and no review email has been sent yet. Sends one email per
+// distinct shop+booking. Idempotent: marks review_email_sent_at after send.
+// Per-shop email config is honoured (multi-tenant).
+// ─────────────────────────────────────────────────────────────────────────────
+const REVIEW_EMAIL_DELAY_MINUTES = parseInt(process.env.REVIEW_EMAIL_DELAY_MINUTES) || 60;
+const REVIEW_EMAIL_POLL_MINUTES  = parseInt(process.env.REVIEW_EMAIL_POLL_MINUTES)  || 5;
+
+async function runReviewEmailJob() {
+  try {
+    const due = await db.getBookingsPendingReviewEmail(REVIEW_EMAIL_DELAY_MINUTES);
+    if (!due.length) return;
+    console.log('[review-job] Processing', due.length, 'pending review email(s)');
+
+    // Group by shop so we resolve config once per shop.
+    const byShop = new Map();
+    for (const b of due) {
+      if (!byShop.has(b.shopId)) byShop.set(b.shopId, []);
+      byShop.get(b.shopId).push(b);
+    }
+
+    const appUrl = process.env.APP_URL || '';
+    for (const [shopId, bookings] of byShop) {
+      let cfg, emailCfg;
+      try {
+        [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
+      } catch (e) {
+        console.error('[review-job] config load failed for', shopId, e.message);
+        continue;
+      }
+      for (const booking of bookings) {
+        try {
+          // Find the pending review row to get the token. We look it up by
+          // booking-id via the staff reviews helper — but cleaner to query
+          // directly. Use the dedicated getReviewByToken in reverse:
+          const reviewRow = await db.getClient()
+            .from('reviews').select('token, submitted_at')
+            .eq('shop_id', shopId).eq('booking_id', booking.id).maybeSingle();
+          const token = reviewRow.data ? reviewRow.data.token : null;
+          if (!token) {
+            // No pending review row — mark email-sent so we don't retry forever
+            await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
+            continue;
+          }
+          if (reviewRow.data && reviewRow.data.submitted_at) {
+            // User already submitted (somehow before email) — skip and mark done
+            await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
+            continue;
+          }
+          const reviewUrl = (appUrl || '').replace(/\/$/, '') + '/review?token=' + encodeURIComponent(token);
+          await email.sendReviewRequest(booking, reviewUrl, cfg.businessName, emailCfg);
+          await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
+          console.log('[review-job] Sent review email for booking', booking.id);
+        } catch (e) {
+          console.error('[review-job] Send failed for booking', booking.id, e.message);
+          // No retry stamp — will retry on next poll. After N failures the
+          // operator should investigate (email transport, etc.).
+        }
+      }
+    }
+  } catch (e) {
+    console.error('[review-job] Top-level error:', e.message);
+  }
+}
+
+// Kick off the scheduler. Use unref so it doesn't block process exit during tests.
+if (process.env.NODE_ENV !== 'test') {
+  setInterval(runReviewEmailJob, REVIEW_EMAIL_POLL_MINUTES * 60 * 1000).unref();
+  // Also run once at startup (delayed) so newly-deployed instances catch up.
+  setTimeout(runReviewEmailJob, 30 * 1000).unref();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // PAGE ROUTES
 // ─────────────────────────────────────────────────────────────────────────────
 function servePublic(file) {
@@ -1024,6 +1232,7 @@ app.get('/account',     serveProtected('account.html'));
 app.get('/complete-profile', serveProtected('complete-profile.html'));
 app.get('/staff/login', servePublic('staff-login.html'));
 app.get('/staff',       serveStaff('staff.html'));
+app.get('/review',      servePublic('review.html')); // public review submission page (token-based)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 404 + ERROR
