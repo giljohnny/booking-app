@@ -2,889 +2,816 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#1a56db">
-<title>Staff Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a2e">
+<title>Staff Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
 <style>
-:root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--cr2:#e8eeff;--mu:#7070a0;--bo:rgba(26,86,219,0.12);--tx:#0a0a1e;--sb:68px;--r:12px}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#e8e8f5;font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;overflow:hidden}
-.sb{width:var(--sb);background:var(--bdp);display:flex;flex-direction:column;align-items:center;padding:.8rem 0;gap:.4rem;flex-shrink:0;height:100vh;position:fixed;left:0;top:0;z-index:10}
-.sb-logo{width:36px;height:36px;margin-bottom:.4rem}
-.nb{width:46px;height:46px;border-radius:11px;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:all .2s;color:rgba(255,255,255,0.4);font-size:.5rem;letter-spacing:.04em;text-transform:uppercase;padding:.25rem;font-family:'DM Sans',sans-serif}
-.nb .ic{font-size:1.25rem;line-height:1}
-.nb:hover{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.75)}
-.nb.on{background:rgba(255,255,255,0.15);color:var(--w)}
-.sb-bot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:.4rem;padding-bottom:.5rem}
-.uav{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1rem;color:var(--w);cursor:pointer;transition:background .2s;border:none}
-.uav:hover{background:rgba(255,255,255,0.2)}
-.main{margin-left:var(--sb);flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
-.tb{background:var(--w);border-bottom:1px solid var(--bo);padding:.8rem 1.6rem;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.tb-title{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300}
-.tb-r{display:flex;align-items:center;gap:.8rem}
-.live{display:flex;align-items:center;gap:.35rem;font-size:.7rem;color:var(--mu);letter-spacing:.06em;text-transform:uppercase}
-.ldot{width:7px;height:7px;border-radius:50%;background:#22c55e;animation:blink 1.5s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-.tb-date{font-size:.78rem;color:var(--mu)}
-.cnt{flex:1;overflow-y:auto;padding:1.4rem}
-.sec{display:none}.sec.on{display:block}
-.card{background:var(--w);border-radius:var(--r);border:1px solid var(--bo);overflow:hidden;margin-bottom:1.3rem}
-.ch{padding:1rem 1.3rem;border-bottom:1px solid var(--bo);display:flex;align-items:center;justify-content:space-between}
-.ct{font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:var(--tx);font-weight:500}
-.cb{padding:1.3rem}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem;margin-bottom:1.3rem}
-.stat{background:var(--w);border-radius:var(--r);border:1px solid var(--bo);padding:1.1rem 1.3rem;position:relative;overflow:hidden}
-.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--blue)}
-.snum{font-family:'Cormorant Garamond',serif;font-size:2.2rem;color:var(--blue);display:block;line-height:1;margin-bottom:.18rem}
-.slbl{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:1.3rem}
-.tr{display:grid;grid-template-columns:58px 1fr 88px 105px 115px;border-bottom:1px solid var(--bo);align-items:center}
-.tr:last-child{border-bottom:none}
-.tr.hd{background:var(--cr2);font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
-.tr:not(.hd):hover{background:var(--cr)}
-.tc{padding:.78rem .95rem;font-size:.82rem}
-.tct{font-family:'Cormorant Garamond',serif;font-size:1.05rem;color:var(--blue)}
-.tcn{font-weight:500}
-.tcs{font-size:.7rem;color:var(--mu);margin-top:.1rem}
-.badge{display:inline-block;padding:.2rem .6rem;border-radius:20px;font-size:.64rem;letter-spacing:.07em;text-transform:uppercase;font-weight:500}
-.bc{background:rgba(26,86,219,0.08);color:var(--blue)}
-.bd{background:rgba(34,197,94,0.1);color:#16a34a}
-.bx{background:rgba(100,100,100,0.08);color:#666}
-.bn{background:rgba(234,179,8,0.09);color:#a16207}
-.sel{background:none;border:1px solid var(--bo);border-radius:7px;padding:.26rem .5rem;font-family:'DM Sans',sans-serif;font-size:.74rem;color:var(--tx);cursor:pointer;outline:none;width:100%;transition:border-color .15s}
-.sel:focus{border-color:var(--blue)}
-.dn{display:flex;align-items:center;gap:.7rem}
-.dnb{width:30px;height:30px;border:1px solid var(--bo);background:none;border-radius:7px;cursor:pointer;font-size:.85rem;transition:all .15s;display:flex;align-items:center;justify-content:center;font-family:inherit;color:var(--tx)}
-.dnb:hover{border-color:var(--blue);color:var(--blue)}
-input[type=date]{border:1px solid var(--bo);background:var(--cr);border-radius:7px;padding:.34rem .7rem;font-family:'DM Sans',sans-serif;font-size:.8rem;color:var(--tx);cursor:pointer;outline:none}
-input[type=date]:focus{border-color:var(--blue)}
-.empty{padding:2.5rem;text-align:center;color:var(--mu);font-size:.84rem}
-/* service editor */
-.srow{display:grid;grid-template-columns:1fr 1fr 65px 65px 34px;gap:.45rem;margin-bottom:.45rem;align-items:center}
-.srow input{background:var(--cr);border:1px solid var(--bo);border-radius:7px;padding:.46rem .65rem;font-family:'DM Sans',sans-serif;font-size:.8rem;color:var(--tx);outline:none;width:100%;transition:border-color .15s}
-.srow input:focus{border-color:var(--blue)}
-.del-btn{background:none;border:1px solid var(--bo);border-radius:7px;width:30px;height:30px;cursor:pointer;color:var(--mu);display:flex;align-items:center;justify-content:center;font-size:.8rem;transition:all .15s}
-.del-btn:hover{border-color:#c0000a;color:#c0000a}
-.add-btn{background:none;border:1.5px dashed var(--bo);border-radius:7px;width:100%;padding:.5rem;font-family:'DM Sans',sans-serif;font-size:.76rem;color:var(--mu);cursor:pointer;margin-top:.35rem;transition:all .15s}
-.add-btn:hover{border-color:var(--blue);color:var(--blue)}
-/* assign chips */
-.ar{display:flex;align-items:center;justify-content:space-between;padding:.52rem 0;border-bottom:1px solid var(--bo);font-size:.82rem;gap:.8rem}
-.ar:last-child{border-bottom:none}
-.ar-name{font-weight:500;flex-shrink:0}
-.chips{display:flex;gap:.45rem;flex-wrap:wrap}
-.chip{display:inline-flex;align-items:center;gap:.25rem;padding:.18rem .62rem;border-radius:20px;font-size:.68rem;border:1px solid var(--bo);cursor:pointer;transition:all .15s;background:var(--w);color:var(--mu)}
-.chip.on{background:var(--blue);color:var(--w);border-color:var(--blue)}
-/* hours */
-.hrow{display:flex;justify-content:space-between;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--bo);font-size:.8rem}
-.hrow:last-child{border-bottom:none}
-.hd-lbl{color:var(--mu);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase}
-.hd-val{font-weight:500}
-.hd-cl{color:var(--mu);font-size:.74rem}
-/* fields */
-.field{margin-bottom:.9rem}
-.field label{display:block;font-size:.67rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:.38rem}
-.field input,.field select{width:100%;background:var(--cr);border:1px solid var(--bo);border-radius:8px;padding:.62rem .85rem;font-family:'DM Sans',sans-serif;font-size:.85rem;color:var(--tx);outline:none;transition:border-color .2s}
-.field input:focus,.field select:focus{border-color:var(--blue)}
-.btn-save{background:var(--blue);color:var(--w);border:none;border-radius:8px;padding:.55rem 1.3rem;font-family:'DM Sans',sans-serif;font-size:.74rem;font-weight:500;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;transition:all .15s}
-.btn-save:hover{background:var(--bd)}
-/* customers */
-.cr{display:grid;grid-template-columns:1fr 75px 120px;border-bottom:1px solid var(--bo);align-items:center}
-.cr:last-child{border-bottom:none}
-.cr.hd{background:var(--cr2);font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
-.cc{padding:.72rem .95rem;font-size:.82rem}
-/* QR */
-.qrw{display:flex;flex-direction:column;align-items:center;gap:.9rem;padding:.5rem}
-.qrl{font-size:.72rem;color:var(--mu);text-align:center}
-/* map */
-.mapf{width:100%;height:200px;border:none;border-radius:var(--r)}
-/* toast */
-.toast{position:fixed;bottom:1.4rem;right:1.4rem;background:var(--bdp);color:var(--w);padding:.7rem 1.3rem;border-radius:10px;font-size:.8rem;z-index:999;transform:translateY(5rem);opacity:0;transition:all .3s;pointer-events:none}
-.toast.on{transform:translateY(0);opacity:1}
-/* staff profile card */
-.stf-card{display:flex;align-items:center;gap:.75rem;padding:.55rem 0;border-bottom:1px solid var(--bo)}
-.stf-card:last-child{border-bottom:none}
-.stf-av{width:32px;height:32px;border-radius:50%;background:var(--cr2);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1rem;color:var(--blue);flex-shrink:0}
-.stf-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-@media(max-width:640px){
-  .stats{grid-template-columns:1fr 1fr}
-  .g2{grid-template-columns:1fr}
-  .tr{grid-template-columns:52px 1fr 95px}
-  .tr .tc:nth-child(4),.tr .tc:nth-child(5){display:none}
-  .tr.hd .tc:nth-child(4),.tr.hd .tc:nth-child(5){display:none}
+body { padding-bottom: env(safe-area-inset-bottom); background: var(--cr); }
+.app { max-width: 1100px; margin: 0 auto; }
+.staff-top {
+  background: var(--bdp); color: var(--w);
+  padding: 0.7rem 1rem;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 30;
+  padding-top: calc(0.7rem + env(safe-area-inset-top));
 }
+.staff-top-name { font-family: 'Cormorant Garamond', serif; font-size: 1rem; letter-spacing: 0.14em; }
+.staff-top-name small { display: block; font-family: 'DM Sans', sans-serif; font-size: 0.66rem; color: rgba(255,255,255,0.55); letter-spacing: 0.05em; }
+.staff-top-actions { display: flex; gap: 0.6rem; align-items: center; }
+.staff-tabs {
+  display: flex; gap: 0.3rem;
+  overflow-x: auto;
+  background: var(--w);
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--bo);
+  scrollbar-width: none;
+  position: sticky; top: calc(2.6rem + env(safe-area-inset-top));
+  z-index: 25;
+}
+.staff-tabs::-webkit-scrollbar { display: none; }
+.staff-tab {
+  flex-shrink: 0; padding: 0.55rem 0.9rem;
+  border-radius: 8px; font-size: 0.82rem; font-weight: 500;
+  color: var(--mu); white-space: nowrap;
+}
+.staff-tab.on { background: var(--bdp); color: var(--w); }
+.staff-tab.adm-only { /* shown only if role===admin */ }
+.pane { padding: 1rem; }
 
-/* Schedule view tabs */
-.view-tabs{display:inline-flex;background:var(--cr);border:1px solid var(--bo);border-radius:7px;overflow:hidden}
-.vt{background:none;border:none;padding:.32rem .75rem;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--mu);font-family:inherit;border-right:1px solid var(--bo)}
-.vt:last-child{border-right:none}
-.vt.on{background:var(--blue);color:var(--w)}
-.vt:hover:not(.on){background:rgba(26,86,219,0.08);color:var(--blue)}
+/* Day view */
+.day-nav { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; }
+.day-nav-arrows { display: flex; gap: 0.4rem; align-items: center; }
+.day-nav .day-lbl { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 400; }
+.arrow-btn { background: var(--w); border: 1.5px solid var(--bo); border-radius: 8px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; }
+.bk-row {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 0.8rem; align-items: center;
+  background: var(--w);
+  border: 1px solid var(--bo);
+  border-left: 3px solid var(--blue);
+  border-radius: 10px; padding: 0.7rem 0.9rem;
+  margin-bottom: 0.5rem;
+}
+.bk-row.cancelled { border-left-color: var(--er); opacity: 0.6; }
+.bk-row.completed { border-left-color: var(--ok); }
+.bk-row.no-show { border-left-color: var(--warn); }
+.bk-time { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; line-height: 1; }
+.bk-info .name { font-weight: 500; }
+.bk-info .meta { color: var(--mu); font-size: 0.78rem; margin-top: 0.15rem; }
+.bk-info .src-tag { display: inline-block; padding: 0.05rem 0.4rem; border-radius: 4px; font-size: 0.65rem; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 0.25rem; }
+.src-walkin { background: rgba(180,83,9,0.1); color: var(--warn); }
+.src-phone  { background: rgba(26,86,219,0.1); color: var(--blue); }
+.src-staff  { background: rgba(4,120,87,0.1); color: var(--ok); }
+.bk-actions { display: flex; gap: 0.3rem; }
+.bk-actions select { font-size: 0.8rem; padding: 0.35rem; border-radius: 6px; border: 1.5px solid var(--bo); }
 
-/* Week view */
-.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bo);border-bottom:1px solid var(--bo)}
-.wcell{background:var(--w);min-height:130px;padding:.55rem .55rem;display:flex;flex-direction:column;gap:.35rem;cursor:pointer;transition:background .15s;border-top:3px solid transparent}
-.wcell:hover{background:#f5f8ff}
-.wcell.today{border-top-color:var(--blue);background:#f0f4ff}
-.wcell-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.2rem}
-.wcell-day{font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-weight:500}
-.wcell-num{font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--tx);line-height:1}
-.wcell.today .wcell-num{color:var(--blue)}
-.wcell-count{font-size:.62rem;color:var(--mu)}
-.wpill{font-size:.62rem;background:rgba(26,86,219,0.08);color:var(--blue);padding:.18rem .4rem;border-radius:4px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:2px solid var(--blue)}
-.wpill.cancelled{background:rgba(100,100,100,0.08);color:#999;border-left-color:#999;text-decoration:line-through}
-.wpill.completed{background:rgba(34,197,94,0.08);color:#16a34a;border-left-color:#16a34a}
-.wpill.no-show{background:rgba(234,179,8,0.09);color:#a16207;border-left-color:#a16207}
-.wpill-more{font-size:.6rem;color:var(--mu);text-align:center;padding:.1rem 0}
+.svc-row, .stf-row {
+  display: grid; gap: 0.6rem; align-items: center;
+  background: var(--w);
+  padding: 0.7rem;
+  border: 1px solid var(--bo);
+  border-radius: 10px;
+  margin-bottom: 0.5rem;
+}
+.svc-row { grid-template-columns: 1fr 1fr 80px 80px auto; }
+@media (max-width: 720px) {
+  .svc-row { grid-template-columns: 1fr 1fr; }
+  .svc-row > * { min-width: 0; }
+}
+.svc-row input { width: 100%; }
 
-/* Month view */
-.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bo);border-bottom:1px solid var(--bo)}
-.mcell{background:var(--w);min-height:80px;padding:.4rem;display:flex;flex-direction:column;gap:.18rem;cursor:pointer;transition:background .15s;border-top:2px solid transparent}
-.mcell:hover{background:#f5f8ff}
-.mcell.today{border-top-color:var(--blue);background:#f0f4ff}
-.mcell.other-mo{opacity:.4;background:#fafbff}
-.mcell-num{font-size:.78rem;font-weight:500;color:var(--tx)}
-.mcell.today .mcell-num{color:var(--blue);font-weight:600}
-.mcell-count{font-family:'Cormorant Garamond',serif;font-size:1rem;color:var(--blue);text-align:center;margin-top:auto}
-.mcell-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--blue);margin-right:2px}
+.checkrow { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.checkchip {
+  background: var(--cr); border: 1.5px solid var(--bo);
+  padding: 0.35rem 0.7rem; border-radius: 99px;
+  font-size: 0.78rem; cursor: pointer; user-select: none;
+}
+.checkchip.on { background: var(--blue); color: var(--w); border-color: var(--blue); }
 
-/* Week/Month day header */
-.dow-hd{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bo);border-top:1px solid var(--bo)}
-.dow{background:var(--cr2);text-align:center;padding:.45rem;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:500}
+/* Stat cards (overview) */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.7rem; margin-bottom: 1rem; }
+.stat-card { background: var(--w); border: 1px solid var(--bo); border-radius: 10px; padding: 0.9rem; }
+.stat-num { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; line-height: 1; color: var(--blue); }
+.stat-lbl { color: var(--mu); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 0.3rem; }
 </style>
 </head>
 <body>
 
-<aside class="sb">
-  <svg class="sb-logo" viewBox="0 0 40 40" fill="none">
-    <circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.38)" stroke-width="1"/>
-    <path d="M12 28 Q20 12 28 28" stroke="rgba(255,255,255,0.82)" stroke-width="1.5" fill="none"/>
-    <circle cx="20" cy="10" r="2" fill="rgba(255,255,255,0.68)"/>
-  </svg>
-  <button class="nb on" data-sec="today"><span class="ic">📅</span>Today</button>
-  <button class="nb" data-sec="cal"><span class="ic">🗓</span>Schedule</button>
-  <button class="nb" data-sec="clients"><span class="ic">👥</span>Clients</button>
-  <button class="nb admin-btn" data-sec="services" style="display:none"><span class="ic">✂️</span>Services</button>
-  <button class="nb admin-btn" data-sec="info" style="display:none"><span class="ic">🏪</span>Info</button>
-  <button class="nb admin-btn" data-sec="settings" style="display:none"><span class="ic">⚙️</span>Settings</button>
-  <div class="sb-bot">
-    <button class="uav" id="uav" title="Sign out">?</button>
-  </div>
-</aside>
-
-<div class="main">
-  <div class="tb">
-    <div>
-      <div class="tb-title" id="tbTitle">Today</div>
-      <div class="tb-date" id="tbDate"></div>
+<div class="app">
+  <header class="staff-top">
+    <div class="staff-top-name">
+      <span id="bizTitle">STAFF PORTAL</span>
+      <small><span id="staffName">—</span> · <span id="staffRole" data-en="staff" data-el="υπάλληλος">staff</span></small>
     </div>
-    <div class="tb-r">
-      <div class="live"><div class="ldot"></div>Live</div>
+    <div class="staff-top-actions">
+      <button class="lang-btn" id="langToggle" aria-label="Switch language"></button>
+      <a href="/staff/logout" style="color:rgba(255,255,255,0.7);font-size:0.8rem" data-en="Sign Out" data-el="Έξοδος">Sign Out</a>
     </div>
-  </div>
+  </header>
 
-  <div class="cnt">
+  <nav class="staff-tabs" id="tabBar">
+    <button class="staff-tab on" data-pane="bookings" data-en="Bookings" data-el="Ραντεβού">Bookings</button>
+    <button class="staff-tab" data-pane="manual" data-en="+ Manual Book" data-el="+ Χειρ. Κράτηση">+ Manual Book</button>
+    <button class="staff-tab adm" data-pane="services" data-en="Services" data-el="Υπηρεσίες">Services</button>
+    <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Stylists">Staff</button>
+    <button class="staff-tab adm" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
+    <button class="staff-tab adm" data-pane="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
+    <button class="staff-tab adm" data-pane="email" data-en="Email" data-el="Email">Email</button>
+  </nav>
 
-    <!-- TODAY -->
-    <div class="sec on" id="sec-today">
-      <div class="stats">
-        <div class="stat"><span class="snum" id="stTotal">0</span><span class="slbl">Total</span></div>
-        <div class="stat"><span class="snum" id="stConf">0</span><span class="slbl">Confirmed</span></div>
-        <div class="stat"><span class="snum" id="stDone">0</span><span class="slbl">Completed</span></div>
-        <div class="stat"><span class="snum" id="stRev">€0</span><span class="slbl">Revenue</span></div>
+  <!-- ── BOOKINGS PANE ──────────────────────────────────────────────────── -->
+  <section class="pane on" id="pane-bookings">
+    <div class="day-nav">
+      <div class="day-nav-arrows">
+        <button class="arrow-btn" id="prevDay">‹</button>
+        <input type="date" id="dayPick">
+        <button class="arrow-btn" id="nextDay">›</button>
+        <button class="btn btn-sm btn-ghost" id="todayBtn" data-en="Today" data-el="Σήμερα">Today</button>
       </div>
-      <div class="card">
-        <div class="ch">
-          <span class="ct">Today's Appointments</span>
-          <div class="live"><div class="ldot"></div>Auto-refresh 30s</div>
-        </div>
-        <div id="todayTbl"><div class="empty">Loading…</div></div>
-      </div>
+      <div class="day-lbl" id="dayLbl"></div>
     </div>
+    <div id="bookingsBox"><div class="spinner"></div></div>
+  </section>
 
-    <!-- SCHEDULE -->
-    <div class="sec" id="sec-cal">
-      <div class="card">
-        <div class="ch">
-          <div style="display:flex;align-items:center;gap:.8rem">
-            <span class="ct">Schedule</span>
-            <div class="view-tabs">
-              <button class="vt on" data-view="day">Day</button>
-              <button class="vt"    data-view="week">Week</button>
-              <button class="vt"    data-view="month">Month</button>
-            </div>
-          </div>
-          <div class="dn">
-            <button class="dnb" id="dPrev">‹</button>
-            <span id="dateLabel" style="font-size:.82rem;font-weight:500;min-width:140px;text-align:center;cursor:pointer" title="Click to pick a date"></span>
-            <input type="date" id="datePick" style="display:none">
-            <button class="dnb" id="dNext">›</button>
-            <button class="dnb" id="dToday" title="Today" style="width:auto;padding:0 .65rem;font-size:.72rem">Today</button>
-          </div>
-        </div>
-        <div id="calContent"><div class="empty">Loading…</div></div>
+  <!-- ── MANUAL BOOKING PANE ───────────────────────────────────────────── -->
+  <section class="pane" id="pane-manual" style="display:none">
+    <div class="card" style="max-width:600px">
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400;margin-bottom:0.4rem"
+          data-en="Manual Booking" data-el="Χειροκίνητη Κράτηση">Manual Booking</h3>
+      <p class="muted" style="margin-bottom:1rem"
+         data-en="Book on behalf of a phone-in or walk-in customer."
+         data-el="Κρατήστε ραντεβού για πελάτη που τηλεφώνησε ή ήρθε στο μαγαζί.">
+         Book on behalf of a phone-in or walk-in customer.</p>
+
+      <div class="field">
+        <label data-en="Customer Name *" data-el="Όνομα Πελάτη *">Customer Name *</label>
+        <input type="text" id="mb_name" maxlength="100">
       </div>
-    </div>
-
-    <!-- CLIENTS -->
-    <div class="sec" id="sec-clients">
-      <div class="card">
-        <div class="ch"><span class="ct">All Clients</span><span id="clientCount" style="font-size:.72rem;color:var(--mu)"></span></div>
-        <div id="clientsTbl"><div class="empty">Loading…</div></div>
+      <div class="field">
+        <label data-en="Customer Email (optional)" data-el="Email Πελάτη (προαιρετικό)">Customer Email (optional)</label>
+        <input type="email" id="mb_email">
       </div>
-    </div>
-
-    <!-- SERVICES (admin only) -->
-    <div class="sec" id="sec-services">
-      <div class="g2">
-        <div class="card">
-          <div class="ch">
-            <span class="ct">Services</span>
-            <button class="btn-save" id="btnSaveSvcs">Save Services</button>
-          </div>
-          <div class="cb">
-            <div style="display:grid;grid-template-columns:1fr 1fr 65px 65px 34px;gap:.45rem;margin-bottom:.5rem">
-              <span style="font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)">Name (EN)</span>
-              <span style="font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)">Name (EL)</span>
-              <span style="font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)">Min</span>
-              <span style="font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)">€</span>
-              <span></span>
-            </div>
-            <div id="svcEd"></div>
-            <button class="add-btn" id="btnAddSvc">+ Add service</button>
-          </div>
-        </div>
-        <div class="card">
-          <div class="ch">
-            <span class="ct">Staff Assignments</span>
-            <button class="btn-save" id="btnSaveAssign">Save</button>
-          </div>
-          <div class="cb">
-            <p style="font-size:.76rem;color:var(--mu);margin-bottom:.9rem">Toggle which staff can perform each service:</p>
-            <div id="assignEd"><div class="empty">Loading…</div></div>
-          </div>
-        </div>
+      <div class="field">
+        <label data-en="Service" data-el="Υπηρεσία">Service</label>
+        <select id="mb_svc"></select>
       </div>
+      <div class="field">
+        <label data-en="Stylist" data-el="Stylist">Stylist</label>
+        <select id="mb_stf"></select>
+      </div>
+      <div class="field">
+        <label data-en="Date" data-el="Ημερομηνία">Date</label>
+        <input type="date" id="mb_date">
+      </div>
+      <div class="field">
+        <label data-en="Time" data-el="Ώρα">Time</label>
+        <select id="mb_time"><option value="" data-en="— pick date & stylist first —" data-el="— επιλέξτε ημ/νία & stylist —">— pick date & stylist first —</option></select>
+      </div>
+      <div class="field">
+        <label data-en="Notes (optional)" data-el="Σημειώσεις (προαιρετικό)">Notes (optional)</label>
+        <textarea id="mb_notes" maxlength="500"></textarea>
+      </div>
+      <label style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;font-size:0.88rem">
+        <input type="checkbox" id="mb_sendEmail" style="width:auto;font-size:1rem">
+        <span data-en="Email confirmation to customer" data-el="Αποστολή email στον πελάτη">Email confirmation to customer</span>
+      </label>
+      <div id="mb_err" class="banner banner-err" style="display:none"></div>
+      <button class="btn" id="mb_btn" data-en="Create Booking" data-el="Δημιουργία">Create Booking</button>
     </div>
+  </section>
 
-    <!-- INFO (admin only) -->
-    <div class="sec" id="sec-info">
-      <div class="g2">
-        <div>
-          <div class="card" style="margin-bottom:1.3rem">
-            <div class="ch"><span class="ct">Location</span></div>
-            <iframe class="mapf" id="mapFrame" src="about:blank" allowfullscreen loading="lazy"></iframe>
-            <div class="cb">
-              <p style="font-size:.88rem;font-weight:500;margin-bottom:.28rem" id="infoName">—</p>
-              <p style="font-size:.76rem;color:var(--mu);margin-bottom:.28rem" id="infoAddr">—</p>
-              <a id="infoPhone" href="#" style="font-size:.76rem;color:var(--blue);text-decoration:none">—</a>
-            </div>
-          </div>
-          <div class="card">
-            <div class="ch"><span class="ct">Business Hours</span></div>
-            <div class="cb" id="hoursDisp"></div>
-          </div>
+  <!-- ── SERVICES PANE ─────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-services" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem">
+      <h3 class="h2" data-en="Services" data-el="Υπηρεσίες">Services</h3>
+      <button class="btn btn-sm" id="addSvcBtn" style="width:auto" data-en="+ Add Service" data-el="+ Νέα">+ Add Service</button>
+    </div>
+    <div id="svcList"></div>
+    <button class="btn" id="saveSvcBtn" style="margin-top:1rem;max-width:280px" data-en="Save Changes" data-el="Αποθήκευση">Save Changes</button>
+  </section>
+
+  <!-- ── STAFF PANE ────────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-staff" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Staff & Service Assignments" data-el="Stylists & Υπηρεσίες">Staff & Service Assignments</h3>
+    <p class="muted" style="margin-bottom:1rem" data-en="Toggle which services each staff member can perform." data-el="Επιλέξτε ποιες υπηρεσίες κάνει κάθε stylist.">Toggle which services each staff member can perform.</p>
+    <div id="stfList"></div>
+    <button class="btn" id="saveStfBtn" style="margin-top:1rem;max-width:280px" data-en="Save Assignments" data-el="Αποθήκευση">Save Assignments</button>
+  </section>
+
+  <!-- ── CUSTOMERS PANE ────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-customers" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Customers" data-el="Πελάτες">Customers</h3>
+    <div id="custList"><div class="spinner"></div></div>
+  </section>
+
+  <!-- ── SETTINGS PANE ─────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-settings" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Business Settings" data-el="Ρυθμίσεις">Business Settings</h3>
+    <div class="card" style="max-width:600px">
+      <div class="field">
+        <label data-en="Business Name" data-el="Όνομα Επιχείρησης">Business Name</label>
+        <input type="text" id="cfg_name">
+      </div>
+      <div class="field">
+        <label data-en="Address" data-el="Διεύθυνση">Address</label>
+        <input type="text" id="cfg_addr">
+      </div>
+      <div class="field">
+        <label data-en="Phone" data-el="Τηλέφωνο">Phone</label>
+        <input type="text" id="cfg_phone">
+      </div>
+      <div style="display:flex;gap:0.5rem">
+        <div class="field" style="flex:1">
+          <label data-en="Opens" data-el="Άνοιγμα">Opens</label>
+          <input type="time" id="cfg_open">
         </div>
-        <div class="card">
-          <div class="ch"><span class="ct">QR Code — Booking Link</span></div>
-          <div class="cb">
-            <div class="qrw">
-              <div id="qrDiv"></div>
-              <p class="qrl">Scan to book an appointment</p>
-              <a id="qrDl" href="#" download="booking-qr.png" style="font-size:.73rem;color:var(--blue);text-decoration:none">⬇ Download PNG</a>
-            </div>
-          </div>
+        <div class="field" style="flex:1">
+          <label data-en="Closes" data-el="Κλείσιμο">Closes</label>
+          <input type="time" id="cfg_close">
         </div>
       </div>
+      <div class="field">
+        <label data-en="Slot Duration (min)" data-el="Διάρκεια slot (λεπτά)">Slot Duration (min)</label>
+        <input type="number" id="cfg_slot" min="5" max="180" step="5">
+      </div>
+      <div class="field">
+        <label data-en="Working Days" data-el="Εργάσιμες ημέρες">Working Days</label>
+        <div class="checkrow" id="cfg_days"></div>
+      </div>
+      <button class="btn" id="saveCfgBtn" data-en="Save Settings" data-el="Αποθήκευση">Save Settings</button>
     </div>
+  </section>
 
-    <!-- SETTINGS (admin only) -->
-    <div class="sec" id="sec-settings">
-      <div class="g2">
-        <div class="card">
-          <div class="ch"><span class="ct">Business Info</span><button class="btn-save" id="btnSaveCfg">Save</button></div>
-          <div class="cb">
-            <div class="field"><label>Business Name</label><input type="text" id="cfgName"></div>
-            <div class="field"><label>Address</label><input type="text" id="cfgAddr"></div>
-            <div class="field"><label>Phone</label><input type="text" id="cfgPhone"></div>
+  <!-- ── EMAIL CONFIG PANE ─────────────────────────────────────────────── -->
+  <section class="pane" id="pane-email" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Email Configuration" data-el="Ρυθμίσεις Email">Email Configuration</h3>
+    <div class="card" style="max-width:600px">
+      <p class="muted" style="margin-bottom:1rem"
+         data-en="Configure how confirmation emails are sent. Leave blank to use the system default."
+         data-el="Ρυθμίστε πώς αποστέλλονται τα emails επιβεβαίωσης. Αφήστε κενό για τη default ρύθμιση.">
+         Configure how confirmation emails are sent. Leave blank to use the system default.</p>
+
+      <div class="field">
+        <label data-en="Provider" data-el="Πάροχος">Provider</label>
+        <select id="em_provider">
+          <option value="" data-en="— Use system default —" data-el="— Default συστήματος —">— Use system default —</option>
+          <option value="gmail">Gmail (SMTP)</option>
+          <option value="smtp" data-en="Other SMTP" data-el="Άλλος SMTP">Other SMTP</option>
+          <option value="resend">Resend (API)</option>
+        </select>
+      </div>
+
+      <div id="em_smtp_fields" style="display:none">
+        <div class="field" id="em_host_field" style="display:none">
+          <label data-en="SMTP Host" data-el="SMTP Host">SMTP Host</label>
+          <input type="text" id="em_host" placeholder="smtp.example.com">
+        </div>
+        <div style="display:flex;gap:0.5rem">
+          <div class="field" style="flex:1" id="em_port_field" style="display:none">
+            <label data-en="Port" data-el="Πόρτα">Port</label>
+            <input type="number" id="em_port" placeholder="465">
+          </div>
+          <div class="field" style="flex:1">
+            <label data-en="Secure (TLS)" data-el="Ασφαλές (TLS)">Secure (TLS)</label>
+            <select id="em_secure">
+              <option value="true" data-en="Yes (465)" data-el="Ναι (465)">Yes (465)</option>
+              <option value="false" data-en="No (587)" data-el="Όχι (587)">No (587)</option>
+            </select>
           </div>
         </div>
-        <div class="card">
-          <div class="ch"><span class="ct">Working Hours & Slot Size</span></div>
-          <div class="cb">
-            <div class="field"><label>Opens at</label><input type="time" id="cfgStart"></div>
-            <div class="field"><label>Closes at</label><input type="time" id="cfgEnd"></div>
-            <div class="field"><label>Slot duration (minutes)</label><input type="number" id="cfgSlot" min="15" max="120" step="5"></div>
-          </div>
+        <div class="field">
+          <label data-en="Email Address" data-el="Διεύθυνση Email">Email Address</label>
+          <input type="email" id="em_user" placeholder="you@example.com">
         </div>
-        <div class="card">
-          <div class="ch"><span class="ct">Working Days</span></div>
-          <div class="cb"><div id="wdayEd"></div></div>
-        </div>
-        <div class="card">
-          <div class="ch"><span class="ct">Staff Members</span></div>
-          <div class="cb"><div id="staffDisp"></div></div>
-        </div>
-        <div class="card">
-          <div class="ch"><span class="ct">Email Settings</span></div>
-          <div class="cb">
-            <p style="font-size:.78rem;color:var(--mu);margin-bottom:.9rem">
-              Test your email configuration. A real email will be sent to the address below.
-            </p>
-            <div style="display:flex;gap:.5rem;align-items:center">
-              <input type="email" id="emailTestTo" placeholder="test@example.com"
-                style="flex:1;background:var(--cr);border:1px solid var(--bo);border-radius:8px;padding:.62rem .85rem;font-family:'DM Sans',sans-serif;font-size:.85rem;color:var(--tx);outline:none">
-              <button class="btn-save" id="btnEmailTest">Send Test</button>
-            </div>
-            <div id="emailTestResult" style="margin-top:.7rem;font-size:.78rem;display:none"></div>
-          </div>
+        <div class="field">
+          <label>
+            <span data-en="Password / App Password" data-el="Κωδικός / App Password">Password / App Password</span>
+            <span id="em_pass_set" style="font-size:0.7rem;color:var(--ok);display:none">
+              · <span data-en="(saved — leave blank to keep)" data-el="(αποθηκευμένος — άφησε κενό για διατήρηση)">(saved — leave blank to keep)</span>
+            </span>
+          </label>
+          <input type="password" id="em_pass" placeholder="••••••••">
         </div>
       </div>
+
+      <div id="em_resend_fields" style="display:none">
+        <div class="field">
+          <label>
+            <span data-en="Resend API Key" data-el="Resend API Key">Resend API Key</span>
+            <span id="em_resendKey_set" style="font-size:0.7rem;color:var(--ok);display:none">
+              · <span data-en="(saved)" data-el="(αποθηκευμένο)">(saved)</span>
+            </span>
+          </label>
+          <input type="password" id="em_resendKey" placeholder="re_xxx">
+        </div>
+      </div>
+
+      <div class="field" id="em_from_field" style="display:none">
+        <label data-en='"From" Address' data-el='Διεύθυνση "From"'>"From" Address</label>
+        <input type="email" id="em_from" placeholder="bookings@yourbusiness.com">
+      </div>
+
+      <button class="btn" id="saveEmailBtn" data-en="Save Email Settings" data-el="Αποθήκευση">Save Email Settings</button>
+
+      <hr style="border:none;border-top:1px solid var(--bo);margin:1.4rem 0">
+
+      <p class="muted" style="margin-bottom:0.5rem" data-en="Send a test email:" data-el="Στείλτε δοκιμαστικό email:">Send a test email:</p>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <input type="email" id="em_test_to" placeholder="test@example.com" style="flex:1;min-width:200px;background:var(--w);border:1.5px solid var(--bo);border-radius:10px;padding:0.65rem 0.9rem">
+        <button class="btn btn-ghost" id="testEmailBtn" style="width:auto" data-en="Send Test" data-el="Αποστολή">Send Test</button>
+      </div>
     </div>
+  </section>
 
-  </div><!-- /cnt -->
-</div><!-- /main -->
+</div>
 
-<div class="toast" id="toast"></div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/app.js"></script>
 <script>
-'use strict';
+// ── Boot ──────────────────────────────────────────────────────────────────
+var ME = null;            // current staff member
+var SVCS = [], STAFFLIST = [], ASSIGN = {};
 
-var me = null, svcs = [], staffList = [], assigns = {}, cfg = {};
-var selWdays = [1,2,3,4,5,6];
-var WDAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-var TITLES = {today:'Today',cal:'Schedule',clients:'Clients',services:'Services',info:'Business Info',settings:'Settings'};
+document.getElementById('langToggle').innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
+document.getElementById('langToggle').addEventListener('click', function () {
+  setLang(LANG === 'en' ? 'el' : 'en');
+});
 
-// ── AJAX helper ───────────────────────────────────────────────────────────────
-function ajax(m, u, b, cb) {
-  var x = new XMLHttpRequest();
-  x.open(m, u); x.withCredentials = true;
-  if (b) x.setRequestHeader('Content-Type','application/json');
-  x.onload = function() { try { cb(x.status, JSON.parse(x.responseText)); } catch(e) { cb(x.status, {}); } };
-  x.onerror = function() { cb(0, {error:'Network error'}); };
-  x.send(b ? JSON.stringify(b) : null);
-}
+api('GET', '/staff/api/me').then(function (r) {
+  if (r.status === 401) { location.href = '/staff/login'; return; }
+  if (r.ok) {
+    ME = r.data;
+    document.getElementById('staffName').textContent = r.data.name;
+    document.getElementById('staffRole').textContent =
+      LANG === 'el' ? (r.data.role === 'admin' ? 'διαχειριστής' : 'υπάλληλος')
+                    : r.data.role;
+    document.getElementById('staffRole').setAttribute('data-en', r.data.role);
+    document.getElementById('staffRole').setAttribute('data-el', r.data.role === 'admin' ? 'διαχειριστής' : 'υπάλληλος');
 
-function toast(msg) {
-  var t = document.getElementById('toast');
-  t.textContent = msg; t.className = 'toast on';
-  setTimeout(function(){ t.className = 'toast'; }, 2600);
-}
-
-// ── AUTH + INIT ───────────────────────────────────────────────────────────────
-ajax('GET', '/staff/api/me', null, function(s, d) {
-  if (s !== 200) { location.href = '/staff/login'; return; }
-  me = d;
-  document.getElementById('uav').textContent = d.name ? d.name[0].toUpperCase() : '?';
-  document.getElementById('uav').title = d.name + ' — click to sign out';
-  document.getElementById('tbDate').textContent = new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-
-  if (d.role === 'admin') {
-    document.querySelectorAll('.admin-btn').forEach(function(el){ el.style.display='flex'; });
-    loadAdmin();
+    // Hide admin-only tabs for non-admins
+    if (r.data.role !== 'admin') {
+      var admTabs = document.querySelectorAll('.staff-tab.adm');
+      for (var i = 0; i < admTabs.length; i++) admTabs[i].style.display = 'none';
+    }
   }
-
-  loadToday();
-  setInterval(loadToday, 30000);
-
 });
 
-document.getElementById('uav').addEventListener('click', function() {
-  if (confirm('Sign out of staff portal?')) location.href = '/staff/logout';
+api('GET', '/api/config/public').then(function (r) {
+  if (r.ok && r.data && r.data.businessName) {
+    document.getElementById('bizTitle').textContent = r.data.businessName.toUpperCase();
+    document.title = r.data.businessName + ' — Staff';
+  }
 });
 
-// Load business name
-ajax('GET', '/api/config/public', null, function(s, cfg) {
-  if (s === 200 && cfg && cfg.businessName) document.title = cfg.businessName + ' — Staff';
-});
-
-// ── SIDEBAR NAVIGATION ────────────────────────────────────────────────────────
-document.querySelector('.sb').addEventListener('click', function(e) {
-  var btn = e.target.closest('.nb[data-sec]');
-  if (!btn) return;
-  var name = btn.getAttribute('data-sec');
-  document.querySelectorAll('.nb').forEach(function(b){ b.classList.remove('on'); });
-  btn.classList.add('on');
-  document.querySelectorAll('.sec').forEach(function(s){ s.classList.remove('on'); });
-  var sec = document.getElementById('sec-' + name);
-  if (sec) sec.classList.add('on');
-  document.getElementById('tbTitle').textContent = TITLES[name] || name;
-  if (name === 'clients') loadClients();
-  if (name === 'info') renderInfo();
-  if (name === 'cal') renderCal();
-});
-
-// ── TODAY ─────────────────────────────────────────────────────────────────────
-function loadToday() {
-  var today = new Date().toISOString().split('T')[0];
-  ajax('GET', '/staff/api/bookings?date=' + today, null, function(s, d) {
-    if (s !== 200) return;
-    renderStats(d);
-    renderTable(d, 'todayTbl');
-  });
-}
-
-function renderStats(bookings) {
-  document.getElementById('stTotal').textContent = bookings.length;
-  document.getElementById('stConf').textContent  = bookings.filter(function(b){ return b.status === 'confirmed'; }).length;
-  document.getElementById('stDone').textContent  = bookings.filter(function(b){ return b.status === 'completed'; }).length;
-  var rev = bookings.filter(function(b){ return b.status === 'completed'; })
-    .reduce(function(s, b){ return s + (Number(b.servicePrice) || 0); }, 0);
-  document.getElementById('stRev').textContent = '€' + rev;
-}
-
-function renderTable(bookings, containerId) {
-  var el = document.getElementById(containerId);
-  if (!bookings.length) { el.innerHTML = '<div class="empty">No bookings for this day.</div>'; return; }
-  var h = '<div class="tr hd"><div class="tc">Time</div><div class="tc">Client</div><div class="tc">Stylist</div><div class="tc">Status</div><div class="tc">Update</div></div>';
-  bookings.forEach(function(bk) {
-    var cls = {confirmed:'bc',completed:'bd',cancelled:'bx','no-show':'bn'}[bk.status] || 'bc';
-    h += '<div class="tr">'
-      + '<div class="tc tct">' + bk.time + '</div>'
-      + '<div class="tc"><div class="tcn">' + esc(bk.userName) + '</div>'
-      + '<div class="tcs">' + esc(bk.serviceName) + ' · ' + bk.serviceDuration + 'min'
-      + (bk.notes ? ' · 📝 ' + esc(bk.notes) : '') + '</div></div>'
-      + '<div class="tc">' + esc(bk.staffName) + '</div>'
-      + '<div class="tc"><span class="badge ' + cls + '">' + bk.status + '</span></div>'
-      + '<div class="tc">'
-      + '<select class="sel" data-id="' + bk.id + '">'
-      + '<option value="confirmed"'  + (bk.status==='confirmed'  ?' selected':'') + '>Confirmed</option>'
-      + '<option value="completed"'  + (bk.status==='completed'  ?' selected':'') + '>Completed</option>'
-      + '<option value="cancelled"'  + (bk.status==='cancelled'  ?' selected':'') + '>Cancelled</option>'
-      + '<option value="no-show"'    + (bk.status==='no-show'    ?' selected':'') + '>No Show</option>'
-      + '</select>'
-      + '</div></div>';
-  });
-  el.innerHTML = h;
-
-  // Attach change listeners
-  el.querySelectorAll('select.sel').forEach(function(sel) {
-    sel.addEventListener('change', function() {
-      ajax('PATCH', '/staff/api/bookings/' + this.getAttribute('data-id'), { status: this.value }, function(s) {
-        if (s === 200) toast('Status updated ✓');
-        else toast('Error updating status');
-      });
-    });
-  });
-}
-
-function esc(str) {
-  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-// ── SCHEDULE (Day / Week / Month) ────────────────────────────────────────────
-var calView    = 'day';                        // 'day' | 'week' | 'month'
-var calAnchor  = new Date();                   // anchor date for current view
-calAnchor.setHours(12, 0, 0, 0);
-
-var DOW_SHORT  = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-var MONTH_NAMES= ['January','February','March','April','May','June','July','August','September','October','November','December'];
-
-function pad2(n){ return n < 10 ? '0'+n : ''+n; }
-function isoDate(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
-function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
-function startOfWeek(d){
-  var x = new Date(d); x.setHours(12,0,0,0);
-  var dow = x.getDay(); if (dow === 0) dow = 7;   // Sun=7
-  x.setDate(x.getDate() - dow + 1);                // Monday
-  return x;
-}
-
-// view tabs
-document.querySelectorAll('.vt').forEach(function(btn){
-  btn.addEventListener('click', function(){
-    calView = this.getAttribute('data-view');
-    document.querySelectorAll('.vt').forEach(function(b){ b.classList.remove('on'); });
+// ── Tab switching ─────────────────────────────────────────────────────────
+var tabs = document.querySelectorAll('.staff-tab');
+for (var i = 0; i < tabs.length; i++) {
+  tabs[i].addEventListener('click', function () {
+    var pane = this.getAttribute('data-pane');
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove('on');
     this.classList.add('on');
-    renderCal();
-  });
-});
-
-document.getElementById('dPrev').addEventListener('click', function(){ shiftCal(-1); });
-document.getElementById('dNext').addEventListener('click', function(){ shiftCal(1); });
-document.getElementById('dToday').addEventListener('click', function(){
-  calAnchor = new Date(); calAnchor.setHours(12,0,0,0);
-  renderCal();
-});
-document.getElementById('dateLabel').addEventListener('click', function(){
-  var dp = document.getElementById('datePick');
-  dp.style.display = 'inline-block';
-  dp.value = isoDate(calAnchor);
-  dp.focus();
-  if (dp.showPicker) try { dp.showPicker(); } catch(e){}
-});
-document.getElementById('datePick').addEventListener('change', function(){
-  if (this.value) { calAnchor = new Date(this.value + 'T12:00'); renderCal(); }
-  this.style.display = 'none';
-});
-
-function shiftCal(delta){
-  if (calView === 'day')   calAnchor.setDate(calAnchor.getDate() + delta);
-  if (calView === 'week')  calAnchor.setDate(calAnchor.getDate() + delta*7);
-  if (calView === 'month') calAnchor.setMonth(calAnchor.getMonth() + delta);
-  renderCal();
-}
-
-function renderCal(){
-  if (calView === 'day')   return renderDayView();
-  if (calView === 'week')  return renderWeekView();
-  if (calView === 'month') return renderMonthView();
-}
-
-// ── DAY VIEW ──────────────────────────────────────────────────────────────────
-function renderDayView(){
-  document.getElementById('dateLabel').textContent = calAnchor.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  document.getElementById('calContent').innerHTML = '<div class="empty">Loading…</div>';
-  ajax('GET', '/staff/api/bookings?date=' + isoDate(calAnchor), null, function(s, d){
-    if (s !== 200) { document.getElementById('calContent').innerHTML = '<div class="empty">Error loading.</div>'; return; }
-    renderTable(d, 'calContent');
+    var panes = document.querySelectorAll('.pane');
+    for (var k = 0; k < panes.length; k++) panes[k].style.display = 'none';
+    document.getElementById('pane-' + pane).style.display = 'block';
+    onTabOpen(pane);
   });
 }
+function onTabOpen(pane) {
+  if (pane === 'bookings')  loadBookings();
+  if (pane === 'manual')    initManual();
+  if (pane === 'services')  loadServices();
+  if (pane === 'staff')     loadStaffPane();
+  if (pane === 'customers') loadCustomers();
+  if (pane === 'settings')  loadSettings();
+  if (pane === 'email')     loadEmailConfig();
+}
 
-// ── WEEK VIEW ─────────────────────────────────────────────────────────────────
-function renderWeekView(){
-  var mon = startOfWeek(calAnchor);
-  var sun = new Date(mon); sun.setDate(mon.getDate()+6);
-  document.getElementById('dateLabel').textContent =
-    mon.toLocaleDateString('en-GB',{day:'numeric',month:'short'}) + ' – ' +
-    sun.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  document.getElementById('calContent').innerHTML = '<div class="empty">Loading week…</div>';
+// ─────────────────────────────────────────────────────────────────────────
+//  BOOKINGS
+// ─────────────────────────────────────────────────────────────────────────
+var dayPick = document.getElementById('dayPick');
+function todayIso() { return new Date().toISOString().split('T')[0]; }
+function shiftDay(delta) {
+  var d = new Date(dayPick.value || todayIso());
+  d.setDate(d.getDate() + delta);
+  dayPick.value = d.toISOString().split('T')[0];
+  loadBookings();
+}
+document.getElementById('prevDay').addEventListener('click', function () { shiftDay(-1); });
+document.getElementById('nextDay').addEventListener('click', function () { shiftDay(1); });
+document.getElementById('todayBtn').addEventListener('click', function () { dayPick.value = todayIso(); loadBookings(); });
+dayPick.addEventListener('change', loadBookings);
 
-  ajax('GET', '/staff/api/bookings?from=' + isoDate(mon) + '&to=' + isoDate(sun), null, function(s, list){
-    if (s !== 200) { document.getElementById('calContent').innerHTML = '<div class="empty">Error.</div>'; return; }
-    // bucket by date
-    var byDate = {};
-    list.forEach(function(b){ (byDate[b.date] = byDate[b.date] || []).push(b); });
+function loadBookings() {
+  if (!dayPick.value) dayPick.value = todayIso();
+  var d = dayPick.value;
+  var dt = new Date(d + 'T12:00');
+  document.getElementById('dayLbl').textContent = dt.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  document.getElementById('bookingsBox').innerHTML = '<div class="spinner"></div>';
 
-    var today = new Date(); today.setHours(0,0,0,0);
-    var h = '<div class="dow-hd">' + DOW_SHORT.map(function(d){ return '<div class="dow">'+d+'</div>'; }).join('') + '</div>';
-    h += '<div class="week-grid">';
-    for (var i = 0; i < 7; i++) {
-      var d = new Date(mon); d.setDate(mon.getDate()+i); d.setHours(0,0,0,0);
-      var iso = isoDate(d);
-      var items = (byDate[iso] || []).sort(function(a,b){ return a.time.localeCompare(b.time); });
-      var isToday = sameDay(d, today);
-      h += '<div class="wcell'+(isToday?' today':'')+'" data-iso="'+iso+'">'
-         +   '<div class="wcell-hd"><span class="wcell-day">'+DOW_SHORT[i]+'</span><span class="wcell-num">'+d.getDate()+'</span></div>';
-      var visible = items.slice(0, 4);
-      visible.forEach(function(b){
-        h += '<div class="wpill '+(b.status||'')+'" title="'+esc(b.time+' '+b.userName+' — '+b.serviceName)+'">'
-           +   b.time+' · '+esc((b.userName||'').split(' ')[0])
-           + '</div>';
-      });
-      if (items.length > 4) h += '<div class="wpill-more">+ '+(items.length-4)+' more</div>';
-      if (!items.length) h += '<div style="color:var(--mu);font-size:.65rem;opacity:.6;margin-top:auto">—</div>';
-      h += '</div>';
+  api('GET', '/staff/api/bookings?date=' + d).then(function (r) {
+    if (!r.ok) { document.getElementById('bookingsBox').innerHTML = '<p class="muted">Failed.</p>'; return; }
+    var bks = (r.data || []).sort(function (a, b) { return a.time.localeCompare(b.time); });
+    if (!bks.length) {
+      document.getElementById('bookingsBox').innerHTML =
+        '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted">' +
+        (LANG === 'el' ? 'Καμία κράτηση αυτή την ημέρα.' : 'No bookings on this day.') + '</p></div>';
+      return;
     }
-    h += '</div>';
-    document.getElementById('calContent').innerHTML = h;
+    document.getElementById('bookingsBox').innerHTML = bks.map(function (b) {
+      var srcTag = '';
+      if (b.source === 'walkin') srcTag = '<span class="src-tag src-walkin">' + (LANG === 'el' ? 'WALK-IN' : 'WALK-IN') + '</span>';
+      else if (b.source === 'phone')  srcTag = '<span class="src-tag src-phone">' + (LANG === 'el' ? 'ΤΗΛΕΦ.' : 'PHONE') + '</span>';
+      else if (b.source === 'staff')  srcTag = '<span class="src-tag src-staff">' + (LANG === 'el' ? 'ΥΠΑΛΛ.' : 'STAFF') + '</span>';
+      var statuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
+      var statusLabels_en = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', 'no-show': 'No-show' };
+      var statusLabels_el = { confirmed: 'Επιβεβ.',  completed: 'Ολοκλ.',    cancelled: 'Ακυρωμ.',  'no-show': 'Απουσία' };
+      var labels = LANG === 'el' ? statusLabels_el : statusLabels_en;
+      var statusOpts = statuses.map(function (s) {
+        return '<option value="' + s + '"' + (s === b.status ? ' selected' : '') + '>' + labels[s] + '</option>';
+      }).join('');
 
-    document.querySelectorAll('.wcell').forEach(function(cell){
-      cell.addEventListener('click', function(){
-        calAnchor = new Date(this.getAttribute('data-iso') + 'T12:00');
-        calView = 'day';
-        document.querySelectorAll('.vt').forEach(function(b){ b.classList.remove('on'); });
-        document.querySelector('.vt[data-view="day"]').classList.add('on');
-        renderCal();
+      return '<div class="bk-row ' + b.status + '" data-id="' + b.id + '">' +
+        '<div class="bk-time">' + b.time + '</div>' +
+        '<div class="bk-info">' +
+          '<div class="name">' + escapeHtml(b.userName) + '</div>' +
+          '<div class="meta">' + escapeHtml(b.serviceName) + ' · ' + b.serviceDuration + ' min · €' + b.servicePrice + ' · ' + escapeHtml(b.staffName) + '</div>' +
+          (b.notes ? '<div class="meta">📝 ' + escapeHtml(b.notes) + '</div>' : '') +
+          srcTag +
+        '</div>' +
+        '<div class="bk-actions">' +
+          '<select data-id="' + b.id + '" class="status-sel">' + statusOpts + '</select>' +
+        '</div></div>';
+    }).join('');
+
+    var sels = document.querySelectorAll('.status-sel');
+    for (var i = 0; i < sels.length; i++) {
+      sels[i].addEventListener('change', function () {
+        var id = this.getAttribute('data-id'), s = this.value, self = this;
+        self.disabled = true;
+        api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), { status: s }).then(function (r) {
+          self.disabled = false;
+          if (r.ok) { toast(LANG === 'el' ? 'Ενημερώθηκε' : 'Updated', 'ok'); loadBookings(); }
+          else { toast(r.data.error || 'Failed', 'err'); }
+        });
       });
-    });
-  });
-}
-
-// ── MONTH VIEW ────────────────────────────────────────────────────────────────
-function renderMonthView(){
-  var firstOfMonth = new Date(calAnchor.getFullYear(), calAnchor.getMonth(), 1, 12, 0, 0);
-  var lastOfMonth  = new Date(calAnchor.getFullYear(), calAnchor.getMonth()+1, 0, 12, 0, 0);
-  document.getElementById('dateLabel').textContent = MONTH_NAMES[calAnchor.getMonth()] + ' ' + calAnchor.getFullYear();
-  document.getElementById('calContent').innerHTML = '<div class="empty">Loading month…</div>';
-
-  var gridStart = startOfWeek(firstOfMonth);
-  var gridEnd   = new Date(gridStart); gridEnd.setDate(gridStart.getDate()+41); // 6 weeks
-
-  ajax('GET', '/staff/api/bookings?from=' + isoDate(gridStart) + '&to=' + isoDate(gridEnd), null, function(s, list){
-    if (s !== 200) { document.getElementById('calContent').innerHTML = '<div class="empty">Error.</div>'; return; }
-    var counts = {};
-    list.forEach(function(b){ counts[b.date] = (counts[b.date]||0) + (b.status === 'cancelled' ? 0 : 1); });
-
-    var today = new Date(); today.setHours(0,0,0,0);
-    var h = '<div class="dow-hd">' + DOW_SHORT.map(function(d){ return '<div class="dow">'+d+'</div>'; }).join('') + '</div>';
-    h += '<div class="month-grid">';
-    for (var i = 0; i < 42; i++) {
-      var d = new Date(gridStart); d.setDate(gridStart.getDate()+i); d.setHours(0,0,0,0);
-      var iso = isoDate(d);
-      var inMonth = d.getMonth() === calAnchor.getMonth();
-      var isToday = sameDay(d, today);
-      var n       = counts[iso] || 0;
-      h += '<div class="mcell'+(isToday?' today':'')+(inMonth?'':' other-mo')+'" data-iso="'+iso+'">'
-         +   '<div class="mcell-num">'+d.getDate()+'</div>'
-         +   (n ? '<div class="mcell-count">'+n+'</div>' : '<div style="flex:1"></div>')
-         + '</div>';
-      if ((i+1) % 7 === 0 && i >= 34 && i < 41) {
-        // stop early if remaining row is fully next month
-        var rowStart = new Date(gridStart); rowStart.setDate(gridStart.getDate()+i+1);
-        if (rowStart.getMonth() !== calAnchor.getMonth() && rowStart > lastOfMonth) break;
-      }
-    }
-    h += '</div>';
-    document.getElementById('calContent').innerHTML = h;
-
-    document.querySelectorAll('.mcell').forEach(function(cell){
-      cell.addEventListener('click', function(){
-        calAnchor = new Date(this.getAttribute('data-iso') + 'T12:00');
-        calView = 'day';
-        document.querySelectorAll('.vt').forEach(function(b){ b.classList.remove('on'); });
-        document.querySelector('.vt[data-view="day"]').classList.add('on');
-        renderCal();
-      });
-    });
-  });
-}
-
-// ── CLIENTS ───────────────────────────────────────────────────────────────────
-function loadClients() {
-  document.getElementById('clientsTbl').innerHTML = '<div class="empty">Loading…</div>';
-  ajax('GET', '/staff/api/customers', null, function(s, d) {
-    if (s === 403) { document.getElementById('clientsTbl').innerHTML = '<div class="empty">Admin access required.</div>'; return; }
-    if (s !== 200 || !Array.isArray(d)) { document.getElementById('clientsTbl').innerHTML = '<div class="empty">Error loading clients.</div>'; return; }
-    document.getElementById('clientCount').textContent = d.length + ' clients';
-    if (!d.length) { document.getElementById('clientsTbl').innerHTML = '<div class="empty">No clients yet.</div>'; return; }
-    var h = '<div class="cr hd"><div class="cc">Client</div><div class="cc">Bookings</div><div class="cc">Last Visit</div></div>';
-    d.forEach(function(c) {
-      h += '<div class="cr">'
-        + '<div class="cc"><div style="font-weight:500">' + esc(c.name) + '</div><div style="font-size:.7rem;color:var(--mu)">' + esc(c.email) + '</div></div>'
-        + '<div class="cc">' + c.count + '</div>'
-        + '<div class="cc">' + (c.last || '—') + '</div>'
-        + '</div>';
-    });
-    document.getElementById('clientsTbl').innerHTML = h;
-  });
-}
-
-// ── ADMIN LOAD ────────────────────────────────────────────────────────────────
-function loadAdmin() {
-  ajax('GET', '/staff/api/services', null, function(s, d) {
-    if (s === 200) { svcs = d; renderSvcEd(); }
-  });
-  ajax('GET', '/staff/api/staff-list', null, function(s, d) {
-    if (s === 200) {
-      staffList = d;
-      renderStaffDisp();
-      renderAssignEd();
     }
   });
-  ajax('GET', '/staff/api/staff-services', null, function(s, d) {
-    if (s === 200) { assigns = d; renderAssignEd(); }
-  });
-  ajax('GET', '/staff/api/config', null, function(s, d) {
-    if (s !== 200) return;
-    cfg = d;
-    document.getElementById('cfgName').value  = d.businessName || '';
-    document.getElementById('cfgAddr').value  = d.address      || '';
-    document.getElementById('cfgPhone').value = d.phone        || '';
-    document.getElementById('cfgStart').value = (d.workingHours && d.workingHours.start) || '09:00';
-    document.getElementById('cfgEnd').value   = (d.workingHours && d.workingHours.end)   || '19:00';
-    document.getElementById('cfgSlot').value  = d.slotDuration || 30;
-    selWdays = d.workingDays || [1,2,3,4,5,6];
-    renderWdays();
-  });
 }
 
-// ── SERVICE EDITOR ────────────────────────────────────────────────────────────
-function renderSvcEd() {
-  var h = '';
-  svcs.forEach(function(s, i) {
-    h += '<div class="srow">'
-      + '<input type="text"   value="' + esc(s.name_en || '') + '" placeholder="English name"   data-i="' + i + '" data-f="name_en">'
-      + '<input type="text"   value="' + esc(s.name_el || '') + '" placeholder="Ελληνική ονομ." data-i="' + i + '" data-f="name_el">'
-      + '<input type="number" value="' + s.duration + '" min="5" step="5" data-i="' + i + '" data-f="duration">'
-      + '<input type="number" value="' + s.price    + '" min="0" step="1" data-i="' + i + '" data-f="price">'
-      + '<button class="del-btn" data-i="' + i + '">✕</button>'
-      + '</div>';
-  });
-  document.getElementById('svcEd').innerHTML = h;
-
-  document.getElementById('svcEd').querySelectorAll('input').forEach(function(inp) {
-    inp.addEventListener('input', function() {
-      var i = parseInt(this.getAttribute('data-i'), 10);
-      var f = this.getAttribute('data-f');
-      svcs[i][f] = (f === 'duration' || f === 'price') ? Number(this.value) : this.value;
-    });
-  });
-  document.getElementById('svcEd').querySelectorAll('.del-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      svcs.splice(parseInt(this.getAttribute('data-i'), 10), 1);
-      renderSvcEd(); renderAssignEd();
-    });
-  });
+// ─────────────────────────────────────────────────────────────────────────
+//  MANUAL BOOKING
+// ─────────────────────────────────────────────────────────────────────────
+var mbInited = false;
+function initManual() {
+  if (mbInited) return;
+  mbInited = true;
+  document.getElementById('mb_date').value = todayIso();
+  reloadManualOptions();
 }
 
-document.getElementById('btnAddSvc').addEventListener('click', function() {
-  svcs.push({ id: 'new_' + Date.now(), name_en: '', name_el: '', duration: 30, price: 0 });
-  renderSvcEd(); renderAssignEd();
+function reloadManualOptions() {
+  Promise.all([
+    api('GET', '/staff/api/services'),
+    api('GET', '/staff/api/staff-list'),
+  ]).then(function (rs) {
+    if (rs[0].ok) {
+      var svcSel = document.getElementById('mb_svc');
+      svcSel.innerHTML = rs[0].data.map(function (s) {
+        var name = LANG === 'el' && s.name_el ? s.name_el : s.name_en;
+        return '<option value="' + s.id + '">' + escapeHtml(name) + ' · ' + s.duration + 'min · €' + s.price + '</option>';
+      }).join('');
+    }
+    if (rs[1].ok) {
+      var stfSel = document.getElementById('mb_stf');
+      var list = rs[1].data;
+      // Non-admins can only book for themselves
+      if (ME && ME.role !== 'admin') list = list.filter(function (s) { return s.id === ME.id; });
+      stfSel.innerHTML = list.map(function (s) {
+        return '<option value="' + s.id + '">' + escapeHtml(s.name) + '</option>';
+      }).join('');
+    }
+    loadManualSlots();
+  });
+}
+['mb_date', 'mb_stf', 'mb_svc'].forEach(function (id) {
+  document.getElementById(id).addEventListener('change', loadManualSlots);
 });
 
-document.getElementById('btnSaveSvcs').addEventListener('click', function() {
-  var invalid = svcs.filter(function(s){ return !s.name_en.trim(); });
-  if (invalid.length) { toast('All services need an English name'); return; }
-  ajax('PUT', '/staff/api/services', svcs, function(s) {
-    if (s === 200) toast('Services saved ✓');
-    else toast('Error saving services');
-  });
-});
-
-// ── ASSIGN EDITOR ─────────────────────────────────────────────────────────────
-function renderAssignEd() {
-  if (!svcs.length || !staffList.length) return;
-  var h = '';
-  svcs.forEach(function(s) {
-    if (!s.name_en) return;
-    h += '<div class="ar"><span class="ar-name">' + esc(s.name_en) + '</span><div class="chips">';
-    staffList.forEach(function(st) {
-      var on = (assigns[st.id] || []).indexOf(s.id) >= 0 ? ' on' : '';
-      h += '<span class="chip' + on + '" data-sid="' + s.id + '" data-stid="' + st.id + '">' + esc(st.name) + '</span>';
-    });
-    h += '</div></div>';
-  });
-  document.getElementById('assignEd').innerHTML = h || '<div class="empty">No services yet.</div>';
-
-  document.getElementById('assignEd').querySelectorAll('.chip').forEach(function(chip) {
-    chip.addEventListener('click', function() {
-      var sid  = this.getAttribute('data-sid');
-      var stid = this.getAttribute('data-stid');
-      if (!assigns[stid]) assigns[stid] = [];
-      var idx = assigns[stid].indexOf(sid);
-      if (idx >= 0) { assigns[stid].splice(idx, 1); this.classList.remove('on'); }
-      else          { assigns[stid].push(sid);       this.classList.add('on'); }
-    });
+function loadManualSlots() {
+  var date = document.getElementById('mb_date').value;
+  var staffId = document.getElementById('mb_stf').value;
+  var svcId   = document.getElementById('mb_svc').value;
+  var sel     = document.getElementById('mb_time');
+  if (!date || !staffId) { sel.innerHTML = '<option value="">—</option>'; return; }
+  sel.innerHTML = '<option value="">' + (LANG === 'el' ? 'φόρτωση…' : 'loading…') + '</option>';
+  api('GET', '/staff/api/slots?date=' + date + '&staffId=' + staffId + '&serviceId=' + svcId).then(function (r) {
+    if (!r.ok) { sel.innerHTML = '<option>error</option>'; return; }
+    var avail = (r.data || []).filter(function (s) { return s.available; });
+    if (!avail.length) {
+      sel.innerHTML = '<option value="">' + (LANG === 'el' ? 'καμία διαθέσιμη ώρα' : 'no times available') + '</option>';
+      return;
+    }
+    sel.innerHTML = avail.map(function (s) {
+      return '<option value="' + s.time + '">' + s.time + '</option>';
+    }).join('');
   });
 }
 
-document.getElementById('btnSaveAssign').addEventListener('click', function() {
-  ajax('PUT', '/staff/api/staff-services', assigns, function(s) {
-    if (s === 200) toast('Assignments saved ✓');
-    else toast('Error saving assignments');
-  });
-});
-
-// ── STAFF DISPLAY ─────────────────────────────────────────────────────────────
-function renderStaffDisp() {
-  var h = '';
-  staffList.forEach(function(s) {
-    h += '<div class="stf-card">'
-      + '<div class="stf-av">' + s.name[0].toUpperCase() + '</div>'
-      + '<div><div style="font-size:.82rem;font-weight:500">' + esc(s.name) + '</div>'
-      + '<div style="font-size:.7rem;color:var(--mu)">' + (s.role === 'admin' ? '👑 Admin' : 'Staff') + '</div></div>'
-      + '</div>';
-  });
-  document.getElementById('staffDisp').innerHTML = h || '<p style="font-size:.8rem;color:var(--mu)">No staff found.</p>';
-}
-
-// ── WORKING DAYS ──────────────────────────────────────────────────────────────
-function renderWdays() {
-  var h = '<div style="display:flex;gap:.5rem;flex-wrap:wrap">';
-  WDAYS.forEach(function(d, i) {
-    var on = selWdays.indexOf(i+1) >= 0;
-    h += '<span class="chip' + (on?' on':'') + '" data-d="'+(i+1)+'">' + d.slice(0,3) + '</span>';
-  });
-  h += '</div>';
-  document.getElementById('wdayEd').innerHTML = h;
-  document.getElementById('wdayEd').querySelectorAll('.chip').forEach(function(chip) {
-    chip.addEventListener('click', function() {
-      var d   = parseInt(this.getAttribute('data-d'), 10);
-      var idx = selWdays.indexOf(d);
-      if (idx >= 0) { selWdays.splice(idx, 1); this.classList.remove('on'); }
-      else          { selWdays.push(d); selWdays.sort(); this.classList.add('on'); }
-    });
-  });
-}
-
-// ── SAVE CONFIG ───────────────────────────────────────────────────────────────
-document.getElementById('btnSaveCfg').addEventListener('click', function() {
-  var newCfg = {
-    businessName: document.getElementById('cfgName').value.trim(),
-    address:      document.getElementById('cfgAddr').value.trim(),
-    phone:        document.getElementById('cfgPhone').value.trim(),
-    workingHours: {
-      start: document.getElementById('cfgStart').value,
-      end:   document.getElementById('cfgEnd').value,
-    },
-    workingDays:  selWdays.slice(),
-    slotDuration: parseInt(document.getElementById('cfgSlot').value) || 30,
+document.getElementById('mb_btn').addEventListener('click', function () {
+  var btn = this;
+  var body = {
+    customerName:  document.getElementById('mb_name').value.trim(),
+    customerEmail: document.getElementById('mb_email').value.trim() || null,
+    serviceId:     document.getElementById('mb_svc').value,
+    staffId:       document.getElementById('mb_stf').value,
+    date:          document.getElementById('mb_date').value,
+    time:          document.getElementById('mb_time').value,
+    notes:         document.getElementById('mb_notes').value.trim(),
+    sendEmail:     document.getElementById('mb_sendEmail').checked,
   };
-  ajax('PUT', '/staff/api/config', newCfg, function(s) {
-    if (s === 200) { cfg = newCfg; toast('Settings saved ✓'); renderInfo(); }
-    else toast('Error saving settings');
+  var err = document.getElementById('mb_err');
+  err.style.display = 'none';
+  if (!body.customerName || !body.serviceId || !body.staffId || !body.date || !body.time) {
+    err.textContent = LANG === 'el' ? 'Συμπληρώστε τα υποχρεωτικά πεδία.' : 'Please fill all required fields.';
+    err.style.display = 'flex';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Δημιουργία…' : 'Creating…';
+  api('POST', '/staff/api/bookings', body).then(function (r) {
+    btn.disabled = false;
+    btn.textContent = LANG === 'el' ? 'Δημιουργία' : 'Create Booking';
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Κράτηση δημιουργήθηκε ✓' : 'Booking created ✓', 'ok');
+      // reset form
+      document.getElementById('mb_name').value = '';
+      document.getElementById('mb_email').value = '';
+      document.getElementById('mb_notes').value = '';
+      document.getElementById('mb_sendEmail').checked = false;
+      loadManualSlots();
+    } else {
+      err.textContent = r.data.error || 'Failed';
+      err.style.display = 'flex';
+    }
   });
 });
 
-// ── INFO / QR ─────────────────────────────────────────────────────────────────
-function renderInfo() {
-  var name  = cfg.businessName || '—';
-  var addr  = cfg.address      || '—';
-  var phone = cfg.phone        || '—';
-  document.getElementById('infoName').textContent  = name;
-  document.getElementById('infoAddr').textContent  = addr;
-  var pa = document.getElementById('infoPhone');
-  pa.textContent = phone; pa.href = phone !== '—' ? 'tel:' + phone : '#';
-
-  if (cfg.address) {
-    document.getElementById('mapFrame').src =
-      'https://www.google.com/maps/embed/v1/place?key=AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY&q=' + encodeURIComponent(cfg.address);
-  }
-
-  // Business hours display
-  var wh   = cfg.workingHours || { start: '09:00', end: '19:00' };
-  var wds  = cfg.workingDays  || [1,2,3,4,5,6];
-  var h = '';
-  WDAYS.forEach(function(d, i) {
-    var open = wds.indexOf(i+1) >= 0;
-    h += '<div class="hrow"><span class="hd-lbl">' + d + '</span>'
-      + (open ? '<span class="hd-val">' + wh.start + ' – ' + wh.end + '</span>'
-              : '<span class="hd-cl">Closed</span>')
-      + '</div>';
+// ─────────────────────────────────────────────────────────────────────────
+//  SERVICES
+// ─────────────────────────────────────────────────────────────────────────
+function loadServices() {
+  api('GET', '/staff/api/services').then(function (r) {
+    if (r.ok) { SVCS = r.data || []; renderSvcs(); }
   });
-  document.getElementById('hoursDisp').innerHTML = h;
-
-  // QR code
-  var qrDiv = document.getElementById('qrDiv');
-  qrDiv.innerHTML = '';
-  try {
-    new QRCode(qrDiv, {
-      text:         window.location.origin + '/book',
-      width:        180, height: 180,
-      colorDark:    '#0a0a2e',
-      colorLight:   '#ffffff',
-      correctLevel: QRCode.CorrectLevel.H,
+}
+function renderSvcs() {
+  var box = document.getElementById('svcList');
+  box.innerHTML = SVCS.map(function (s, idx) {
+    return '<div class="svc-row" data-i="' + idx + '">' +
+      '<input data-f="name_en" value="' + escapeAttr(s.name_en || '') + '" placeholder="Name (EN)">' +
+      '<input data-f="name_el" value="' + escapeAttr(s.name_el || '') + '" placeholder="Όνομα (EL)">' +
+      '<input data-f="duration" type="number" min="5" max="300" step="5" value="' + (s.duration || 30) + '" placeholder="min">' +
+      '<input data-f="price"    type="number" min="0" step="1" value="' + (s.price || 0) + '" placeholder="€">' +
+      '<button class="btn-sm btn btn-ghost del-svc" style="color:var(--er);border-color:rgba(192,0,10,0.3)">✕</button>' +
+    '</div>';
+  }).join('');
+  var inputs = box.querySelectorAll('input');
+  for (var i = 0; i < inputs.length; i++) {
+    inputs[i].addEventListener('input', function () {
+      var row = this.closest('.svc-row');
+      var idx = parseInt(row.getAttribute('data-i'));
+      var f = this.getAttribute('data-f');
+      SVCS[idx][f] = (f === 'duration' || f === 'price') ? Number(this.value) : this.value;
     });
-    setTimeout(function() {
-      var canvas = qrDiv.querySelector('canvas');
-      if (canvas) document.getElementById('qrDl').href = canvas.toDataURL();
-    }, 500);
-  } catch(e) {
-    qrDiv.textContent = 'QR unavailable';
+  }
+  var dels = box.querySelectorAll('.del-svc');
+  for (var j = 0; j < dels.length; j++) {
+    dels[j].addEventListener('click', function () {
+      var idx = parseInt(this.closest('.svc-row').getAttribute('data-i'));
+      SVCS.splice(idx, 1);
+      renderSvcs();
+    });
   }
 }
-
-// ── EMAIL TEST ────────────────────────────────────────────────────────────────
-document.getElementById('btnEmailTest').addEventListener('click', function() {
-  var to  = document.getElementById('emailTestTo').value.trim();
-  var res = document.getElementById('emailTestResult');
-  if (!to) { res.style.display='block'; res.style.color='#c0000a'; res.textContent='Enter a destination email address.'; return; }
-  this.textContent = 'Sending…'; this.disabled = true;
-  var self = this;
-  ajax('POST', '/staff/api/email-test', { to: to }, function(s, d) {
-    self.textContent = 'Send Test'; self.disabled = false;
-    res.style.display = 'block';
-    if (s === 200) {
-      res.style.color = '#16a34a';
-      res.textContent = '✓ Email sent to ' + d.to + ' — check your inbox! (id: ' + d.messageId + ')';
-    } else {
-      res.style.color = '#c0000a';
-      res.innerHTML = '✗ ' + (d.error || 'Failed') + '<br>'
-        + (d.hints ? '<ul style="margin:.4rem 0 0 1rem;padding:0">' + d.hints.map(function(h){ return '<li>'+h+'</li>'; }).join('') + '</ul>' : '');
-    }
+document.getElementById('addSvcBtn').addEventListener('click', function () {
+  SVCS.push({ id: 'new_' + Date.now(), name_en: '', name_el: '', duration: 30, price: 0 });
+  renderSvcs();
+});
+document.getElementById('saveSvcBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  api('PUT', '/staff/api/services', SVCS).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) { toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok'); loadServices(); }
+    else toast(r.data.error || 'Failed', 'err');
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+//  STAFF ↔ SERVICE ASSIGNMENTS
+// ─────────────────────────────────────────────────────────────────────────
+function loadStaffPane() {
+  Promise.all([
+    api('GET', '/staff/api/staff-list'),
+    api('GET', '/staff/api/services'),
+    api('GET', '/staff/api/staff-services'),
+  ]).then(function (rs) {
+    if (rs[0].ok) STAFFLIST = rs[0].data || [];
+    if (rs[1].ok) SVCS      = rs[1].data || [];
+    if (rs[2].ok) ASSIGN    = rs[2].data || {};
+    renderStaffPane();
+  });
+}
+function renderStaffPane() {
+  var box = document.getElementById('stfList');
+  box.innerHTML = STAFFLIST.map(function (s) {
+    var assigned = ASSIGN[s.id] || [];
+    var chips = SVCS.map(function (svc) {
+      var on = assigned.indexOf(svc.id) !== -1;
+      var name = LANG === 'el' && svc.name_el ? svc.name_el : svc.name_en;
+      return '<span class="checkchip' + (on ? ' on' : '') + '" data-stf="' + s.id + '" data-svc="' + svc.id + '">' + escapeHtml(name) + '</span>';
+    }).join('');
+    return '<div class="stf-row"><strong>' + escapeHtml(s.name) + '</strong> <span class="muted" style="font-size:0.75rem">(' + s.role + ')</span><div class="checkrow">' + chips + '</div></div>';
+  }).join('');
+  var chips = box.querySelectorAll('.checkchip');
+  for (var i = 0; i < chips.length; i++) {
+    chips[i].addEventListener('click', function () {
+      var stf = this.getAttribute('data-stf'), svc = this.getAttribute('data-svc');
+      if (!ASSIGN[stf]) ASSIGN[stf] = [];
+      var idx = ASSIGN[stf].indexOf(svc);
+      if (idx >= 0) ASSIGN[stf].splice(idx, 1); else ASSIGN[stf].push(svc);
+      this.classList.toggle('on');
+    });
+  }
+}
+document.getElementById('saveStfBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  api('PUT', '/staff/api/staff-services', ASSIGN).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+    else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+//  CUSTOMERS
+// ─────────────────────────────────────────────────────────────────────────
+function loadCustomers() {
+  document.getElementById('custList').innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/customers').then(function (r) {
+    if (!r.ok) return;
+    var list = r.data || [];
+    if (!list.length) {
+      document.getElementById('custList').innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν πελάτες ακόμα.' : 'No customers yet.') + '</p>';
+      return;
+    }
+    document.getElementById('custList').innerHTML = list.map(function (c) {
+      return '<div class="card"><div class="card-row"><div>' +
+        '<div class="card-title">' + escapeHtml(c.name) + '</div>' +
+        '<div class="card-sub">' + escapeHtml(c.email) + '</div></div>' +
+        '<div style="text-align:right">' +
+        '<div class="card-price" style="font-size:1.2rem">' + c.count + '</div>' +
+        '<div class="card-sub">' + (LANG === 'el' ? 'τελευταίο' : 'last') + ' ' + c.last + '</div>' +
+        '</div></div></div>';
+    }).join('');
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+//  SETTINGS
+// ─────────────────────────────────────────────────────────────────────────
+function loadSettings() {
+  api('GET', '/staff/api/config').then(function (r) {
+    if (!r.ok) return;
+    var c = r.data || {};
+    document.getElementById('cfg_name').value  = c.businessName || '';
+    document.getElementById('cfg_addr').value  = c.address || '';
+    document.getElementById('cfg_phone').value = c.phone || '';
+    document.getElementById('cfg_open').value  = (c.workingHours && c.workingHours.start) || '09:00';
+    document.getElementById('cfg_close').value = (c.workingHours && c.workingHours.end)   || '19:00';
+    document.getElementById('cfg_slot').value  = c.slotDuration || 30;
+    renderDays(c.workingDays || [1,2,3,4,5,6]);
+  });
+}
+function renderDays(active) {
+  var names_en = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var names_el = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
+  var box = document.getElementById('cfg_days');
+  box.innerHTML = '';
+  for (var i = 1; i <= 7; i++) {
+    var lbl = (LANG === 'el' ? names_el : names_en)[i-1];
+    var on = active.indexOf(i) !== -1;
+    var chip = document.createElement('span');
+    chip.className = 'checkchip' + (on ? ' on' : '');
+    chip.setAttribute('data-d', i);
+    chip.textContent = lbl;
+    chip.addEventListener('click', function () { this.classList.toggle('on'); });
+    box.appendChild(chip);
+  }
+}
+document.getElementById('saveCfgBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  var days = [];
+  var chips = document.querySelectorAll('#cfg_days .checkchip.on');
+  for (var i = 0; i < chips.length; i++) days.push(parseInt(chips[i].getAttribute('data-d')));
+  api('PUT', '/staff/api/config', {
+    businessName: document.getElementById('cfg_name').value.trim(),
+    address:      document.getElementById('cfg_addr').value.trim(),
+    phone:        document.getElementById('cfg_phone').value.trim(),
+    workingHours: { start: document.getElementById('cfg_open').value, end: document.getElementById('cfg_close').value },
+    workingDays:  days.sort(),
+    slotDuration: parseInt(document.getElementById('cfg_slot').value) || 30,
+  }).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+    else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+//  EMAIL CONFIG
+// ─────────────────────────────────────────────────────────────────────────
+function loadEmailConfig() {
+  api('GET', '/staff/api/email-config').then(function (r) {
+    if (!r.ok) return;
+    var c = r.data || {};
+    document.getElementById('em_provider').value = c.provider || '';
+    document.getElementById('em_host').value     = c.host || '';
+    document.getElementById('em_port').value     = c.port || '';
+    document.getElementById('em_secure').value   = (c.secure === false) ? 'false' : 'true';
+    document.getElementById('em_user').value     = c.user || '';
+    document.getElementById('em_from').value     = c.from || '';
+    document.getElementById('em_pass_set').style.display      = c.hasPass      ? 'inline' : 'none';
+    document.getElementById('em_resendKey_set').style.display = c.hasResendKey ? 'inline' : 'none';
+    updateEmailFields();
+  });
+}
+function updateEmailFields() {
+  var p = document.getElementById('em_provider').value;
+  document.getElementById('em_smtp_fields').style.display   = (p === 'smtp' || p === 'gmail') ? 'block' : 'none';
+  document.getElementById('em_resend_fields').style.display = (p === 'resend') ? 'block' : 'none';
+  document.getElementById('em_from_field').style.display    = p ? 'block' : 'none';
+  // Host/port only for generic SMTP
+  document.getElementById('em_host_field').style.display = (p === 'smtp') ? 'block' : 'none';
+  document.getElementById('em_port_field').style.display = (p === 'smtp') ? 'block' : 'none';
+}
+document.getElementById('em_provider').addEventListener('change', updateEmailFields);
+
+document.getElementById('saveEmailBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  var p = document.getElementById('em_provider').value;
+  var body = {
+    provider: p || null,
+    host:     document.getElementById('em_host').value.trim() || null,
+    port:     parseInt(document.getElementById('em_port').value) || null,
+    secure:   document.getElementById('em_secure').value === 'true',
+    user:     document.getElementById('em_user').value.trim() || null,
+    pass:     document.getElementById('em_pass').value || null,
+    resendKey: document.getElementById('em_resendKey').value || null,
+    from:     document.getElementById('em_from').value.trim() || null,
+  };
+  api('PUT', '/staff/api/email-config', body).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+      // clear password inputs after save
+      document.getElementById('em_pass').value = '';
+      document.getElementById('em_resendKey').value = '';
+      loadEmailConfig();
+    } else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+document.getElementById('testEmailBtn').addEventListener('click', function () {
+  var btn = this;
+  var to = document.getElementById('em_test_to').value.trim();
+  if (!to) return toast(LANG === 'el' ? 'Δώστε διεύθυνση' : 'Enter an address', 'err');
+  btn.disabled = true;
+  api('POST', '/staff/api/email-test', { to: to }).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) toast(LANG === 'el' ? 'Στάλθηκε ✓' : 'Sent ✓', 'ok');
+    else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+//  Helpers
+// ─────────────────────────────────────────────────────────────────────────
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+// Boot
+loadBookings();
+
+document.addEventListener('langchanged', function () {
+  var on = document.querySelector('.staff-tab.on');
+  onTabOpen(on.getAttribute('data-pane'));
 });
 </script>
 </body>
