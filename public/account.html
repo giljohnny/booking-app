@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a2e">
+<title>Account</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+.avatar-big {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--bdp));
+  color: var(--w); display: flex; align-items: center; justify-content: center;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2rem; margin: 0 auto 0.8rem;
+}
+.profile-name { text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 400; }
+.profile-email { text-align: center; color: var(--mu); font-size: 0.85rem; margin-bottom: 1.5rem; }
+.menu-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--bo);
+  cursor: pointer;
+}
+.menu-item:last-child { border-bottom: none; }
+.menu-item:active { background: var(--cr); }
+.menu-arrow { color: var(--mu); }
+</style>
+</head>
+<body>
+
+<div class="screen screen-pad-bottom">
+  <h2 class="h1" style="margin-bottom:1.4rem" data-en="Account" data-el="Λογαριασμός">Account</h2>
+
+  <div class="card" style="padding:1.4rem 1rem">
+    <div class="avatar-big" id="avatar">?</div>
+    <div class="profile-name" id="profileName">—</div>
+    <div class="profile-email" id="profileEmail">—</div>
+
+    <a href="/my-bookings" class="btn btn-ghost" style="margin-bottom:0.5rem"
+       data-en="View My Bookings" data-el="Τα Ραντεβού μου">View My Bookings</a>
+    <a href="/book" class="btn"
+       data-en="New Booking" data-el="Νέα Κράτηση">New Booking</a>
+  </div>
+
+  <div class="card">
+    <div class="menu-item" id="langItem">
+      <div>
+        <div class="card-title" data-en="Language" data-el="Γλώσσα">Language</div>
+        <div class="card-sub" id="langVal">English</div>
+      </div>
+      <button class="lang-btn" id="langInline"></button>
+    </div>
+  </div>
+
+  <div class="card" id="bizCard">
+    <p class="section-label" data-en="Business" data-el="Επιχείρηση">Business</p>
+    <div class="card-title" id="bizName">—</div>
+    <p class="card-sub" id="bizMeta" style="margin-top:0.3rem"></p>
+  </div>
+
+  <button class="btn btn-ghost btn-danger" id="logoutBtn"
+          style="background:transparent;color:var(--er);border-color:rgba(192,0,10,0.3);margin-top:1rem"
+          data-en="Sign Out" data-el="Αποσύνδεση">Sign Out</button>
+</div>
+
+<script src="/app.js"></script>
+<script>
+window.renderTopbar('YOUR BUSINESS');
+window.renderTabnav('account');
+
+api('GET', '/api/me').then(function (r) {
+  if (r.status === 401) { location.href = '/login?redirect=/account'; return; }
+  if (r.ok && r.data) {
+    var name = r.data.name || 'You';
+    document.getElementById('profileName').textContent = name;
+    document.getElementById('profileEmail').textContent = r.data.email || '';
+    document.getElementById('avatar').textContent = name.split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+  }
+});
+
+api('GET', '/api/config/public').then(function (r) {
+  if (!r.ok || !r.data) return;
+  var c = r.data;
+  document.getElementById('bizName').textContent = c.businessName || '';
+  var meta = [];
+  if (c.address) meta.push('📍 ' + c.address);
+  if (c.phone)   meta.push('📞 ' + c.phone);
+  if (c.workingHours) meta.push('🕐 ' + c.workingHours.start + ' – ' + c.workingHours.end);
+  document.getElementById('bizMeta').innerHTML = meta.join('<br>');
+});
+
+function refreshLangLabel() {
+  document.getElementById('langVal').textContent = LANG === 'el' ? 'Ελληνικά' : 'English';
+}
+refreshLangLabel();
+document.getElementById('langItem').addEventListener('click', function (e) {
+  if (e.target.closest('.lang-btn')) return;  // let the flag handle itself
+  setLang(LANG === 'en' ? 'el' : 'en');
+});
+document.getElementById('langInline').addEventListener('click', function () {
+  setLang(LANG === 'en' ? 'el' : 'en');
+});
+
+document.getElementById('logoutBtn').addEventListener('click', function () {
+  if (!confirm(LANG === 'el' ? 'Αποσύνδεση;' : 'Sign out?')) return;
+  api('POST', '/auth/logout').then(function () { location.href = '/'; });
+});
+
+document.addEventListener('langchanged', refreshLangLabel);
+</script>
+</body>
+</html>
