@@ -45,14 +45,30 @@ function setLang(lang) {
 (function () { if (LANG === 'el') setLang('el'); })();
 
 // ── API helper ─────────────────────────────────────────────────────────────
+// 15-second timeout so the UI never spins forever on a hung request.
 function api(method, url, body) {
   var opts = { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } };
   if (body !== undefined) opts.body = JSON.stringify(body);
+
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  if (ctrl) opts.signal = ctrl.signal;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+
   return fetch(url, opts).then(function (res) {
-    return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    if (timer) clearTimeout(timer);
+    return res.text().then(function (txt) {
+      var data;
+      try { data = txt ? JSON.parse(txt) : {}; }
+      catch (e) { data = { error: 'Server error (invalid response).' }; }
+      return { ok: res.ok, status: res.status, data: data };
+    });
   }).catch(function (err) {
+    if (timer) clearTimeout(timer);
     console.error('api error:', method, url, err);
-    return { ok: false, status: 0, data: { error: 'Network error. Please check your connection.' } };
+    var msg = (err && err.name === 'AbortError')
+      ? 'Request timed out. Please try again.'
+      : 'Network error. Please check your connection.';
+    return { ok: false, status: 0, data: { error: msg } };
   });
 }
 
