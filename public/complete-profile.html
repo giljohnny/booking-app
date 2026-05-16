@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a2e">
+<title>Complete your profile</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+body { padding-bottom: env(safe-area-inset-bottom); }
+.cp-wrap {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  background: linear-gradient(160deg, #0a0a2e 0%, #1a1a5e 100%);
+}
+.cp-top {
+  padding: 2.5rem 1.5rem 2rem;
+  text-align: center;
+  color: var(--w);
+  animation: cpTop .4s ease both;
+}
+@keyframes cpTop { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:none} }
+.cp-top h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.9rem; font-weight: 300; line-height: 1.15;
+  margin-bottom: 0.4rem;
+}
+.cp-top h1 em { font-style: italic; color: rgba(255,255,255,0.6); }
+.cp-top p { color: rgba(255,255,255,0.55); font-size: 0.88rem; max-width: 320px; margin: 0 auto; }
+.cp-card {
+  flex: 1;
+  background: var(--w);
+  border-top-left-radius: 24px; border-top-right-radius: 24px;
+  padding: 1.6rem 1.2rem 2rem;
+  animation: cpCard .4s .1s ease both;
+}
+@keyframes cpCard { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+@media (min-width: 600px) {
+  body { display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  .cp-wrap { min-height:auto; width:100%; max-width:420px; border-radius:20px; overflow:hidden; box-shadow:0 24px 80px rgba(0,0,0,.4); }
+  .cp-card { flex:none; }
+}
+</style>
+</head>
+<body>
+<div class="cp-wrap">
+  <div class="cp-top">
+    <div style="font-size:2.4rem;margin-bottom:.6rem">👋</div>
+    <h1 data-en-html="One more <em>thing</em>" data-el-html="Ένα <em>τελευταίο</em>">One more <em>thing</em></h1>
+    <p data-en="We need your phone number to confirm bookings." data-el="Χρειαζόμαστε τον αριθμό σας για επιβεβαίωση κρατήσεων.">We need your phone number to confirm bookings.</p>
+  </div>
+
+  <div class="cp-card">
+    <div id="errBox" class="banner banner-err" style="display:none"></div>
+
+    <div class="field">
+      <label data-en="Your Name" data-el="Όνομα">Your Name</label>
+      <input type="text" id="cpName" autocomplete="name">
+    </div>
+    <div class="field">
+      <label data-en="Phone Number *" data-el="Τηλέφωνο *">Phone Number *</label>
+      <input type="tel" id="cpPhone" autocomplete="tel" placeholder="+30 ...">
+    </div>
+    <button class="btn" id="cpSaveBtn" data-en="Save & Continue" data-el="Αποθήκευση & Συνέχεια">Save & Continue</button>
+    <button class="btn btn-ghost" id="cpSkipBtn" style="margin-top:.5rem" data-en="Skip for now" data-el="Παράλειψη">Skip for now</button>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+function getNext() {
+  return new URLSearchParams(location.search).get('next') || '/book';
+}
+function showErr(msg) {
+  var b = document.getElementById('errBox');
+  b.textContent = msg; b.style.display = 'flex';
+}
+function hideErr() { document.getElementById('errBox').style.display = 'none'; }
+
+// Prefill name from current session
+api('GET', '/api/me').then(function (r) {
+  if (r.ok && r.data) {
+    document.getElementById('cpName').value  = r.data.name  || '';
+    document.getElementById('cpPhone').value = r.data.phone || '';
+  } else if (r.status === 401) {
+    location.href = '/login';
+  }
+});
+
+document.getElementById('cpSaveBtn').addEventListener('click', function () {
+  hideErr();
+  var btn = this;
+  var name  = document.getElementById('cpName').value.trim();
+  var phone = document.getElementById('cpPhone').value.trim();
+  if (!name)  return showErr(LANG === 'el' ? 'Συμπληρώστε όνομα.' : 'Please enter your name.');
+  if (!phone) return showErr(LANG === 'el' ? 'Συμπληρώστε τηλέφωνο.' : 'Please enter your phone number.');
+  btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+  api('PUT', '/api/me', { name: name, phone: phone }).then(function (r) {
+    if (r.ok) {
+      location.href = getNext();
+    } else {
+      btn.disabled = false;
+      btn.textContent = LANG === 'el' ? 'Αποθήκευση & Συνέχεια' : 'Save & Continue';
+      showErr(r.data.error || 'Failed');
+    }
+  });
+});
+
+document.getElementById('cpSkipBtn').addEventListener('click', function () {
+  location.href = getNext();
+});
+</script>
+</body>
+</html>
