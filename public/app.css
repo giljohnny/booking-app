@@ -311,7 +311,11 @@ input, select, textarea { font-family: inherit; font-size: 16px; }   /* 16px pre
 /* ── Responsive: desktop ────────────────────────────────────────────────── */
 @media (min-width: 720px) {
   body { background: linear-gradient(135deg, var(--cr) 0%, #e2e8ff 100%); }
-  .screen { padding: 1.4rem 1.6rem; }
+  .screen { padding: 1.4rem 1.6rem; max-width: 560px; }
   .hero { margin: 0 0 1.2rem; border-radius: 18px; padding: 3.5rem 2rem 3rem; }
   .hero h1 { font-size: 2.8rem; }
+  .tabnav { max-width: 560px; left: 50%; transform: translateX(-50%); border-radius: 16px 16px 0 0; }
+  .cart-fab { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 18px); }
+  .modal { max-width: 480px; }
+  .topbar { max-width: 560px; margin: 0 auto; border-radius: 0 0 12px 12px; position: sticky; }
 }
