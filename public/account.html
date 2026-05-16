@@ -25,7 +25,11 @@
 }
 .menu-item:last-child { border-bottom: none; }
 .menu-item:active { background: var(--cr); }
-.menu-arrow { color: var(--mu); }
+.card { animation: cardIn .35s ease both; }
+.card:nth-child(2) { animation-delay: .07s; }
+.card:nth-child(3) { animation-delay: .14s; }
+.card:nth-child(4) { animation-delay: .21s; }
+@keyframes cardIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
 </style>
 </head>
 <body>
@@ -38,10 +42,26 @@
     <div class="profile-name" id="profileName">—</div>
     <div class="profile-email" id="profileEmail">—</div>
 
-    <a href="/my-bookings" class="btn btn-ghost" style="margin-bottom:0.5rem"
-       data-en="View My Bookings" data-el="Τα Ραντεβού μου">View My Bookings</a>
-    <a href="/book" class="btn"
-       data-en="New Booking" data-el="Νέα Κράτηση">New Booking</a>
+    <a href="/my-bookings" class="btn btn-ghost" style="margin-bottom:0.5rem" data-en="View My Bookings" data-el="Τα Ραντεβού μου">View My Bookings</a>
+    <a href="/book" class="btn" data-en="New Booking" data-el="Νέα Κράτηση">New Booking</a>
+  </div>
+
+  <!-- Editable profile -->
+  <div class="card">
+    <p class="section-label" data-en="My Details" data-el="Τα Στοιχεία μου">My Details</p>
+    <div class="field">
+      <label data-en="Name" data-el="Όνομα">Name</label>
+      <input type="text" id="ed_name" autocomplete="name">
+    </div>
+    <div class="field">
+      <label data-en="Phone" data-el="Τηλέφωνο">Phone</label>
+      <input type="tel" id="ed_phone" autocomplete="tel" placeholder="+30 ...">
+    </div>
+    <div class="field">
+      <label data-en="Email" data-el="Email">Email</label>
+      <input type="email" id="ed_email" disabled style="background:var(--cr);color:var(--mu)">
+    </div>
+    <button class="btn" id="saveProfileBtn" data-en="Save Changes" data-el="Αποθήκευση">Save Changes</button>
   </div>
 
   <div class="card">
@@ -77,6 +97,9 @@ api('GET', '/api/me').then(function (r) {
     document.getElementById('profileName').textContent = name;
     document.getElementById('profileEmail').textContent = r.data.email || '';
     document.getElementById('avatar').textContent = name.split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+    document.getElementById('ed_name').value  = r.data.name  || '';
+    document.getElementById('ed_phone').value = r.data.phone || '';
+    document.getElementById('ed_email').value = r.data.email || '';
   }
 });
 
@@ -91,23 +114,39 @@ api('GET', '/api/config/public').then(function (r) {
   document.getElementById('bizMeta').innerHTML = meta.join('<br>');
 });
 
-function refreshLangLabel() {
-  document.getElementById('langVal').textContent = LANG === 'el' ? 'Ελληνικά' : 'English';
-}
+document.getElementById('saveProfileBtn').addEventListener('click', function () {
+  var btn = this;
+  var name  = document.getElementById('ed_name').value.trim();
+  var phone = document.getElementById('ed_phone').value.trim();
+  if (!name) { toast(LANG === 'el' ? 'Συμπληρώστε όνομα.' : 'Name required.', 'err'); return; }
+  btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+  api('PUT', '/api/me', { name: name, phone: phone }).then(function (r) {
+    btn.disabled = false;
+    btn.textContent = LANG === 'el' ? 'Αποθήκευση' : 'Save Changes';
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Ενημερώθηκε ✓' : 'Updated ✓', 'ok');
+      document.getElementById('profileName').textContent = name;
+      document.getElementById('avatar').textContent = name.split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+    } else {
+      toast(r.data.error || 'Failed', 'err');
+    }
+  });
+});
+
+function refreshLangLabel() { document.getElementById('langVal').textContent = LANG === 'el' ? 'Ελληνικά' : 'English'; }
 refreshLangLabel();
 document.getElementById('langItem').addEventListener('click', function (e) {
-  if (e.target.closest('.lang-btn')) return;  // let the flag handle itself
+  if (e.target.closest('.lang-btn')) return;
   setLang(LANG === 'en' ? 'el' : 'en');
 });
 document.getElementById('langInline').addEventListener('click', function () {
   setLang(LANG === 'en' ? 'el' : 'en');
 });
-
 document.getElementById('logoutBtn').addEventListener('click', function () {
   if (!confirm(LANG === 'el' ? 'Αποσύνδεση;' : 'Sign out?')) return;
   api('POST', '/auth/logout').then(function () { location.href = '/'; });
 });
-
 document.addEventListener('langchanged', refreshLangLabel);
 </script>
 </body>
