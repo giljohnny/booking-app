@@ -1,7 +1,6 @@
 /* =============================================================================
    app.js — Shared utilities for the booking app shell
-   Provides: LANG, FLAG_GR, FLAG_GB, setLang(), api(), toast(),
-             renderTopbar(), renderTabnav()
+   v2: toast queue, in-app notification bell, modern animations, desktop fix
    ============================================================================= */
 
 // ── Language ──────────────────────────────────────────────────────────────────
@@ -30,70 +29,196 @@ var FLAG_GR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 18">' +
 function setLang(lang) {
   LANG = lang;
   localStorage.setItem('lang', lang);
-  // Update all elements with data-en / data-el text
   document.querySelectorAll('[data-en]').forEach(function (el) {
     var val = lang === 'el' ? el.getAttribute('data-el') : el.getAttribute('data-en');
     if (val !== null) el.textContent = val;
   });
-  // Update elements with data-en-html / data-el-html (allow HTML content)
   document.querySelectorAll('[data-en-html]').forEach(function (el) {
     var val = lang === 'el' ? el.getAttribute('data-el-html') : el.getAttribute('data-en-html');
     if (val !== null) el.innerHTML = val;
   });
-  // Update lang buttons
   document.querySelectorAll('.lang-btn').forEach(function (btn) {
     btn.innerHTML = lang === 'en' ? FLAG_GR : FLAG_GB;
   });
+  document.dispatchEvent(new Event('langchanged'));
 }
-
-// Run on load to apply saved language
 (function () { if (LANG === 'el') setLang('el'); })();
 
-// ── API helper ────────────────────────────────────────────────────────────────
-// Returns { ok: bool, status: int, data: obj }
+// ── API helper ─────────────────────────────────────────────────────────────
 function api(method, url, body) {
-  var opts = {
-    method:      method,
-    credentials: 'same-origin',
-    headers:     { 'Content-Type': 'application/json' },
-  };
+  var opts = { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } };
   if (body !== undefined) opts.body = JSON.stringify(body);
   return fetch(url, opts).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
+    return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
   }).catch(function (err) {
     console.error('api error:', method, url, err);
     return { ok: false, status: 0, data: { error: 'Network error. Please check your connection.' } };
   });
 }
 
-// ── Toast notifications ───────────────────────────────────────────────────────
+// ── Toast queue (prevents stacking) ───────────────────────────────────────
+var _toastQueue = [];
+var _toastActive = false;
 function toast(msg, kind) {
-  kind = kind || 'ok';
+  _toastQueue.push({ msg: msg, kind: kind || 'ok' });
+  if (!_toastActive) _nextToast();
+}
+function _nextToast() {
+  if (!_toastQueue.length) { _toastActive = false; return; }
+  _toastActive = true;
+  var item = _toastQueue.shift();
   var el = document.createElement('div');
-  el.className = 'banner banner-' + kind;
+  el.className = 'banner banner-' + item.kind;
   el.style.cssText = [
     'position:fixed',
-    'bottom:calc(64px + env(safe-area-inset-bottom) + 12px)',
+    'bottom:calc(64px + env(safe-area-inset-bottom) + 14px)',
     'left:50%',
-    'transform:translateX(-50%)',
-    'z-index:200',
-    'min-width:200px',
+    'transform:translateX(-50%) translateY(8px)',
+    'z-index:9999',
+    'min-width:220px',
     'max-width:calc(100vw - 2rem)',
     'text-align:center',
     'pointer-events:none',
-    'transition:opacity 0.3s',
+    'opacity:0',
+    'transition:opacity 0.22s ease, transform 0.22s ease',
     'margin:0',
+    'box-shadow:0 4px 20px rgba(0,0,0,0.12)',
   ].join(';');
-  el.textContent = msg;
+  el.textContent = item.msg;
   document.body.appendChild(el);
-  setTimeout(function () { el.style.opacity = '0'; }, 2200);
-  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      el.style.opacity = '1';
+      el.style.transform = 'translateX(-50%) translateY(0)';
+    });
+  });
+  setTimeout(function () {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(-50%) translateY(8px)';
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+      _nextToast();
+    }, 260);
+  }, 2400);
+}
+
+// ── In-app notification system ─────────────────────────────────────────────
+var _notifStore = JSON.parse(localStorage.getItem('app_notifs') || '[]');
+var _notifListeners = [];
+
+function _saveNotifs() { localStorage.setItem('app_notifs', JSON.stringify(_notifStore.slice(-40))); }
+
+function pushNotif(opts) {
+  // opts: { title, body, kind:'ok'|'info'|'warn'|'err', url? }
+  var n = { id: Date.now() + Math.random(), ts: Date.now(), read: false,
+    title: opts.title || '', body: opts.body || '', kind: opts.kind || 'info', url: opts.url || null };
+  _notifStore.unshift(n);
+  _saveNotifs();
+  _notifListeners.forEach(function (fn) { fn(); });
+  _updateBell();
+}
+window.pushNotif = pushNotif;
+
+function _unreadCount() { return _notifStore.filter(function (n) { return !n.read; }).length; }
+
+function _updateBell() {
+  var badge = document.getElementById('_notifBadge');
+  if (!badge) return;
+  var count = _unreadCount();
+  badge.textContent = count > 9 ? '9+' : count;
+  badge.style.display = count > 0 ? 'flex' : 'none';
+}
+
+function _buildNotifPanel() {
+  var existing = document.getElementById('_notifPanel');
+  if (existing) { existing.remove(); return; }
+
+  // Mark all read
+  _notifStore.forEach(function (n) { n.read = true; });
+  _saveNotifs();
+  _updateBell();
+
+  var panel = document.createElement('div');
+  panel.id = '_notifPanel';
+  panel.style.cssText = [
+    'position:fixed', 'top:calc(var(--top-h, 56px) + env(safe-area-inset-top) + 4px)',
+    'right:8px', 'width:min(340px, calc(100vw - 16px))',
+    'background:#fff', 'border-radius:14px',
+    'box-shadow:0 8px 40px rgba(10,10,46,0.18)',
+    'z-index:200', 'overflow:hidden',
+    'animation:_notifSlide 0.2s ease-out',
+  ].join(';');
+
+  var style = document.createElement('style');
+  style.textContent = '@keyframes _notifSlide{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}';
+  document.head.appendChild(style);
+
+  var hdr = document.createElement('div');
+  hdr.style.cssText = 'padding:0.9rem 1rem 0.7rem;border-bottom:1px solid rgba(26,86,219,0.1);display:flex;justify-content:space-between;align-items:center;background:#0a0a2e;color:#fff';
+  hdr.innerHTML = '<span style="font-family:\'Cormorant Garamond\',serif;font-size:1.05rem;letter-spacing:.08em">' +
+    (LANG === 'el' ? 'Ειδοποιήσεις' : 'Notifications') + '</span>' +
+    '<button id="_notifClose" style="color:rgba(255,255,255,0.6);font-size:1.1rem;background:none;border:none;cursor:pointer;padding:0 0.2rem">✕</button>';
+
+  var body = document.createElement('div');
+  body.style.cssText = 'max-height:380px;overflow-y:auto;overscroll-behavior:contain';
+
+  if (!_notifStore.length) {
+    body.innerHTML = '<p style="padding:1.4rem;text-align:center;color:#9090b0;font-size:0.85rem">' +
+      (LANG === 'el' ? 'Δεν υπάρχουν ειδοποιήσεις.' : 'No notifications yet.') + '</p>';
+  } else {
+    _notifStore.forEach(function (n) {
+      var item = document.createElement('div');
+      var kindColors = { ok: '#047857', info: '#1a56db', warn: '#b45309', err: '#c0000a' };
+      var color = kindColors[n.kind] || '#1a56db';
+      var ago = _timeAgo(n.ts);
+      item.style.cssText = 'padding:0.8rem 1rem;border-bottom:1px solid rgba(26,86,219,0.07);cursor:' + (n.url ? 'pointer' : 'default');
+      item.innerHTML = '<div style="display:flex;gap:0.6rem;align-items:flex-start">' +
+        '<div style="width:8px;height:8px;border-radius:50%;background:' + color + ';margin-top:5px;flex-shrink:0"></div>' +
+        '<div style="flex:1;min-width:0">' +
+        '<div style="font-weight:500;font-size:0.88rem;color:#0a0a1e">' + _escHtml(n.title) + '</div>' +
+        (n.body ? '<div style="font-size:0.8rem;color:#7070a0;margin-top:2px">' + _escHtml(n.body) + '</div>' : '') +
+        '<div style="font-size:0.7rem;color:#b0b0c0;margin-top:4px">' + ago + '</div>' +
+        '</div></div>';
+      if (n.url) item.addEventListener('click', function () { location.href = n.url; });
+      body.appendChild(item);
+    });
+
+    var clearBtn = document.createElement('button');
+    clearBtn.style.cssText = 'width:100%;padding:0.7rem;text-align:center;font-size:0.8rem;color:#9090b0;border:none;background:none;cursor:pointer;border-top:1px solid rgba(26,86,219,0.07)';
+    clearBtn.textContent = LANG === 'el' ? 'Εκκαθάριση' : 'Clear all';
+    clearBtn.addEventListener('click', function () {
+      _notifStore.length = 0; _saveNotifs(); panel.remove(); _updateBell();
+    });
+    body.appendChild(clearBtn);
+  }
+
+  panel.appendChild(hdr);
+  panel.appendChild(body);
+  document.body.appendChild(panel);
+
+  document.getElementById('_notifClose').addEventListener('click', function () { panel.remove(); });
+  setTimeout(function () {
+    document.addEventListener('click', function _outside(e) {
+      if (!panel.contains(e.target) && e.target.id !== '_notifBell') { panel.remove(); document.removeEventListener('click', _outside); }
+    });
+  }, 100);
+}
+
+function _timeAgo(ts) {
+  var diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 60) return LANG === 'el' ? 'Μόλις τώρα' : 'Just now';
+  if (diff < 3600) return Math.floor(diff / 60) + (LANG === 'el' ? ' λεπτά πριν' : ' min ago');
+  if (diff < 86400) return Math.floor(diff / 3600) + (LANG === 'el' ? ' ώρες πριν' : 'h ago');
+  return Math.floor(diff / 86400) + (LANG === 'el' ? ' μέρες πριν' : 'd ago');
+}
+function _escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
 }
 
 // ── Top bar ───────────────────────────────────────────────────────────────────
-window.renderTopbar = function (bizName, subtitle) {
+window.renderTopbar = function (bizName) {
   var bar = document.createElement('nav');
   bar.className = 'topbar';
 
@@ -104,6 +229,32 @@ window.renderTopbar = function (bizName, subtitle) {
   var actions = document.createElement('div');
   actions.className = 'topbar-actions';
 
+  // Notification bell
+  var bellWrap = document.createElement('div');
+  bellWrap.style.cssText = 'position:relative;display:flex;align-items:center';
+  var bell = document.createElement('button');
+  bell.id = '_notifBell';
+  bell.setAttribute('aria-label', 'Notifications');
+  bell.style.cssText = 'background:none;border:none;color:rgba(255,255,255,0.75);cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:color 0.15s';
+  bell.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>';
+
+  var badge = document.createElement('span');
+  badge.id = '_notifBadge';
+  badge.style.cssText = [
+    'position:absolute', 'top:-4px', 'right:-4px',
+    'background:#c0000a', 'color:#fff',
+    'border-radius:99px', 'min-width:16px', 'height:16px',
+    'font-size:0.6rem', 'font-weight:700',
+    'display:none', 'align-items:center', 'justify-content:center',
+    'pointer-events:none', 'padding:0 3px',
+  ].join(';');
+  badge.textContent = '0';
+  bellWrap.appendChild(bell);
+  bellWrap.appendChild(badge);
+  bell.addEventListener('click', function (e) { e.stopPropagation(); _buildNotifPanel(); });
+  _notifListeners.push(_updateBell);
+  _updateBell();
+
   // Language toggle
   var langBtn = document.createElement('button');
   langBtn.className = 'lang-btn';
@@ -111,26 +262,19 @@ window.renderTopbar = function (bizName, subtitle) {
   langBtn.innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
   langBtn.addEventListener('click', function () {
     setLang(LANG === 'en' ? 'el' : 'en');
-    // Refresh flag on all topbar lang buttons
     document.querySelectorAll('.topbar .lang-btn').forEach(function (b) {
       b.innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
     });
   });
-  actions.appendChild(langBtn);
 
+  actions.appendChild(bellWrap);
+  actions.appendChild(langBtn);
   bar.appendChild(titleEl);
   bar.appendChild(actions);
 
-  // Prepend before body content
   var firstChild = document.body.firstChild;
   document.body.insertBefore(bar, firstChild);
 
-  // Also update document title
-  if (bizName && bizName !== 'YOUR BUSINESS') {
-    document.title = bizName;
-  }
-
-  // Load real business name from API (unless caller passed a real name)
   if (!bizName || bizName === 'YOUR BUSINESS') {
     api('GET', '/api/config/public').then(function (r) {
       if (r.ok && r.data && r.data.businessName) {
@@ -144,57 +288,32 @@ window.renderTopbar = function (bizName, subtitle) {
 // ── Bottom tab nav ────────────────────────────────────────────────────────────
 window.renderTabnav = function (active) {
   var tabs = [
-    {
-      id:   'home',
-      href: '/',
-      en:   'Home',
-      el:   'Αρχική',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M3 12L12 3l9 9"/><path d="M9 21V12h6v9"/><path d="M3 12v9h18V12"/></svg>',
-    },
-    {
-      id:   'book',
-      href: '/book',
-      en:   'Book',
-      el:   'Κράτηση',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>',
-    },
-    {
-      id:   'mine',
-      href: '/my-bookings',
-      en:   'My Bookings',
-      el:   'Κρατήσεις',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>',
-    },
-    {
-      id:   'account',
-      href: '/account',
-      en:   'Account',
-      el:   'Λογαριασμός',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
-    },
+    { id: 'home', href: '/', en: 'Home', el: 'Αρχική',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12L12 3l9 9"/><path d="M9 21V12h6v9"/></svg>' },
+    { id: 'book', href: '/book', en: 'Book', el: 'Κράτηση',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>' },
+    { id: 'mine', href: '/my-bookings', en: 'Bookings', el: 'Κρατήσεις',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>' },
+    { id: 'account', href: '/account', en: 'Account', el: 'Λογαριασμός',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>' },
   ];
 
   var nav = document.createElement('nav');
   nav.className = 'tabnav';
-
   tabs.forEach(function (t) {
     var a = document.createElement('a');
     a.href = t.href;
     a.className = 'tab' + (t.id === active ? ' on' : '');
-
     var iconWrap = document.createElement('span');
     iconWrap.className = 'tab-icon-wrap';
     iconWrap.innerHTML = t.icon + '<span class="tab-dot"></span>';
-
     var label = document.createElement('span');
     label.setAttribute('data-en', t.en);
     label.setAttribute('data-el', t.el);
     label.textContent = LANG === 'el' ? t.el : t.en;
-
     a.appendChild(iconWrap);
     a.appendChild(label);
     nav.appendChild(a);
   });
-
   document.body.appendChild(nav);
 };
