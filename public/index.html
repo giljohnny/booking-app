@@ -2,152 +2,76 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1a56db">
-<title>Book</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
-<style>
-:root{--blue:#1a56db;--bd:#1240a8;--bdp:#0a0a2e;--w:#fff;--cr:#f0f4ff;--mu:#7070a0;--bo:rgba(26,86,219,0.15);--tx:#0a0a1e}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--cr);color:var(--tx);font-family:'DM Sans',sans-serif;min-height:100vh}
-nav{background:var(--bdp);display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;position:sticky;top:0;z-index:100}
-.nav-logo{font-family:'Cormorant Garamond',serif;font-size:1.2rem;letter-spacing:.12em;color:var(--w);text-decoration:none}
-.nav-r{display:flex;align-items:center;gap:1rem}
-.nl{color:rgba(255,255,255,0.65);text-decoration:none;font-size:.82rem;transition:color .2s;cursor:pointer;background:none;border:none;font-family:inherit}
-.nl:hover{color:var(--w)}
-.lang-btn{color:rgba(255,255,255,0.5);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:.3rem .7rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
-.lang-btn:hover{background:rgba(255,255,255,0.2);color:var(--w)}
-.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;background:linear-gradient(160deg,var(--bdp) 0%,#1a1a5e 50%,#0d0d3d 100%);position:relative;overflow:hidden}
-.logo-svg{width:64px;height:64px;margin-bottom:2rem;opacity:.9}
-.hero h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2.8rem,8vw,5rem);font-weight:300;line-height:1.1;color:var(--w);margin-bottom:1rem}
-.hero h1 em{font-style:italic;color:rgba(255,255,255,0.65)}
-.hero p{font-size:1rem;color:rgba(255,255,255,0.5);max-width:360px;line-height:1.6;margin-bottom:2.5rem}
-.btn-p{display:inline-block;background:var(--w);color:var(--bdp);padding:.85rem 2.4rem;border-radius:8px;font-size:.9rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:all .2s}
-.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(26,86,219,0.3)}
-.btn-g{display:inline-block;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.7);padding:.75rem 1.8rem;border-radius:8px;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;transition:all .2s;margin-left:.8rem}
-.btn-g:hover{border-color:var(--w);color:var(--w)}
-.svcs{padding:5rem 2rem;max-width:900px;margin:auto}
-.slbl{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--blue);margin-bottom:.8rem}
-.stitle{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3rem);font-weight:300;margin-bottom:3rem}
-.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1px;background:var(--bo);border:1px solid var(--bo);border-radius:8px;overflow:hidden}
-.sc{background:var(--w);padding:1.8rem;transition:background .2s}
-.sc:hover{background:#f0f4ff}
-.scn{font-size:1rem;margin-bottom:.3rem;font-weight:500}
-.scm{font-size:.8rem;color:var(--mu)}
-.scp{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--blue);margin-top:.8rem}
-.cta{background:var(--bdp);padding:4rem 2rem;text-align:center}
-.cta h2{font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:300;margin-bottom:1.5rem;color:var(--w)}
-footer{padding:2rem;text-align:center;color:var(--mu);font-size:.78rem;border-top:1px solid var(--bo)}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a2e">
+<title>Welcome</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<nav>
-  <a class="nav-logo" href="/" id="bizName">YOUR BUSINESS</a>
-  <div class="nav-r">
-    <a href="/book" class="nl" data-en="Book Now" data-el="Κράτηση">Book Now</a>
-    <a href="/my-bookings" class="nl" data-en="My Bookings" data-el="Οι Κρατήσεις μου">My Bookings</a>
-    <a id="authLink" href="/login" class="nl" data-en="Sign In" data-el="Σύνδεση">Sign In</a>
-    <button class="lang-btn" id="langBtn">EL</button>
+
+<div class="screen screen-pad-bottom">
+  <section class="hero">
+    <svg width="48" height="48" viewBox="0 0 64 64" fill="none" style="margin-bottom:1rem;opacity:0.85">
+      <circle cx="32" cy="32" r="30" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
+      <path d="M20 44 Q32 20 44 44" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" fill="none"/>
+      <path d="M24 38 Q32 24 40 38" stroke="rgba(255,255,255,0.4)" stroke-width="1" fill="none"/>
+      <circle cx="32" cy="18" r="3" fill="rgba(255,255,255,0.75)"/>
+    </svg>
+    <h1 data-en-html="The art of <em>looking</em><br>your finest"
+        data-el-html="Η τέχνη να <em>δείχνεις</em><br>στα καλύτερά σου">The art of <em>looking</em><br>your finest</h1>
+    <p data-en="Premium services. Book online in seconds."
+       data-el="Υπηρεσίες premium. Κλείστε ραντεβού online σε δευτερόλεπτα.">Premium services. Book online in seconds.</p>
+    <a href="/book" class="btn" style="background:#fff;color:#0a0a2e;max-width:240px;margin:0 auto"
+       data-en="Book Now" data-el="Κράτηση Τώρα">Book Now</a>
+  </section>
+
+  <p class="section-label" data-en="What we offer" data-el="Οι Υπηρεσίες μας">What we offer</p>
+  <h2 class="h2" style="margin-bottom:0.9rem" data-en="Our Services" data-el="Υπηρεσίες">Our Services</h2>
+  <div id="svcList"><div class="spinner"></div></div>
+
+  <div id="contactBox" class="card" style="margin-top:1.2rem;display:none">
+    <p class="section-label" data-en="Visit Us" data-el="Επισκεφθείτε μας">Visit Us</p>
+    <p id="bizAddr" class="muted" style="margin-bottom:0.3rem"></p>
+    <p id="bizPhone" class="muted"></p>
   </div>
-</nav>
+</div>
 
-<section class="hero">
-  <svg class="logo-svg" viewBox="0 0 64 64" fill="none">
-    <circle cx="32" cy="32" r="30" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
-    <path d="M20 44 Q32 20 44 44" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" fill="none"/>
-    <path d="M24 38 Q32 24 40 38" stroke="rgba(255,255,255,0.4)" stroke-width="1" fill="none"/>
-    <circle cx="32" cy="18" r="3" fill="rgba(255,255,255,0.75)"/>
-  </svg>
-  <h1 data-en-html="The art of <em>looking</em><br>your finest" data-el-html="Η τέχνη να <em>δείχνεις</em><br>στα καλύτερά σου">The art of <em>looking</em><br>your finest</h1>
-  <p data-en="Premium services. Book online in seconds." data-el="Υπηρεσίες premium. Κλείστε ραντεβού online σε δευτερόλεπτα.">Premium services. Book online in seconds.</p>
-  <div>
-    <a href="/book" class="btn-p" data-en="Book Appointment" data-el="Κλείστε Ραντεβού">Book Appointment</a>
-    <a href="/login" class="btn-g" id="heroAuthBtn" data-en="Sign In" data-el="Σύνδεση">Sign In</a>
-  </div>
-</section>
-
-<section class="svcs">
-  <p class="slbl" data-en="What we offer" data-el="Οι Υπηρεσίες μας">What we offer</p>
-  <h2 class="stitle" data-en="Our Services" data-el="Υπηρεσίες">Our Services</h2>
-  <div class="sg" id="svcGrid"><div class="sc"><div class="scn">Loading…</div></div></div>
-</section>
-
-<section class="cta">
-  <h2 data-en="Ready to book?" data-el="Έτοιμοι;">Ready to book?</h2>
-  <a href="/book" class="btn-p" data-en="Book Now" data-el="Κράτηση Τώρα">Book Now</a>
-</section>
-
-<footer>
-  <p>© <span id="yr"></span> <span id="bizName2">Your Business</span></p>
-</footer>
-
+<script src="/app.js"></script>
 <script>
-var LANG = localStorage.getItem('lang') || 'en';
-var _svcs = [];
+window.renderTopbar('YOUR BUSINESS', 'YOUR BUSINESS');
+window.renderTabnav('home');
 
-function applyLang() {
-  document.querySelectorAll('[data-en]').forEach(function(el) {
-    el.textContent = el.getAttribute('data-' + LANG) || el.getAttribute('data-en');
-  });
-  document.querySelectorAll('[data-en-html]').forEach(function(el) {
-    el.innerHTML = el.getAttribute('data-' + LANG + '-html') || el.getAttribute('data-en-html');
-  });
-  document.getElementById('langBtn').textContent = LANG === 'en' ? 'EL' : 'EN';
-  document.documentElement.lang = LANG;
-  renderServices(_svcs);
-}
-
-document.getElementById('langBtn').addEventListener('click', function() {
-  LANG = LANG === 'en' ? 'el' : 'en';
-  localStorage.setItem('lang', LANG);
-  applyLang();
-});
-
-document.getElementById('yr').textContent = new Date().getFullYear();
-
-function xhr(url, cb) {
-  var x = new XMLHttpRequest();
-  x.open('GET', url); x.withCredentials = true;
-  x.onload = function() { try { cb(x.status, JSON.parse(x.responseText)); } catch(e) { cb(x.status, null); } };
-  x.onerror = function() { cb(0, null); };
-  x.send();
-}
-
-xhr('/api/config/public', function(s, cfg) {
-  if (s === 200 && cfg && cfg.businessName) {
-    var n = cfg.businessName.toUpperCase();
-    document.getElementById('bizName').textContent = n;
-    document.getElementById('bizName2').textContent = cfg.businessName;
-    document.title = cfg.businessName;
+api('GET', '/api/config/public').then(function (r) {
+  if (!r.ok || !r.data) return;
+  var c = r.data;
+  if (c.address || c.phone) {
+    document.getElementById('contactBox').style.display = 'block';
+    if (c.address) document.getElementById('bizAddr').textContent = '📍 ' + c.address;
+    if (c.phone)   document.getElementById('bizPhone').textContent = '📞 ' + c.phone;
   }
-});
-
-xhr('/api/me', function(s, u) {
-  if (s === 200 && u && u.id) {
-    var a = document.getElementById('authLink');
-    a.textContent = u.name ? u.name.split(' ')[0] : 'Account';
-    a.href = '/my-bookings';
-    var ha = document.getElementById('heroAuthBtn');
-    ha.textContent = LANG === 'el' ? 'Οι Κρατήσεις μου' : 'My Bookings';
-    ha.href = '/my-bookings';
-    ha.setAttribute('data-en','My Bookings');
-    ha.setAttribute('data-el','Οι Κρατήσεις μου');
-  }
-});
-
-xhr('/api/bookings/services', function(s, d) {
-  if (s === 200 && Array.isArray(d)) { _svcs = d; renderServices(_svcs); }
 });
 
 function renderServices(svcs) {
-  if (!svcs || !svcs.length) return;
-  document.getElementById('svcGrid').innerHTML = svcs.map(function(s) {
+  var box = document.getElementById('svcList');
+  if (!svcs || !svcs.length) {
+    box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν υπηρεσίες ακόμα.' : 'No services yet.') + '</p>';
+    return;
+  }
+  box.innerHTML = svcs.map(function (s) {
     var name = (LANG === 'el' && s.name_el) ? s.name_el : (s.name_en || s.name || '');
-    return '<div class="sc"><div class="scn">' + name + '</div><div class="scm">' + s.duration + ' min</div><div class="scp">€' + s.price + '</div></div>';
+    return '<div class="card"><div class="card-row">' +
+      '<div><div class="card-title">' + name + '</div>' +
+      '<div class="card-sub">' + s.duration + ' min</div></div>' +
+      '<div class="card-price">€' + s.price + '</div>' +
+    '</div></div>';
   }).join('');
 }
-
-applyLang();
+var _svcs = [];
+api('GET', '/api/bookings/services').then(function (r) {
+  if (r.ok && Array.isArray(r.data)) { _svcs = r.data; renderServices(_svcs); }
+});
+document.addEventListener('langchanged', function () { renderServices(_svcs); });
 </script>
 </body>
 </html>
