@@ -120,6 +120,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--cr); }
     <button class="staff-tab adm" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
     <button class="staff-tab adm" data-pane="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
     <button class="staff-tab adm" data-pane="email" data-en="Email" data-el="Email">Email</button>
+    <button class="staff-tab adm" data-pane="analytics" data-en="Analytics" data-el="Αναλύσεις">Analytics</button>
   </nav>
 
   <!-- ── BOOKINGS PANE ──────────────────────────────────────────────────── -->
@@ -326,6 +327,30 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--cr); }
     </div>
   </section>
 
+
+  <!-- ── ANALYTICS PANE ──────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-analytics" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Analytics" data-el="Αναλύσεις">Analytics</h3>
+
+    <!-- Revenue summary cards -->
+    <div class="stat-grid" id="analyticsStats">
+      <div class="stat-card"><div class="stat-num" id="an_totalRev">—</div><div class="stat-lbl" data-en="Total Revenue" data-el="Συνολικά Έσοδα">Total Revenue</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_totalBk">—</div><div class="stat-lbl" data-en="Total Bookings" data-el="Συνολικές Κρατήσεις">Total Bookings</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_avgRev">—</div><div class="stat-lbl" data-en="Avg / Booking" data-el="Μ.Ο. / Κράτηση">Avg / Booking</div></div>
+    </div>
+
+    <!-- Per-staff breakdown -->
+    <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:400;margin-bottom:.7rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
+    <div id="an_staffCards" style="margin-bottom:1.2rem"></div>
+
+    <!-- Weekly graph (last 12 weeks) -->
+    <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:400;margin-bottom:.7rem" data-en="Weekly Revenue (last 3 months)" data-el="Εβδομαδιαία Έσοδα (τελευταία 3 μήνες)">Weekly Revenue (last 3 months)</h4>
+    <div style="background:var(--w);border:1px solid var(--bo);border-radius:12px;padding:1rem;overflow-x:auto">
+      <canvas id="an_chart" style="width:100%;min-width:300px;height:180px;display:block"></canvas>
+    </div>
+    <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Confirmed + completed bookings only. Cancelled not counted." data-el="Μόνο επιβεβαιωμένες + ολοκληρωμένες κρατήσεις. Ακυρωμένες δεν υπολογίζονται.">Confirmed + completed bookings only. Cancelled not counted.</p>
+  </section>
+
 </div>
 
 <script src="/app.js"></script>
@@ -386,6 +411,7 @@ function onTabOpen(pane) {
   if (pane === 'customers') loadCustomers();
   if (pane === 'settings')  loadSettings();
   if (pane === 'email')     loadEmailConfig();
+  if (pane === 'analytics') loadAnalytics();
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -795,6 +821,128 @@ document.getElementById('testEmailBtn').addEventListener('click', function () {
     else toast(r.data.error || 'Failed', 'err');
   });
 });
+
+
+// ─────────────────────────────────────────────────────────────────────────
+//  ANALYTICS (admin only)
+// ─────────────────────────────────────────────────────────────────────────
+function loadAnalytics() {
+  // Fetch last 90 days of bookings
+  var today = new Date();
+  var from = new Date(today); from.setDate(today.getDate() - 90);
+  var fromIso = from.toISOString().split('T')[0];
+  var toIso   = today.toISOString().split('T')[0];
+
+  document.getElementById('an_staffCards').innerHTML = '<div class="spinner"></div>';
+  document.getElementById('an_totalRev').textContent = '…';
+  document.getElementById('an_totalBk').textContent  = '…';
+  document.getElementById('an_avgRev').textContent   = '…';
+
+  api('GET', '/staff/api/bookings?from=' + fromIso + '&to=' + toIso).then(function (r) {
+    if (!r.ok) { document.getElementById('an_staffCards').innerHTML = '<p class="muted">Failed to load.</p>'; return; }
+    var all = r.data || [];
+    var valid = all.filter(function (b) { return b.status === 'confirmed' || b.status === 'completed'; });
+
+    // Totals
+    var totalRev = valid.reduce(function (s, b) { return s + (Number(b.servicePrice) || 0); }, 0);
+    var totalBk  = valid.length;
+    document.getElementById('an_totalRev').textContent = '€' + totalRev.toFixed(0);
+    document.getElementById('an_totalBk').textContent  = totalBk;
+    document.getElementById('an_avgRev').textContent   = totalBk ? '€' + (totalRev / totalBk).toFixed(1) : '—';
+
+    // Per-staff
+    var staffMap = {};
+    valid.forEach(function (b) {
+      if (!staffMap[b.staffId]) staffMap[b.staffId] = { name: b.staffName, rev: 0, bk: 0 };
+      staffMap[b.staffId].rev += Number(b.servicePrice) || 0;
+      staffMap[b.staffId].bk++;
+    });
+    var staffArr = Object.values(staffMap).sort(function (a, b) { return b.rev - a.rev; });
+    var maxRev = staffArr.length ? staffArr[0].rev : 1;
+    document.getElementById('an_staffCards').innerHTML = staffArr.length
+      ? staffArr.map(function (s) {
+          var pct = maxRev > 0 ? Math.round(s.rev / maxRev * 100) : 0;
+          return '<div style="background:var(--w);border:1px solid var(--bo);border-radius:10px;padding:.8rem 1rem;margin-bottom:.5rem">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem">' +
+            '<span style="font-weight:500">' + escapeHtml(s.name) + '</span>' +
+            '<span style="font-family:'Cormorant Garamond',serif;font-size:1.25rem;color:var(--blue)">€' + s.rev.toFixed(0) + '</span></div>' +
+            '<div style="height:6px;background:var(--cr);border-radius:3px;overflow:hidden">' +
+            '<div style="height:100%;width:' + pct + '%;background:var(--blue);border-radius:3px;transition:width .6s ease"></div></div>' +
+            '<div style="font-size:.74rem;color:var(--mu);margin-top:.3rem">' + s.bk + (LANG === 'el' ? ' κρατήσεις' : ' bookings') + '</div>' +
+            '</div>';
+        }).join('')
+      : '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν δεδομένα.' : 'No data yet.') + '</p>';
+
+    // Weekly chart (last 12 weeks)
+    var weeks = [];
+    for (var w = 11; w >= 0; w--) {
+      var wStart = new Date(today); wStart.setDate(today.getDate() - w * 7 - today.getDay() + 1);
+      var wEnd   = new Date(wStart); wEnd.setDate(wStart.getDate() + 6);
+      var wStartIso = wStart.toISOString().split('T')[0];
+      var wEndIso   = wEnd.toISOString().split('T')[0];
+      var wRev = valid.filter(function (b) { return b.date >= wStartIso && b.date <= wEndIso; })
+                      .reduce(function (s, b) { return s + (Number(b.servicePrice) || 0); }, 0);
+      var mo = wStart.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'short', day: 'numeric' });
+      weeks.push({ label: mo, rev: wRev });
+    }
+    drawChart(weeks);
+  });
+}
+
+function drawChart(weeks) {
+  var canvas = document.getElementById('an_chart');
+  if (!canvas) return;
+  var dpr = window.devicePixelRatio || 1;
+  var W = canvas.offsetWidth || 600;
+  var H = 180;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  var ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  var pad = { top: 16, right: 12, bottom: 40, left: 46 };
+  var cw = W - pad.left - pad.right;
+  var ch = H - pad.top - pad.bottom;
+  var maxV = Math.max.apply(null, weeks.map(function (w) { return w.rev; })) || 1;
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(26,86,219,0.08)';
+  ctx.lineWidth = 1;
+  for (var gi = 0; gi <= 4; gi++) {
+    var gy = pad.top + ch - (gi / 4) * ch;
+    ctx.beginPath(); ctx.moveTo(pad.left, gy); ctx.lineTo(pad.left + cw, gy); ctx.stroke();
+    ctx.fillStyle = '#9090b0';
+    ctx.font = '10px DM Sans, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('€' + Math.round(maxV * gi / 4), pad.left - 4, gy + 3);
+  }
+
+  // Bars
+  var barW = Math.max(4, cw / weeks.length - 4);
+  var grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
+  grad.addColorStop(0, 'rgba(26,86,219,0.85)');
+  grad.addColorStop(1, 'rgba(26,86,219,0.25)');
+  ctx.fillStyle = grad;
+
+  weeks.forEach(function (w, i) {
+    var bh = ch * (w.rev / maxV);
+    var bx = pad.left + i * (cw / weeks.length) + (cw / weeks.length - barW) / 2;
+    var by = pad.top + ch - bh;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(bx, by, barW, bh, 3) : ctx.rect(bx, by, barW, bh);
+    ctx.fill();
+
+    // Label
+    ctx.fillStyle = '#9090b0';
+    ctx.font = '9px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    if (i % 2 === 0 || weeks.length <= 8) {
+      ctx.fillText(w.label, bx + barW / 2, pad.top + ch + 14);
+    }
+  });
+}
 
 // ─────────────────────────────────────────────────────────────────────────
 //  Helpers
