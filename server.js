@@ -149,6 +149,10 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
       req.session.user = req.user;
       const redirect = req.session.authRedirect || '/book';
       delete req.session.authRedirect;
+      // If Google user is missing phone, force them through profile completion first
+      if (!req.user.phone) {
+        return res.redirect('/complete-profile?next=' + encodeURIComponent(redirect));
+      }
       res.redirect(redirect);
     });
 }
@@ -196,10 +200,12 @@ app.post('/auth/register', authLimiter, async (req, res) => {
     const existing = await db.getUserByEmail(email_lc);
     if (existing) return res.status(409).json({ error: 'Email already registered.' });
 
+    const phone_clean = (req.body.phone || '').trim().slice(0, 30) || null;
     const user = {
       id:        uuidv4(),
       name:      name.trim().slice(0, 100),
       email:     email_lc,
+      phone:     phone_clean,
       password:  await bcrypt.hash(password, 12),
       googleId:  null,
       avatar:    null,
@@ -255,10 +261,73 @@ app.get('/auth/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/'));
 });
 
-app.get('/api/me', (req, res) => {
+app.get('/api/me', async (req, res) => {
   const u = req.session.user || req.user;
   if (!u) return res.status(401).json({ error: 'Not logged in' });
-  res.json({ id: u.id, name: u.name, email: u.email, avatar: u.avatar });
+  // Re-fetch from DB so we always have current phone (session can be stale)
+  try {
+    const fresh = await db.getUserById(u.id);
+    if (fresh) {
+      // Update session for next time
+      req.session.user = fresh;
+      return res.json({
+        id: fresh.id, name: fresh.name, email: fresh.email,
+        phone: fresh.phone, avatar: fresh.avatar, provider: fresh.provider,
+      });
+    }
+  } catch (e) { console.error('/api/me fetch error:', e); }
+  res.json({ id: u.id, name: u.name, email: u.email,
+             phone: u.phone || null, avatar: u.avatar, provider: u.provider });
+});
+
+// Update profile (name + phone)
+app.put('/api/me', requireUser, async (req, res) => {
+  try {
+    const { name, phone } = req.body;
+    const update = {};
+    if (typeof name === 'string') {
+      const trimmed = name.trim();
+      if (trimmed.length < 1 || trimmed.length > 100)
+        return res.status(400).json({ error: 'Name must be 1-100 characters.' });
+      update.name = trimmed;
+    }
+    if (typeof phone === 'string') {
+      const trimmed = phone.trim();
+      if (trimmed.length > 30)
+        return res.status(400).json({ error: 'Phone too long.' });
+      update.phone = trimmed || null;
+    }
+    await db.updateUserFields(req.currentUser.id, update);
+    // Refresh session
+    const fresh = await db.getUserById(req.currentUser.id);
+    if (fresh) req.session.user = fresh;
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Profile update error:', e);
+    res.status(500).json({ error: 'Update failed.' });
+  }
+});
+
+// Health check — useful for debugging from browser
+app.get('/api/health', async (req, res) => {
+  try {
+    // Try a simple query to verify DB connection + schema
+    await db.getConfig(req.shopId);
+    res.json({
+      ok: true,
+      shopId: req.shopId,
+      env: {
+        SHOP_ID:           !!process.env.SHOP_ID,
+        SUPABASE_URL:      !!process.env.SUPABASE_URL,
+        SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY,
+        SESSION_SECRET:    !!process.env.SESSION_SECRET,
+        GOOGLE_CLIENT_ID:  !!process.env.GOOGLE_CLIENT_ID,
+        APP_URL:           process.env.APP_URL || null,
+      },
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: String(e.message || e) });
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -495,6 +564,7 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
     userId:          user.id,
     userName:        user.name,
     userEmail:       user.email,
+    userPhone:       user.phone || null,
     serviceId:       svc.id,
     serviceName:     svc.name_en,
     serviceDuration: svc.duration,
@@ -563,6 +633,7 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
     const user = await db.findOrCreateWalkInUser({
       name:  customerName.trim().slice(0, 100),
       email: customerEmail ? customerEmail.toLowerCase().trim() : null,
+      phone: (req.body.customerPhone || '').trim().slice(0, 30) || null,
     });
 
     const { booking } = await createBookingForUser({
@@ -950,6 +1021,7 @@ app.get('/login',       servePublic('login.html'));
 app.get('/book',        serveProtected('book.html'));
 app.get('/my-bookings', serveProtected('my-bookings.html'));
 app.get('/account',     serveProtected('account.html'));
+app.get('/complete-profile', serveProtected('complete-profile.html'));
 app.get('/staff/login', servePublic('staff-login.html'));
 app.get('/staff',       serveStaff('staff.html'));
 
