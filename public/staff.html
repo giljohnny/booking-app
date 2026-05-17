@@ -7,7 +7,7 @@
 <title>Staff Panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;1,300;1,400&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
 body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); }
@@ -25,7 +25,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 }
 .staff-top::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; z-index: 31;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'><path fill='none' stroke='%23b8893d' stroke-width='1' stroke-linejoin='miter' stroke-linecap='square' d='M0 11 L0 4 L7 4 L7 8 L3 8 L3 6 L5 6 L5 10 L0 10 M11 4 L11 11 M11 4 L18 4 L18 8 L14 8 L14 6 L16 6 L16 10 L11 10 M22 4 L22 11'/></svg>");
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'><path fill='none' stroke='%23b8893d' stroke-width='1.2' stroke-linejoin='miter' stroke-linecap='butt' d='M0 11 H14 M2 11 V3 H10 V9 H4 V5 H8 V7 H6'/></svg>");
   background-repeat: repeat-x; background-size: auto 100%;
   background-color: var(--paper);
   opacity: 0.85;
@@ -460,7 +460,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   <!-- ── MANUAL BOOKING PANE ───────────────────────────────────────────── -->
   <section class="pane" id="pane-manual" style="display:none">
     <div class="card" style="max-width:600px">
-      <h3 style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400;margin-bottom:0.4rem"
+      <h3 style="font-family:'Spectral',serif;font-size:1.4rem;font-weight:400;margin-bottom:0.4rem"
           data-en="Manual Booking" data-el="Χειροκίνητη Κράτηση">Manual Booking</h3>
       <p class="muted" style="margin-bottom:1rem"
          data-en="Book on behalf of a phone-in or walk-in customer."
@@ -687,11 +687,11 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     </div>
 
     <!-- Per-staff breakdown -->
-    <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:400;margin-bottom:.7rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
+    <h4 style="font-family:'Spectral',serif;font-size:1.1rem;font-weight:400;margin-bottom:.7rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
     <div id="an_staffCards" style="margin-bottom:1.2rem"></div>
 
     <!-- Weekly graph (last 12 weeks) -->
-    <h4 style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:400;margin-bottom:.7rem" data-en="Weekly Revenue (last 3 months)" data-el="Εβδομαδιαία Έσοδα (τελευταία 3 μήνες)">Weekly Revenue (last 3 months)</h4>
+    <h4 style="font-family:'Spectral',serif;font-size:1.1rem;font-weight:400;margin-bottom:.7rem" data-en="Weekly Revenue (last 3 months)" data-el="Εβδομαδιαία Έσοδα (τελευταία 3 μήνες)">Weekly Revenue (last 3 months)</h4>
     <div style="background:var(--w);border:1px solid var(--bo);border-radius:12px;padding:1rem;overflow-x:auto">
       <canvas id="an_chart" style="width:100%;min-width:300px;height:180px;display:block"></canvas>
     </div>
