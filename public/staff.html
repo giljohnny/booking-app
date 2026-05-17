@@ -223,6 +223,20 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--cr); }
       <div class="field">
         <label data-en="Address" data-el="Διεύθυνση">Address</label>
         <input type="text" id="cfg_addr">
+        <p class="muted" id="cfg_geo_status" style="font-size:0.75rem;margin-top:0.3rem;display:none">—</p>
+        <details style="margin-top:0.4rem">
+          <summary class="muted" style="font-size:0.75rem;cursor:pointer"
+                   data-en="Map coordinates (advanced)"
+                   data-el="Συντεταγμένες χάρτη (για προχωρημένους)">Map coordinates (advanced)</summary>
+          <p class="muted" style="font-size:0.72rem;margin:0.4rem 0 0.5rem"
+             data-en="Auto-geocoded from the address. Override only if the map points to the wrong spot."
+             data-el="Υπολογίζονται αυτόματα. Αντικαταστήστε μόνο αν ο χάρτης δείχνει λάθος σημείο.">
+             Auto-geocoded from the address. Override only if the map points to the wrong spot.</p>
+          <div style="display:flex;gap:0.5rem">
+            <input type="number" step="0.000001" id="cfg_lat" placeholder="Latitude"  style="flex:1">
+            <input type="number" step="0.000001" id="cfg_lng" placeholder="Longitude" style="flex:1">
+          </div>
+        </details>
       </div>
       <div class="field">
         <label data-en="Phone" data-el="Τηλέφωνο">Phone</label>
@@ -830,8 +844,30 @@ function loadSettings() {
     document.getElementById('cfg_open').value  = (c.workingHours && c.workingHours.start) || '09:00';
     document.getElementById('cfg_close').value = (c.workingHours && c.workingHours.end)   || '19:00';
     document.getElementById('cfg_slot').value  = c.slotDuration || 30;
+    document.getElementById('cfg_lat').value   = c.lat != null ? c.lat : '';
+    document.getElementById('cfg_lng').value   = c.lng != null ? c.lng : '';
     renderDays(c.workingDays || [1,2,3,4,5,6]);
+    updateGeoStatus(c);
   });
+}
+
+// Shows a small line under the address field — green tick if coords are set
+// (map will render), red note if not. Helps the admin notice a failed geocode
+// without having to switch to the customer page.
+function updateGeoStatus(c) {
+  var el = document.getElementById('cfg_geo_status');
+  if (!c.address) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  if (c.lat != null && c.lng != null) {
+    el.style.color = 'var(--ok)';
+    el.textContent = (LANG === 'el' ? '✓ Χάρτης έτοιμος ' : '✓ Map ready ')
+      + '(' + Number(c.lat).toFixed(4) + ', ' + Number(c.lng).toFixed(4) + ')';
+  } else {
+    el.style.color = 'var(--er)';
+    el.textContent = (LANG === 'el'
+      ? '⚠ Δεν εντοπίστηκε η διεύθυνση — προσθέστε χειροκίνητα συντεταγμένες παρακάτω.'
+      : '⚠ Could not locate this address — set coordinates manually below.');
+  }
 }
 function renderDays(active) {
   var names_en = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -854,16 +890,31 @@ document.getElementById('saveCfgBtn').addEventListener('click', function () {
   var days = [];
   var chips = document.querySelectorAll('#cfg_days .checkchip.on');
   for (var i = 0; i < chips.length; i++) days.push(parseInt(chips[i].getAttribute('data-d')));
-  api('PUT', '/staff/api/config', {
+  // Only forward lat/lng if BOTH are filled and numeric — server treats this
+  // as a manual override. Empty fields fall through to geocode-on-change.
+  var rawLat = document.getElementById('cfg_lat').value.trim();
+  var rawLng = document.getElementById('cfg_lng').value.trim();
+  var payload = {
     businessName: document.getElementById('cfg_name').value.trim(),
     address:      document.getElementById('cfg_addr').value.trim(),
     phone:        document.getElementById('cfg_phone').value.trim(),
     workingHours: { start: document.getElementById('cfg_open').value, end: document.getElementById('cfg_close').value },
     workingDays:  days.sort(),
     slotDuration: parseInt(document.getElementById('cfg_slot').value) || 30,
-  }).then(function (r) {
+  };
+  if (rawLat !== '' && rawLng !== '' && !isNaN(parseFloat(rawLat)) && !isNaN(parseFloat(rawLng))) {
+    payload.lat = parseFloat(rawLat);
+    payload.lng = parseFloat(rawLng);
+  }
+  api('PUT', '/staff/api/config', payload).then(function (r) {
     btn.disabled = false;
-    if (r.ok) toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+      // Reflect the server's resolved coords (auto-geocoded or echoed override)
+      document.getElementById('cfg_lat').value = r.data && r.data.lat != null ? r.data.lat : '';
+      document.getElementById('cfg_lng').value = r.data && r.data.lng != null ? r.data.lng : '';
+      updateGeoStatus({ address: payload.address, lat: r.data && r.data.lat, lng: r.data && r.data.lng });
+    }
     else toast(r.data.error || 'Failed', 'err');
   });
 });
