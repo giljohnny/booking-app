@@ -402,6 +402,8 @@ app.get('/api/config/public', async (req, res) => {
       workingHours: cfg.workingHours,
       workingDays:  cfg.workingDays,
       slotDuration: cfg.slotDuration,
+      lat:          cfg.lat || null,
+      lng:          cfg.lng || null,
     });
   } catch (e) {
     console.error('Public config error:', e);
@@ -881,11 +883,64 @@ app.get('/staff/api/config', requireStaff, async (req, res) => {
   try { res.json(await db.getConfig(req.shopId)); }
   catch (e) { res.status(500).json({ error: 'Error' }); }
 });
+
+// Geocode a free-text address via OpenStreetMap Nominatim. Returns
+// {lat, lng} or null. Nominatim's usage policy requires a descriptive
+// User-Agent; the 1-req-per-second rate limit is irrelevant here since this
+// runs once per admin save, not per visitor.
+async function geocodeAddress(address) {
+  if (!address || !address.trim()) return null;
+  try {
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q='
+      + encodeURIComponent(address.trim());
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'BookingSaaS/1.0 (contact: ' + (process.env.APP_URL || 'admin') + ')' },
+    });
+    if (!res.ok) { console.warn('[geocode] HTTP', res.status, 'for', address); return null; }
+    const data = await res.json();
+    if (!Array.isArray(data) || !data.length) return null;
+    const lat = parseFloat(data[0].lat), lng = parseFloat(data[0].lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    return { lat, lng };
+  } catch (e) {
+    console.error('[geocode] error:', e.message);
+    return null;
+  }
+}
+
 app.put('/staff/api/config', requireAdmin, async (req, res) => {
   try {
-    await db.saveConfig(req.shopId, req.body);
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
+    const incoming = req.body || {};
+    const existing = await db.getConfig(req.shopId);
+    const newAddr = (incoming.address || '').trim();
+    const oldAddr = (existing.address || '').trim();
+
+    // Resolve lat/lng with explicit precedence:
+    //   1. Admin sent manual coords this save (override; persist as-is)
+    //   2. Address unchanged → keep prior lat/lng (no geocoder call)
+    //   3. Address changed → re-geocode; null on failure (map hides itself)
+    let lat = existing.lat || null;
+    let lng = existing.lng || null;
+    const manualLat = parseFloat(incoming.lat);
+    const manualLng = parseFloat(incoming.lng);
+    const hasManual = Number.isFinite(manualLat) && Number.isFinite(manualLng);
+    if (hasManual) {
+      lat = manualLat; lng = manualLng;
+    } else if (newAddr && newAddr !== oldAddr) {
+      const coords = await geocodeAddress(newAddr);
+      if (coords) { lat = coords.lat; lng = coords.lng; }
+      else        { lat = null;       lng = null;       } // failed geocode → clear stale
+    } else if (!newAddr) {
+      lat = null; lng = null;
+    }
+
+    await db.saveConfig(req.shopId, { ...incoming, lat, lng });
+    // Echo coords back so the staff UI can show whether geocoding succeeded.
+    res.json({ ok: true, lat, lng });
+  } catch (e) {
+    console.error('Save config error:', e);
+    res.status(500).json({ error: 'Save failed.' });
+  }
 });
 
 // Per-shop email config (Gmail / SMTP per tenant)
