@@ -354,7 +354,7 @@ wrap.addEventListener('mousemove',function(e){if(dragging){if(Math.abs(e.clientX
 window.addEventListener('mouseup',function(){if(!dragging)return;dragging=false;var dx=mx-startX;if(Math.abs(dx)>40){if(dx<0)goTo(state.carouselIdx+1);else goTo(state.carouselIdx-1);}});
 wrap.addEventListener('click',function(e){if(hasMoved){hasMoved=false;return;}var card=e.target.closest('.staff-card-3d');if(!card)return;var cardIdx=parseInt(card.getAttribute('data-idx'));if(cardIdx!==state.carouselIdx)goTo(cardIdx);});
 document.querySelectorAll('.carousel-dot').forEach(function(dot){dot.addEventListener('click',function(){goTo(parseInt(dot.getAttribute('data-idx')));});});}
-function loadDates(){var strip=document.getElementById('dateStrip');var dows_en=['SUN','MON','TUE','WED','THU','FRI','SAT'];var dows_el=['ΚΥΡ','ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ'];var mons_en=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];var mons_el=['Ιαν','Φεβ','Μαρ','Απρ','Μαι','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];var html='';var today=new Date();for(var i=0;i<14;i++){var d=new Date(today);d.setDate(today.getDate()+i);var iso=d.toISOString().split('T')[0];var dow=d.getDay();var isoDow=dow===0?7:dow;var closed=state.workDays.indexOf(isoDow)===-1;html+='<div class="date-chip'+(closed?' closed':'')+'" data-date="'+iso+'"><div class="dow">'+(LANG==='el'?dows_el[dow]:dows_en[dow])+'</div><div class="day">'+d.getDate()+'</div><div class="mon">'+(LANG==='el'?mons_el[d.getMonth()]:mons_en[d.getMonth()])+'</div></div>';}strip.innerHTML=html;var chips=strip.querySelectorAll('.date-chip');chips.forEach(function(chip){chip.addEventListener('click',function(){if(chip.classList.contains('closed'))return;chips.forEach(function(c){c.classList.remove('on');});chip.classList.add('on');state.selectedDate=chip.getAttribute('data-date');state.selectedTime=null;loadSlots();show(4);});});}
+function loadDates(){var strip=document.getElementById('dateStrip');var dows_en=['SUN','MON','TUE','WED','THU','FRI','SAT'];var dows_el=['ΚΥΡ','ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ'];var mons_en=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];var mons_el=['Ιαν','Φεβ','Μαρ','Απρ','Μαι','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];var html='';var today=new Date();for(var i=0;i<14;i++){var d=new Date(today);d.setDate(today.getDate()+i);var iso=d.toISOString().split('T')[0];var dow=d.getDay();var isoDow=dow===0?7:dow;var closed=state.workDays.indexOf(isoDow)===-1;var sel=(state.selectedDate===iso)?' on':'';html+='<div class="date-chip'+(closed?' closed':'')+sel+'" data-date="'+iso+'"><div class="dow">'+(LANG==='el'?dows_el[dow]:dows_en[dow])+'</div><div class="day">'+d.getDate()+'</div><div class="mon">'+(LANG==='el'?mons_el[d.getMonth()]:mons_en[d.getMonth()])+'</div></div>';}strip.innerHTML=html;var chips=strip.querySelectorAll('.date-chip');chips.forEach(function(chip){chip.addEventListener('click',function(){if(chip.classList.contains('closed'))return;chips.forEach(function(c){c.classList.remove('on');});chip.classList.add('on');state.selectedDate=chip.getAttribute('data-date');state.selectedTime=null;loadSlots();show(4);});});}
 function loadSlots(){var box=document.getElementById('slotsBox');box.innerHTML='<div class="spinner"></div>';document.getElementById('confirmCard').style.display='none';state.selectedTime=null;api('GET','/api/bookings/slots?date='+state.selectedDate+'&staffId='+encodeURIComponent(state.selectedStaff.id)+'&serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok){box.innerHTML='<p class="muted">Failed to load times.</p>';return;}var slots=Array.isArray(r.data)?r.data:[];if(!slots.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν ώρες αυτή την ημέρα.':'No times available this day.')+'</p>';return;}box.innerHTML='<div class="slot-grid">'+slots.map(function(s){var isPast=isPastSlot(state.selectedDate,s.time);var cls=isPast?'taken':(s.available?'avail':'waitlist');if(inCart(s.time))cls+=' on';return'<div class="slot '+cls+'" data-time="'+s.time+'" data-avail="'+(s.available?'1':'0')+'">'+s.time+'</div>';}).join('')+'</div>';box.querySelectorAll('.slot').forEach(function(el){if(el.classList.contains('taken'))return;el.addEventListener('click',function(){var time=el.getAttribute('data-time');var avail=el.getAttribute('data-avail')==='1';if(avail){box.querySelectorAll('.slot').forEach(function(s){s.classList.remove('on');});el.classList.add('on');state.selectedTime=time;state.selectedAvail=true;showConfirm();}else{toggleCart(time);el.classList.toggle('on',inCart(time));}});});});}
 function isPastSlot(date,time){var now=new Date();if(date!==now.toISOString().split('T')[0])return false;var parts=time.split(':');var slot=new Date();slot.setHours(+parts[0],+parts[1],0,0);return slot<=now;}
 function showConfirm(){var card=document.getElementById('confirmCard');var s=state.selectedSvc;var svcName=(LANG==='el'&&s.name_el)?s.name_el:s.name_en;document.getElementById('confirmSummary').innerHTML='<div style="font-family:var(--serif);font-size:1.35rem;letter-spacing:-0.005em">'+svcName+'</div>'+'<div style="font-family:var(--mono);font-size:0.72rem;color:var(--mu);margin-top:0.2rem;letter-spacing:0.1em">'+s.duration+' MIN · €'+s.price+'</div>'+'<div style="height:1px;background:rgba(184,137,61,0.4);margin:0.7rem 0"></div>'+'<div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start"><div><span class="eyebrow" style="margin:0">'+(LANG==='el'?'Στυλίστα':'Stylist')+'</span><div style="font-family:var(--serif);font-size:1.05rem;margin-top:2px">'+state.selectedStaff.name+'</div></div><div style="text-align:right"><span class="eyebrow" style="margin:0">'+(LANG==='el'?'Ώρα':'When')+'</span><div style="font-family:var(--serif);font-size:1.05rem;margin-top:2px">'+state.selectedDate+' · <em style="color:var(--purple)">'+state.selectedTime+'</em></div></div></div>';card.style.display='block';setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'nearest'});},50);}
@@ -369,7 +369,35 @@ document.getElementById('cartModal').addEventListener('click',function(e){if(e.t
 document.getElementById('cartConfirmBtn').addEventListener('click',function(){if(!state.cart.length)return;var btn=this;btn.disabled=true;btn.textContent=LANG==='el'?'Αποθήκευση…':'Saving…';api('POST','/api/waitlist/batch',{items:state.cart.map(function(c){return{serviceId:c.serviceId,staffId:c.staffId,date:c.date,time:c.time};})}).then(function(r){btn.disabled=false;btn.textContent=LANG==='el'?'Επιβεβαίωση Λίστας':'Confirm Waitlist';if(r.ok){var skipped=(r.data.skipped||[]).length;state.cart=[];saveCart();updateFab();document.getElementById('cartModal').classList.remove('on');if(skipped)toast((LANG==='el'?'Αποθηκεύτηκε. '+skipped+' παραλείφθηκαν.':'Saved. '+skipped+' skipped.'),'ok');location.href='/my-bookings?wait=1';}else{toast(r.data.error||'Failed','err');}});});
 api('GET','/api/config/public').then(function(r){if(r.ok&&r.data&&Array.isArray(r.data.workingDays))state.workDays=r.data.workingDays;});
 api('GET','/api/bookings/services').then(function(r){if(r.ok&&Array.isArray(r.data)){state.svcs=r.data;renderSvcs();}});
-document.addEventListener('langchanged',function(){renderSvcs();if(state.selectedSvc&&document.getElementById('pane-stf').style.display!=='none')renderCarousel();});
+document.addEventListener('langchanged',function(){
+  // Always refresh service cards (they may use name_en/name_el)
+  renderSvcs();
+  // Refresh whichever later panes are mounted
+  if(state.selectedSvc){
+    if(document.getElementById('pane-stf').style.display!=='none' || state.stafflist.length){
+      // Re-prepend "Fastest Available" pseudo with correct localised name
+      if(state.stafflist.length && state.stafflist[0]._isFastest){
+        state.stafflist = prependFastest(state.stafflist.slice(1));
+      }
+      renderCarousel();
+    }
+  }
+  if(state.selectedStaff && document.getElementById('pane-date').style.display!=='none'){
+    loadDates();
+  }
+  if(state.selectedDate && document.getElementById('pane-time').style.display!=='none'){
+    // Re-render slots from cached state if currently shown; reload from API
+    loadSlots();
+  }
+  // If confirm card is visible, redraw it in the new language
+  if(state.selectedTime && document.getElementById('confirmCard').style.display!=='none'){
+    showConfirm();
+  }
+  // If cart modal is open, re-render its contents
+  if(document.getElementById('cartModal').classList.contains('on')){
+    openCart();
+  }
+});
 updateFab();
 </script>
 </body>

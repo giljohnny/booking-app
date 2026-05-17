@@ -169,14 +169,14 @@ document.getElementById('saveProfileBtn').addEventListener('click', function () 
   var btn = this;
   var name  = document.getElementById('ed_name').value.trim();
   var phone = document.getElementById('ed_phone').value.trim();
-  if (!name) { toast(LANG === 'el' ? 'Συμπληρώστε όνομα.' : 'Name required.', 'err'); return; }
+  if (!name) { toast(t('Name required.', 'Συμπληρώστε όνομα.'), 'err'); return; }
   btn.disabled = true;
-  btn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+  setLangText(btn, 'Saving…', 'Αποθήκευση…');
   api('PUT', '/api/me', { name: name, phone: phone }).then(function (r) {
     btn.disabled = false;
-    btn.textContent = LANG === 'el' ? 'Αποθήκευση' : 'Save Changes';
+    setLangText(btn, 'Save Changes', 'Αποθήκευση');
     if (r.ok) {
-      toast(LANG === 'el' ? 'Ενημερώθηκε ✓' : 'Updated ✓', 'ok');
+      toast(t('Updated ✓', 'Ενημερώθηκε ✓'), 'ok');
       document.getElementById('profileName').textContent = name;
       var init = name.split(' ').map(function (w) { return w[0]; }).slice(0, 1).join('').toUpperCase();
       document.getElementById('avatar').textContent = init + '.';

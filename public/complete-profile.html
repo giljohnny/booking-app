@@ -67,7 +67,8 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 <script src="/app.js"></script>
 <script>
 function getNext() { return new URLSearchParams(location.search).get('next') || '/book'; }
-function showErr(msg) { var b = document.getElementById('errBox'); b.textContent = msg; b.style.display = 'flex'; }
+function showErrLang(en, el) { var b = document.getElementById('errBox'); setLangText(b, en, el); b.style.display = 'flex'; }
+function showErr(msg) { var b = document.getElementById('errBox'); b.textContent = msg; b.removeAttribute('data-en'); b.removeAttribute('data-el'); b.style.display = 'flex'; }
 function hideErr() { document.getElementById('errBox').style.display = 'none'; }
 
 api('GET', '/api/me').then(function (r) {
@@ -84,13 +85,17 @@ document.getElementById('cpSaveBtn').addEventListener('click', function () {
   var btn = this;
   var name  = document.getElementById('cpName').value.trim();
   var phone = document.getElementById('cpPhone').value.trim();
-  if (!name)  return showErr(LANG === 'el' ? 'Συμπληρώστε όνομα.' : 'Please enter your name.');
-  if (!phone) return showErr(LANG === 'el' ? 'Συμπληρώστε τηλέφωνο.' : 'Please enter your phone number.');
+  if (!name)  return showErrLang('Please enter your name.', 'Συμπληρώστε όνομα.');
+  if (!phone) return showErrLang('Please enter your phone number.', 'Συμπληρώστε τηλέφωνο.');
   btn.disabled = true;
-  btn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+  setLangText(btn, 'Saving…', 'Αποθήκευση…');
   api('PUT', '/api/me', { name: name, phone: phone }).then(function (r) {
     if (r.ok) location.href = getNext();
-    else { btn.disabled = false; btn.textContent = LANG === 'el' ? 'Αποθήκευση & Συνέχεια' : 'Save & Continue'; showErr(r.data.error || 'Failed'); }
+    else {
+      btn.disabled = false;
+      setLangText(btn, 'Save & Continue', 'Αποθήκευση & Συνέχεια');
+      showErr(r.data.error || 'Failed');
+    }
   });
 });
 

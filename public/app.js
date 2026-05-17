@@ -44,6 +44,23 @@ function setLang(lang) {
 }
 (function () { if (LANG === 'el') setLang('el'); })();
 
+// ── i18n helper ───────────────────────────────────────────────────────────
+// t(en, el) — returns the right string for the current language. Use this
+// anywhere we used to write `LANG === 'el' ? '…' : '…'`.
+function t(en, el) { return LANG === 'el' ? el : en; }
+
+// setLangText(el, en, el_) — set both textContent AND data-en/data-el so
+// the global DOM walker in setLang() can re-translate this element on
+// future language toggles without the page needing its own listener.
+function setLangText(el, en, el_) {
+  if (!el) return;
+  el.setAttribute('data-en', en);
+  el.setAttribute('data-el', el_);
+  el.textContent = LANG === 'el' ? el_ : en;
+}
+window.t = t;
+window.setLangText = setLangText;
+
 // ── API helper ─────────────────────────────────────────────────────────────
 // 15-second timeout so the UI never spins forever on a hung request.
 function api(method, url, body) {
@@ -214,9 +231,22 @@ function _buildNotifPanel() {
   document.body.appendChild(panel);
 
   document.getElementById('_notifClose').addEventListener('click', function () { panel.remove(); });
+  // If the user toggles language while the panel is open, rebuild it.
+  var _panelLangHandler = function () {
+    if (document.getElementById('_notifPanel')) {
+      panel.remove();
+      _buildNotifPanel();
+    }
+    document.removeEventListener('langchanged', _panelLangHandler);
+  };
+  document.addEventListener('langchanged', _panelLangHandler);
   setTimeout(function () {
     document.addEventListener('click', function _outside(e) {
-      if (!panel.contains(e.target) && e.target.id !== '_notifBell') { panel.remove(); document.removeEventListener('click', _outside); }
+      if (!panel.contains(e.target) && e.target.id !== '_notifBell') {
+        panel.remove();
+        document.removeEventListener('click', _outside);
+        document.removeEventListener('langchanged', _panelLangHandler);
+      }
     });
   }, 100);
 }

@@ -171,11 +171,18 @@ tabReg.addEventListener('click', function () {
   hideErr();
 });
 
-function showErr(msg) { var b = document.getElementById('errBox'); b.textContent = msg; b.style.display = 'flex'; }
+// showErrLang(en, el) stores both translations on the element so a language
+// toggle re-translates the visible error automatically.
+function showErrLang(en, el) {
+  var b = document.getElementById('errBox');
+  setLangText(b, en, el);
+  b.style.display = 'flex';
+}
+function showErr(msg) { var b = document.getElementById('errBox'); b.textContent = msg; b.removeAttribute('data-en'); b.removeAttribute('data-el'); b.style.display = 'flex'; }
 function hideErr() { document.getElementById('errBox').style.display = 'none'; }
 
 var p = new URLSearchParams(location.search);
-if (p.get('error') === 'google') showErr(LANG === 'el' ? 'Αποτυχία σύνδεσης Google.' : 'Google sign-in failed.');
+if (p.get('error') === 'google') showErrLang('Google sign-in failed.', 'Αποτυχία σύνδεσης Google.');
 
 function getRedirect() {
   var p = new URLSearchParams(location.search);
@@ -186,7 +193,7 @@ document.getElementById('loginBtn').addEventListener('click', function () {
   hideErr();
   var btn = this, e = document.getElementById('loginEmail').value.trim(),
       pw = document.getElementById('loginPass').value;
-  if (!e || !pw) return showErr(LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία.' : 'All fields required.');
+  if (!e || !pw) return showErrLang('All fields required.', 'Συμπληρώστε όλα τα πεδία.');
   btn.disabled = true;
   api('POST', '/auth/login', { email: e, password: pw }).then(function (r) {
     btn.disabled = false;
@@ -201,8 +208,8 @@ document.getElementById('regBtn').addEventListener('click', function () {
       n = document.getElementById('regName').value.trim(),
       e = document.getElementById('regEmail').value.trim(),
       pw = document.getElementById('regPass').value;
-  if (!n || !e || !pw) return showErr(LANG === 'el' ? 'Συμπληρώστε όλα τα πεδία.' : 'All fields required.');
-  if (pw.length < 8) return showErr(LANG === 'el' ? 'Ο κωδικός πρέπει να έχει 8+ χαρακτήρες.' : 'Password must be 8+ characters.');
+  if (!n || !e || !pw) return showErrLang('All fields required.', 'Συμπληρώστε όλα τα πεδία.');
+  if (pw.length < 8)   return showErrLang('Password must be 8+ characters.', 'Ο κωδικός πρέπει να έχει 8+ χαρακτήρες.');
   btn.disabled = true;
   var ph = document.getElementById('regPhone').value.trim();
   api('POST', '/auth/register', { name: n, email: e, password: pw, phone: ph }).then(function (r) {

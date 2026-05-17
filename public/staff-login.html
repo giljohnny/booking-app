@@ -132,19 +132,20 @@ var btn = document.getElementById('loginBtn');
 var inp = document.getElementById('keyInp');
 var err = document.getElementById('err');
 
-function showErr(msg) { err.textContent = msg; err.style.display = 'flex'; }
+function showErrLang(en, el) { setLangText(err, en, el); err.style.display = 'flex'; }
+function showErr(msg) { err.textContent = msg; err.removeAttribute('data-en'); err.removeAttribute('data-el'); err.style.display = 'flex'; }
 function hideErr() { err.style.display = 'none'; }
 
 inp.addEventListener('keyup', function (e) { if (e.key === 'Enter') btn.click(); });
 
 btn.addEventListener('click', function () {
   hideErr();
-  if (!inp.value) return showErr(LANG === 'el' ? 'Απαιτείται κλειδί.' : 'Key required.');
+  if (!inp.value) return showErrLang('Key required.', 'Απαιτείται κλειδί.');
   btn.disabled = true;
-  btn.textContent = LANG === 'el' ? 'Σύνδεση…' : 'Signing in…';
+  setLangText(btn, 'Signing in…', 'Σύνδεση…');
   api('POST', '/staff/login', { key: inp.value }).then(function (r) {
     btn.disabled = false;
-    btn.textContent = LANG === 'el' ? 'Σύνδεση' : 'Sign In';
+    setLangText(btn, 'Sign In', 'Σύνδεση');
     if (r.ok) location.href = r.data.redirect || '/staff';
     else showErr(r.data.error || 'Sign-in failed');
   });
