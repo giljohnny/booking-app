@@ -524,6 +524,7 @@ app.get('/api/bookings/staff', async (req, res) => {
     const safe = staffList.map(s => ({
       id:          s.id,
       name:        s.name,
+      role:        s.role || 'staff',
       title_en:    s.title_en || s.title || null,
       title_el:    s.title_el || null,
       photo:       s.photo    || null,
