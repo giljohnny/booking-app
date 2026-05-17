@@ -7,25 +7,58 @@
 <title>Welcome</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
+<!-- Leaflet 1.9.4 (~40KB JS + ~15KB CSS). SRI hashes from the official Leaflet CDN. -->
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="">
 <style>
-/* Animations */
+/* Hero animations (unchanged) */
 .hero { animation: heroIn .5s ease both; }
 .hero svg { animation: heroIcon .6s .1s ease both; }
 .hero h1 { animation: heroIn .5s .1s ease both; }
 .hero p { animation: heroIn .5s .2s ease both; }
 .hero .btn { animation: heroIn .5s .3s ease both; }
-@keyframes heroIn { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
-@keyframes heroIcon { from{opacity:0;transform:scale(.7) rotate(-10deg)} to{opacity:.85;transform:none} }
-#svcList .card { animation: cardIn .3s ease both; }
-#svcList .card:nth-child(2) { animation-delay:.05s; }
-#svcList .card:nth-child(3) { animation-delay:.1s; }
-#svcList .card:nth-child(4) { animation-delay:.15s; }
-#svcList .card:nth-child(5) { animation-delay:.2s; }
-@keyframes cardIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
-/* Desktop: hero looks better constrained */
-@media (min-width:720px) {
-  .hero .btn { display:inline-flex; }
+@keyframes heroIn  { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+@keyframes heroIcon{ from{opacity:0;transform:scale(.7) rotate(-10deg)} to{opacity:.85;transform:none} }
+
+/* Map card */
+.map-card { padding: 0; overflow: hidden; }
+.map-frame {
+  width: 100%;
+  height: 260px;
+  background: var(--cr);
+  position: relative;
 }
+@media (min-width: 720px) {
+  .map-frame { height: 320px; }
+}
+#shopMap { width: 100%; height: 100%; }
+/* Leaflet's attribution can clash with our muted style; tweak the defaults */
+.leaflet-container { font-family: inherit; font-size: 11px; }
+.leaflet-control-attribution {
+  background: rgba(255,255,255,0.85) !important;
+  color: #555 !important;
+}
+
+.map-footer {
+  padding: 0.9rem 1rem 1rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.map-footer .addr-line {
+  font-size: 0.92rem; color: var(--tx);
+  display: flex; align-items: flex-start; gap: 0.5rem;
+  line-height: 1.4;
+}
+.map-footer .addr-line .pin { color: var(--blue); flex-shrink: 0; margin-top: 2px; }
+.map-footer .phone-line {
+  font-size: 0.88rem; color: var(--mu);
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.map-footer .phone-line a { color: var(--blue); }
+
+/* Fallback when no coordinates available — show address card with a directions button */
+.map-fallback { padding: 1.2rem 1rem; text-align: center; }
 </style>
 </head>
 <body>
@@ -46,52 +79,134 @@
        data-en="Book Now" data-el="Κράτηση Τώρα">Book Now</a>
   </section>
 
-  <p class="section-label" data-en="What we offer" data-el="Οι Υπηρεσίες μας">What we offer</p>
-  <h2 class="h2" style="margin-bottom:0.9rem" data-en="Our Services" data-el="Υπηρεσίες">Our Services</h2>
-  <div id="svcList"><div class="spinner"></div></div>
-
-  <div id="contactBox" class="card" style="margin-top:1.2rem;display:none">
+  <!-- Map card (hidden until config loads + coords are present) -->
+  <div id="visitBox" style="display:none;margin-top:1.2rem">
     <p class="section-label" data-en="Visit Us" data-el="Επισκεφθείτε μας">Visit Us</p>
-    <p id="bizAddr" class="muted" style="margin-bottom:0.3rem"></p>
-    <p id="bizPhone" class="muted"></p>
+    <div class="card map-card">
+      <div class="map-frame">
+        <div id="shopMap" aria-label="Map showing the shop location"></div>
+      </div>
+      <div class="map-footer">
+        <div class="addr-line">
+          <span class="pin" aria-hidden="true">📍</span>
+          <span id="bizAddr"></span>
+        </div>
+        <div class="phone-line" id="phoneRow" style="display:none">
+          <span aria-hidden="true">📞</span>
+          <a id="bizPhone" href="#"></a>
+        </div>
+        <a id="directionsBtn" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
+           style="align-self:flex-start;margin-top:0.3rem"
+           data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Open in Maps</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Address-only fallback (no coordinates configured yet) -->
+  <div id="addrFallback" class="card map-fallback" style="display:none;margin-top:1.2rem">
+    <p class="section-label" data-en="Visit Us" data-el="Επισκεφθείτε μας">Visit Us</p>
+    <p id="bizAddrFb" class="muted" style="margin-bottom:0.4rem"></p>
+    <p id="bizPhoneFb" class="muted" style="margin-bottom:0.6rem;display:none"></p>
+    <a id="directionsBtnFb" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
+       style="margin:0 auto;max-width:200px"
+       data-en="Get Directions" data-el="Οδηγίες">Get Directions</a>
   </div>
 </div>
 
 <script src="/app.js"></script>
+<!-- Leaflet JS — loaded with `defer` so the hero never blocks on it. -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin="" defer></script>
 <script>
-window.renderTopbar('YOUR BUSINESS', 'YOUR BUSINESS');
+window.renderTopbar('YOUR BUSINESS');
 window.renderTabnav('home');
+
+// Build a "best effort" maps link. Google's universal search URL works on
+// every platform — iOS users tapping it still get prompted with Apple Maps
+// via the OS-level handler, Android opens the default maps app, desktop
+// opens Google Maps in a new tab.
+function buildMapsUrl(lat, lng, address) {
+  if (lat != null && lng != null) {
+    return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+  }
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address || '');
+}
+
+// Initialise the Leaflet map. We call this from two places (config-loaded
+// path AND leaflet.js onload) and gate with a flag because we don't know
+// which will fire first — script `defer` is async-ish.
+var _mapInitTried = false;
+function tryInitMap(lat, lng, label) {
+  if (_mapInitTried) return;
+  if (typeof L === 'undefined') return; // leaflet.js not ready yet
+  _mapInitTried = true;
+
+  var map = L.map('shopMap', {
+    center: [lat, lng], zoom: 16,
+    scrollWheelZoom: false,        // don't hijack page scroll on desktop
+    tap: true,
+    attributionControl: true,
+  });
+
+  // Standard OSM tile server. Free, no key. Usage policy requires clear
+  // attribution, which Leaflet's attribution control handles for us.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  }).addTo(map);
+
+  L.marker([lat, lng]).addTo(map)
+    .bindPopup(label || 'Here').openPopup();
+
+  // Tap the map → open in the native maps app. More discoverable than
+  // hunting for the small "Open in Maps" button below.
+  map.on('click', function () {
+    window.open(buildMapsUrl(lat, lng, label), '_blank', 'noopener');
+  });
+}
 
 api('GET', '/api/config/public').then(function (r) {
   if (!r.ok || !r.data) return;
   var c = r.data;
-  if (c.address || c.phone) {
-    document.getElementById('contactBox').style.display = 'block';
-    if (c.address) document.getElementById('bizAddr').textContent = '📍 ' + c.address;
-    if (c.phone)   document.getElementById('bizPhone').textContent = '📞 ' + c.phone;
-  }
-});
+  var hasCoords  = c.lat != null && c.lng != null;
+  var hasAddress = !!(c.address && c.address.trim());
 
-function renderServices(svcs) {
-  var box = document.getElementById('svcList');
-  if (!svcs || !svcs.length) {
-    box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν υπηρεσίες ακόμα.' : 'No services yet.') + '</p>';
-    return;
+  if (hasCoords) {
+    document.getElementById('visitBox').style.display = 'block';
+    document.getElementById('bizAddr').textContent = c.address || '';
+    document.getElementById('directionsBtn').href  = buildMapsUrl(c.lat, c.lng, c.address);
+    if (c.phone) {
+      document.getElementById('phoneRow').style.display = 'flex';
+      var p = document.getElementById('bizPhone');
+      p.textContent = c.phone;
+      // Strip everything except digits and + so tel: works on iOS/Android
+      p.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
+    }
+    // Try now (in case leaflet.js loaded before us) AND on the script's
+    // load event (the more common ordering). Idempotent via the flag.
+    tryInitMap(c.lat, c.lng, c.businessName || c.address);
+    var leafletScript = document.querySelector('script[src*="leaflet.js"]');
+    if (leafletScript) {
+      leafletScript.addEventListener('load', function () {
+        tryInitMap(c.lat, c.lng, c.businessName || c.address);
+      });
+    }
+  } else if (hasAddress) {
+    // Address saved but geocoding failed (or hasn't run yet) — show the
+    // address card with a directions button, no map. Admin should re-save
+    // settings or set manual coords in the staff panel.
+    document.getElementById('addrFallback').style.display = 'block';
+    document.getElementById('bizAddrFb').textContent = '📍 ' + c.address;
+    document.getElementById('directionsBtnFb').href  = buildMapsUrl(null, null, c.address);
+    if (c.phone) {
+      var pfb = document.getElementById('bizPhoneFb');
+      pfb.style.display = 'block';
+      pfb.textContent = '📞 ' + c.phone;
+    }
   }
-  box.innerHTML = svcs.map(function (s) {
-    var name = (LANG === 'el' && s.name_el) ? s.name_el : (s.name_en || s.name || '');
-    return '<div class="card"><div class="card-row">' +
-      '<div><div class="card-title">' + name + '</div>' +
-      '<div class="card-sub">' + s.duration + ' min</div></div>' +
-      '<div class="card-price">€' + s.price + '</div>' +
-    '</div></div>';
-  }).join('');
-}
-var _svcs = [];
-api('GET', '/api/bookings/services').then(function (r) {
-  if (r.ok && Array.isArray(r.data)) { _svcs = r.data; renderServices(_svcs); }
+  // No address at all → render nothing, keep the page clean.
 });
-document.addEventListener('langchanged', function () { renderServices(_svcs); });
 </script>
 </body>
 </html>
