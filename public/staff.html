@@ -96,6 +96,133 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--cr); }
 .stat-card { background: var(--w); border: 1px solid var(--bo); border-radius: 10px; padding: 0.9rem; }
 .stat-num { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; line-height: 1; color: var(--blue); }
 .stat-lbl { color: var(--mu); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 0.3rem; }
+
+/* ── View toggle (list ↔ calendar) ────────────────────────────────────── */
+.view-toggle {
+  display: inline-flex; background: var(--w); border: 1.5px solid var(--bo);
+  border-radius: 8px; overflow: hidden; padding: 2px;
+}
+.view-toggle button {
+  padding: 0.4rem 0.85rem; background: transparent; border: none;
+  font-size: 0.78rem; font-weight: 500; color: var(--mu); cursor: pointer;
+  border-radius: 6px; display: inline-flex; align-items: center; gap: 0.3rem;
+}
+.view-toggle button.on { background: var(--bdp); color: var(--w); }
+.view-toggle svg { width: 14px; height: 14px; }
+
+/* ── Calendar (block) view ────────────────────────────────────────────── */
+.cal-wrap {
+  background: var(--w); border: 1px solid var(--bo);
+  border-radius: 10px; overflow: hidden;
+}
+.cal-header {
+  display: grid; grid-template-columns: 60px 1fr;
+  background: var(--cr); border-bottom: 1px solid var(--bo);
+}
+.cal-header .cal-staff-row {
+  display: grid; gap: 0; min-height: 44px;
+}
+.cal-header .cal-staff-cell {
+  padding: 0.6rem 0.5rem; font-size: 0.78rem; font-weight: 500;
+  border-left: 1px solid var(--bo); text-align: center;
+  display: flex; flex-direction: column; justify-content: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cal-header .cal-staff-cell:first-child { border-left: none; }
+.cal-header .cal-staff-cell small { color: var(--mu); font-size: 0.68rem; font-weight: 400; }
+.cal-header .cal-corner {
+  border-right: 1px solid var(--bo);
+  background: var(--cr);
+}
+.cal-body {
+  display: grid; grid-template-columns: 60px 1fr;
+  position: relative; max-height: 70vh; overflow-y: auto;
+}
+.cal-times { display: grid; }
+.cal-time-cell {
+  padding: 0 0.4rem; font-size: 0.7rem; color: var(--mu);
+  border-bottom: 1px solid rgba(0,0,0,0.04);
+  display: flex; align-items: flex-start; justify-content: flex-end;
+  position: relative;
+}
+.cal-time-cell.full-hour { border-bottom-color: rgba(0,0,0,0.1); font-weight: 500; color: var(--ink); }
+.cal-grid {
+  display: grid; gap: 0; position: relative;
+}
+.cal-column {
+  border-left: 1px solid var(--bo);
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(0,0,0,0.04) calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(0,0,0,0.04) var(--cal-slot-h, 36px)
+    );
+}
+.cal-column:first-child { border-left: none; }
+
+/* Now-line: a horizontal line across the column for current time */
+.cal-now-line {
+  position: absolute; left: 0; right: 0; height: 0;
+  border-top: 2px solid var(--er); pointer-events: none; z-index: 5;
+}
+.cal-now-line::before {
+  content: ''; position: absolute; left: -5px; top: -5px;
+  width: 8px; height: 8px; border-radius: 50%; background: var(--er);
+}
+
+/* Booking block */
+.cal-block {
+  position: absolute; left: 4px; right: 4px;
+  background: rgba(26,86,219,0.12);
+  border: 1px solid var(--blue);
+  border-left: 3px solid var(--blue);
+  border-radius: 6px;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.72rem; line-height: 1.15;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  z-index: 2;
+}
+.cal-block:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(10,10,46,0.1); z-index: 4; }
+.cal-block.completed { background: rgba(4,120,87,0.12); border-color: var(--ok); border-left-color: var(--ok); }
+.cal-block.cancelled { background: rgba(192,0,10,0.08); border-color: var(--er); border-left-color: var(--er); opacity: 0.65; text-decoration: line-through; }
+.cal-block.no-show   { background: rgba(180,83,9,0.12); border-color: var(--warn); border-left-color: var(--warn); }
+.cal-block .cb-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-block .cb-svc  { color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.cal-block .cb-time { font-size: 0.68rem; color: var(--mu); margin-top: 1px; }
+.cal-empty {
+  padding: 2rem 1rem; text-align: center; color: var(--mu); font-size: 0.85rem;
+  background: var(--w); border: 1px solid var(--bo); border-radius: 10px;
+}
+
+/* Modal for booking details (calendar click) */
+.cal-modal-bg {
+  position: fixed; inset: 0; background: rgba(10,10,46,0.55);
+  z-index: 100; display: none; align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.cal-modal-bg.on { display: flex; }
+.cal-modal {
+  background: var(--w); border-radius: 14px; max-width: 420px; width: 100%;
+  padding: 1.4rem 1.2rem; box-shadow: 0 20px 60px rgba(10,10,46,0.3);
+  max-height: 85vh; overflow-y: auto;
+}
+.cal-modal h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 400; margin-bottom: 0.7rem; }
+.cal-modal .row { display: flex; justify-content: space-between; padding: 0.45rem 0; border-bottom: 1px solid rgba(0,0,0,0.05); font-size: 0.85rem; gap: 0.6rem; }
+.cal-modal .row:last-of-type { border-bottom: none; }
+.cal-modal .row .k { color: var(--mu); }
+.cal-modal .row .v { font-weight: 500; text-align: right; max-width: 60%; overflow-wrap: break-word; }
+.cal-modal .actions { margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.cal-modal .actions select, .cal-modal .actions button {
+  flex: 1; min-width: 120px;
+  padding: 0.55rem 0.7rem; border-radius: 6px;
+  font-size: 0.82rem; border: 1px solid var(--bo); background: var(--w);
+}
+.cal-modal .actions .btn-close { background: var(--blue); color: var(--w); border-color: var(--blue); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -133,8 +260,31 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--cr); }
         <button class="btn btn-sm btn-ghost" id="todayBtn" data-en="Today" data-el="Σήμερα">Today</button>
       </div>
       <div class="day-lbl" id="dayLbl"></div>
+      <div class="view-toggle" role="tablist" aria-label="View mode">
+        <button id="vt_list" class="on" data-view="list" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+          <span data-en="List" data-el="Λίστα">List</span>
+        </button>
+        <button id="vt_cal" data-view="calendar" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span data-en="Calendar" data-el="Ημερολόγιο">Calendar</span>
+        </button>
+      </div>
     </div>
     <div id="bookingsBox"><div class="spinner"></div></div>
+    <div id="bookingsCalBox" style="display:none"><div class="spinner"></div></div>
+
+    <!-- Modal for calendar block click -->
+    <div class="cal-modal-bg" id="calModalBg">
+      <div class="cal-modal" id="calModal" role="dialog" aria-modal="true">
+        <h3 id="calModalTitle">—</h3>
+        <div id="calModalBody"></div>
+        <div class="actions">
+          <select id="calModalStatus" aria-label="Change status"></select>
+          <button class="btn-close" id="calModalClose" data-en="Done" data-el="Έγινε">Done</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ── MANUAL BOOKING PANE ───────────────────────────────────────────── -->
@@ -178,6 +328,15 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--cr); }
       <div class="field">
         <label data-en="Notes (optional)" data-el="Σημειώσεις (προαιρετικό)">Notes (optional)</label>
         <textarea id="mb_notes" maxlength="500"></textarea>
+      </div>
+      <div class="field">
+        <label data-en="Booking source" data-el="Πηγή κράτησης">Booking source</label>
+        <select id="mb_source">
+          <option value="" data-en="— auto (phone if email given, else walk-in) —" data-el="— αυτόματα —">— auto —</option>
+          <option value="walkin" data-en="Walk-in" data-el="Walk-in">Walk-in</option>
+          <option value="phone"  data-en="Phone" data-el="Τηλεφωνική">Phone</option>
+          <option value="staff"  data-en="Booked by staff" data-el="Από υπάλληλο">Booked by staff</option>
+        </select>
       </div>
       <label style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;font-size:0.88rem">
         <input type="checkbox" id="mb_sendEmail" style="width:auto;font-size:1rem">
@@ -448,111 +607,319 @@ document.getElementById('nextDay').addEventListener('click', function () { shift
 document.getElementById('todayBtn').addEventListener('click', function () { dayPick.value = todayIso(); loadBookings(); });
 dayPick.addEventListener('change', loadBookings);
 
+// View mode: 'list' or 'calendar'. Persisted in localStorage so the staff
+// member's choice survives reloads.
+var BK_VIEW_KEY = 'staff_bk_view_v1';
+var bkView = localStorage.getItem(BK_VIEW_KEY) || 'list';
+var lastBookings = [];   // cache so a view-toggle doesn't re-fetch
+
+function applyViewToggleUI() {
+  document.getElementById('vt_list').classList.toggle('on', bkView === 'list');
+  document.getElementById('vt_cal').classList.toggle('on', bkView === 'calendar');
+  document.getElementById('vt_list').setAttribute('aria-pressed', bkView === 'list');
+  document.getElementById('vt_cal').setAttribute('aria-pressed', bkView === 'calendar');
+  document.getElementById('bookingsBox').style.display = bkView === 'list' ? '' : 'none';
+  document.getElementById('bookingsCalBox').style.display = bkView === 'calendar' ? '' : 'none';
+}
+document.getElementById('vt_list').addEventListener('click', function () {
+  bkView = 'list'; localStorage.setItem(BK_VIEW_KEY, bkView);
+  applyViewToggleUI(); renderBookings(lastBookings);
+});
+document.getElementById('vt_cal').addEventListener('click', function () {
+  bkView = 'calendar'; localStorage.setItem(BK_VIEW_KEY, bkView);
+  applyViewToggleUI(); renderBookings(lastBookings);
+});
+applyViewToggleUI();
+
 function loadBookings() {
   if (!dayPick.value) dayPick.value = todayIso();
   var d = dayPick.value;
   var dt = new Date(d + 'T12:00');
   document.getElementById('dayLbl').textContent = dt.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   document.getElementById('bookingsBox').innerHTML = '<div class="spinner"></div>';
+  document.getElementById('bookingsCalBox').innerHTML = '<div class="spinner"></div>';
 
   api('GET', '/staff/api/bookings?date=' + d).then(function (r) {
     if (r.status === 401) { location.href = '/staff/login'; return; }
     if (!r.ok) {
-      document.getElementById('bookingsBox').innerHTML =
+      var errHtml =
         '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
         (r.data && r.data.error ? r.data.error : 'Failed to load.') +
         '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">Try again</button></div>';
+      document.getElementById('bookingsBox').innerHTML = errHtml;
+      document.getElementById('bookingsCalBox').innerHTML = errHtml;
       return;
     }
-    var bks = (r.data || []).sort(function (a, b) { return a.time.localeCompare(b.time); });
-    if (!bks.length) {
-      document.getElementById('bookingsBox').innerHTML =
-        '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted">' +
-        (LANG === 'el' ? 'Καμία κράτηση αυτή την ημέρα.' : 'No bookings on this day.') + '</p></div>';
-      return;
-    }
-    document.getElementById('bookingsBox').innerHTML = bks.map(function (b) {
-      var srcTag = '';
-      if (b.source === 'walkin') srcTag = '<span class="src-tag src-walkin">' + (LANG === 'el' ? 'WALK-IN' : 'WALK-IN') + '</span>';
-      else if (b.source === 'phone')  srcTag = '<span class="src-tag src-phone">' + (LANG === 'el' ? 'ΤΗΛΕΦ.' : 'PHONE') + '</span>';
-      else if (b.source === 'staff')  srcTag = '<span class="src-tag src-staff">' + (LANG === 'el' ? 'ΥΠΑΛΛ.' : 'STAFF') + '</span>';
-      var statuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
-      var statusLabels_en = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', 'no-show': 'No-show' };
-      var statusLabels_el = { confirmed: 'Επιβεβ.',  completed: 'Ολοκλ.',    cancelled: 'Ακυρωμ.',  'no-show': 'Απουσία' };
-      var labels = LANG === 'el' ? statusLabels_el : statusLabels_en;
-      var statusOpts = statuses.map(function (s) {
-        return '<option value="' + s + '"' + (s === b.status ? ' selected' : '') + '>' + labels[s] + '</option>';
-      }).join('');
+    lastBookings = (r.data || []).slice().sort(function (a, b) { return a.time.localeCompare(b.time); });
+    renderBookings(lastBookings);
+  });
+}
 
-      return '<div class="bk-row ' + b.status + '" data-id="' + b.id + '">' +
-        '<div class="bk-time">' + b.time + '</div>' +
-        '<div class="bk-info">' +
-          '<div class="name">' + escapeHtml(b.userName) + '</div>' +
-          '<div class="meta">' + escapeHtml(b.serviceName) + ' · ' + b.serviceDuration + ' min · €' + b.servicePrice + ' · ' + escapeHtml(b.staffName) + '</div>' +
-          (b.notes ? '<div class="meta">📝 ' + escapeHtml(b.notes) + '</div>' : '') +
-          srcTag +
-        '</div>' +
-        '<div class="bk-actions">' +
-          '<select data-id="' + b.id + '" class="status-sel">' + statusOpts + '</select>' +
-        '</div></div>';
+function renderBookings(bks) {
+  bks = bks || [];
+  // Always paint both panes so a view-toggle is instant.
+  renderBookingsList(bks);
+  renderBookingsCalendar(bks);
+}
+
+// ── List view (the original) ────────────────────────────────────────────
+function renderBookingsList(bks) {
+  if (!bks.length) {
+    document.getElementById('bookingsBox').innerHTML =
+      '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted">' +
+      (LANG === 'el' ? 'Καμία κράτηση αυτή την ημέρα.' : 'No bookings on this day.') + '</p></div>';
+    return;
+  }
+  document.getElementById('bookingsBox').innerHTML = bks.map(function (b) {
+    var srcTag = '';
+    if (b.source === 'walkin') srcTag = '<span class="src-tag src-walkin">' + (LANG === 'el' ? 'WALK-IN' : 'WALK-IN') + '</span>';
+    else if (b.source === 'phone')  srcTag = '<span class="src-tag src-phone">' + (LANG === 'el' ? 'ΤΗΛΕΦ.' : 'PHONE') + '</span>';
+    else if (b.source === 'staff')  srcTag = '<span class="src-tag src-staff">' + (LANG === 'el' ? 'ΥΠΑΛΛ.' : 'STAFF') + '</span>';
+    var statuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
+    var statusLabels_en = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', 'no-show': 'No-show' };
+    var statusLabels_el = { confirmed: 'Επιβεβ.',  completed: 'Ολοκλ.',    cancelled: 'Ακυρωμ.',  'no-show': 'Απουσία' };
+    var labels = LANG === 'el' ? statusLabels_el : statusLabels_en;
+    var statusOpts = statuses.map(function (s) {
+      return '<option value="' + s + '"' + (s === b.status ? ' selected' : '') + '>' + labels[s] + '</option>';
     }).join('');
 
-    var sels = document.querySelectorAll('.status-sel');
-    for (var i = 0; i < sels.length; i++) {
-      // Remember the prior value so we can revert if the user cancels the
-      // "send review?" popup. We stash it on the element itself.
-      sels[i].setAttribute('data-prev', sels[i].value);
-      sels[i].addEventListener('change', function () {
-        var id = this.getAttribute('data-id'), s = this.value, self = this;
-        var prev = self.getAttribute('data-prev');
+    return '<div class="bk-row ' + b.status + '" data-id="' + b.id + '">' +
+      '<div class="bk-time">' + b.time + '</div>' +
+      '<div class="bk-info">' +
+        '<div class="name">' + escapeHtml(b.userName) + '</div>' +
+        '<div class="meta">' + escapeHtml(b.serviceName) + ' · ' + b.serviceDuration + ' min · €' + b.servicePrice + ' · ' + escapeHtml(b.staffName) + '</div>' +
+        (b.notes ? '<div class="meta">📝 ' + escapeHtml(b.notes) + '</div>' : '') +
+        srcTag +
+      '</div>' +
+      '<div class="bk-actions">' +
+        '<select data-id="' + b.id + '" class="status-sel">' + statusOpts + '</select>' +
+      '</div></div>';
+  }).join('');
 
-        // Only the confirmed → completed transition asks about the review link.
-        // Any other status change goes straight to the PATCH.
-        var isCompletionTransition = (s === 'completed' && prev !== 'completed');
-        if (isCompletionTransition) {
-          askReviewConfirm(function (decision) {
-            // decision: 'yes' | 'no' | 'cancel'
-            if (decision === 'cancel') {
-              self.value = prev; // revert dropdown — no PATCH
-              return;
-            }
-            self.disabled = true;
-            api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), {
-              status: s, requestReview: decision === 'yes',
-            }).then(function (r) {
-              self.disabled = false;
-              if (r.ok) {
-                self.setAttribute('data-prev', s);
-                toast(LANG === 'el'
-                  ? (decision === 'yes' ? 'Ενημερώθηκε · Θα σταλεί review' : 'Ενημερώθηκε')
-                  : (decision === 'yes' ? 'Updated · Review link queued'    : 'Updated'), 'ok');
-                loadBookings();
-              } else {
-                self.value = prev;
-                toast(r.data.error || 'Failed', 'err');
-              }
-            });
-          });
-          return;
-        }
-
-        // Non-completion status change — straight through, unchanged behaviour.
-        self.disabled = true;
-        api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), { status: s }).then(function (r) {
-          self.disabled = false;
-          if (r.ok) {
-            self.setAttribute('data-prev', s);
-            toast(LANG === 'el' ? 'Ενημερώθηκε' : 'Updated', 'ok');
-            loadBookings();
-          } else {
-            self.value = prev;
-            toast(r.data.error || 'Failed', 'err');
-          }
-        });
+  var sels = document.querySelectorAll('#bookingsBox .status-sel');
+  for (var i = 0; i < sels.length; i++) {
+    sels[i].setAttribute('data-prev', sels[i].value);
+    sels[i].addEventListener('change', function () {
+      var id = this.getAttribute('data-id'), s = this.value, self = this;
+      self.disabled = true;
+      handleStatusChange(id, s, self.getAttribute('data-prev'), function (resolved, ok) {
+        self.disabled = false;
+        if (ok) self.setAttribute('data-prev', resolved);
+        else    self.value = self.getAttribute('data-prev');
       });
+    });
+  }
+}
+
+// ── Status-change handling (shared by list + calendar modal) ───────────
+function handleStatusChange(id, newStatus, prevStatus, cb) {
+  cb = cb || function () {};
+  var isCompletionTransition = (newStatus === 'completed' && prevStatus !== 'completed');
+  if (isCompletionTransition) {
+    askReviewConfirm(function (decision) {
+      if (decision === 'cancel') { cb(prevStatus, false); return; }
+      api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), {
+        status: newStatus, requestReview: decision === 'yes',
+      }).then(function (r) {
+        if (r.ok) {
+          toast(LANG === 'el'
+            ? (decision === 'yes' ? 'Ενημερώθηκε · Θα σταλεί review' : 'Ενημερώθηκε')
+            : (decision === 'yes' ? 'Updated · Review link queued'    : 'Updated'), 'ok');
+          cb(newStatus, true);
+          loadBookings();
+        } else {
+          toast(r.data.error || 'Failed', 'err');
+          cb(prevStatus, false);
+        }
+      });
+    });
+    return;
+  }
+  api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), { status: newStatus }).then(function (r) {
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Ενημερώθηκε' : 'Updated', 'ok');
+      cb(newStatus, true);
+      loadBookings();
+    } else {
+      toast(r.data.error || 'Failed', 'err');
+      cb(prevStatus, false);
     }
   });
 }
+
+// ── Calendar (block) view ──────────────────────────────────────────────
+// One column per staff member working that day, time axis on the left.
+// Blocks are absolutely positioned within each column using top/height
+// computed from start-minute & duration vs the visible time window.
+var CAL_CFG = null;
+function ensureCalCfg() {
+  if (CAL_CFG) return Promise.resolve(CAL_CFG);
+  return api('GET', '/api/config/public').then(function (r) {
+    CAL_CFG = (r.ok && r.data) ? {
+      workingHours: r.data.workingHours || { start: '08:00', end: '20:00' },
+      slotDuration: r.data.slotDuration || 30,
+    } : { workingHours: { start: '08:00', end: '20:00' }, slotDuration: 30 };
+    return CAL_CFG;
+  });
+}
+function timeToMinutes(t) { var p = (t || '00:00').split(':'); return (+p[0]) * 60 + (+p[1]); }
+
+function renderBookingsCalendar(bks) {
+  var box = document.getElementById('bookingsCalBox');
+  if (!bks.length) {
+    box.innerHTML = '<div class="cal-empty">' +
+      (LANG === 'el' ? 'Καμία κράτηση αυτή την ημέρα.' : 'No bookings on this day.') + '</div>';
+    return;
+  }
+
+  ensureCalCfg().then(function (cfg) {
+    var startMin = timeToMinutes(cfg.workingHours.start);
+    var endMin   = timeToMinutes(cfg.workingHours.end);
+    // Expand window to encompass out-of-hours bookings (late walk-in etc.)
+    bks.forEach(function (b) {
+      var s = timeToMinutes(b.time);
+      var e = s + (b.serviceDuration || 30);
+      if (s < startMin) startMin = Math.max(0, s - 30);
+      if (e > endMin)   endMin   = Math.min(24 * 60, e + 30);
+    });
+    var totalMin = endMin - startMin;
+    var slotMinutes = cfg.slotDuration || 30;
+    var slotH = 36;
+    var totalH = Math.ceil(totalMin / slotMinutes) * slotH;
+
+    // Unique staff columns (sorted by name for stable ordering)
+    var staffMap = {};
+    bks.forEach(function (b) {
+      if (!staffMap[b.staffId]) staffMap[b.staffId] = { id: b.staffId, name: b.staffName, bookings: [] };
+      staffMap[b.staffId].bookings.push(b);
+    });
+    var staffCols = Object.keys(staffMap).map(function (k) { return staffMap[k]; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+
+    var timeRows = [];
+    for (var t = startMin; t < endMin; t += slotMinutes) {
+      var h = String(Math.floor(t / 60)).padStart(2, '0');
+      var m = String(t % 60).padStart(2, '0');
+      var isHour = (t % 60 === 0);
+      timeRows.push({ label: isHour ? (h + ':' + m) : '', isHour: isHour });
+    }
+
+    var columnsHtml = staffCols.map(function (col) {
+      var blocks = col.bookings.map(function (b) {
+        var bStart = timeToMinutes(b.time);
+        var bDur = b.serviceDuration || slotMinutes;
+        var topPx = ((bStart - startMin) / totalMin) * totalH;
+        var heightPx = Math.max(24, (bDur / totalMin) * totalH - 2);
+        return '<div class="cal-block ' + b.status + '" data-id="' + b.id + '" ' +
+          'style="top:' + topPx + 'px;height:' + heightPx + 'px">' +
+          '<div class="cb-name">' + escapeHtml(b.userName) + '</div>' +
+          '<div class="cb-svc">' + escapeHtml(b.serviceName) + '</div>' +
+          '<div class="cb-time">' + b.time + ' · ' + bDur + ' min</div>' +
+          '</div>';
+      }).join('');
+      return '<div class="cal-column" style="--cal-slot-h:' + slotH + 'px">' + blocks + '</div>';
+    }).join('');
+
+    // Now-line (only if today)
+    var d = dayPick.value || todayIso();
+    var nowLineHtml = '';
+    if (d === todayIso()) {
+      var now = new Date();
+      var nowMin = now.getHours() * 60 + now.getMinutes();
+      if (nowMin >= startMin && nowMin <= endMin) {
+        var topNow = ((nowMin - startMin) / totalMin) * totalH;
+        nowLineHtml = '<div class="cal-now-line" style="top:' + topNow + 'px"></div>';
+      }
+    }
+
+    var headerCells = staffCols.map(function (c) {
+      var cnt = c.bookings.filter(function (b) { return b.status !== 'cancelled'; }).length;
+      return '<div class="cal-staff-cell" title="' + escapeHtml(c.name) + '">' +
+        '<span>' + escapeHtml(c.name) + '</span>' +
+        '<small>' + cnt + ' ' + (LANG === 'el' ? 'ραντεβού' : 'bookings') + '</small></div>';
+    }).join('');
+
+    var timesHtml = timeRows.map(function (r) {
+      return '<div class="cal-time-cell ' + (r.isHour ? 'full-hour' : '') +
+        '" style="height:' + slotH + 'px">' + r.label + '</div>';
+    }).join('');
+
+    box.innerHTML =
+      '<div class="cal-wrap">' +
+        '<div class="cal-header" style="grid-template-columns:60px 1fr">' +
+          '<div class="cal-corner"></div>' +
+          '<div class="cal-staff-row" style="grid-template-columns:repeat(' + staffCols.length + ',1fr)">' + headerCells + '</div>' +
+        '</div>' +
+        '<div class="cal-body">' +
+          '<div class="cal-times" style="grid-template-rows:repeat(' + timeRows.length + ',' + slotH + 'px)">' + timesHtml + '</div>' +
+          '<div class="cal-grid" style="grid-template-columns:repeat(' + staffCols.length + ',1fr);position:relative;height:' + totalH + 'px">' +
+            columnsHtml + nowLineHtml +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    // Wire block clicks → modal
+    box.querySelectorAll('.cal-block').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var id = el.getAttribute('data-id');
+        var b = lastBookings.find(function (x) { return x.id === id; });
+        if (b) openCalModal(b);
+      });
+    });
+  });
+}
+
+function openCalModal(b) {
+  var bg = document.getElementById('calModalBg');
+  document.getElementById('calModalTitle').textContent = b.userName;
+  var srcTxt = '';
+  if (b.source === 'walkin')      srcTxt = LANG === 'el' ? 'Walk-in' : 'Walk-in';
+  else if (b.source === 'phone')  srcTxt = LANG === 'el' ? 'Τηλεφωνική' : 'Phone';
+  else if (b.source === 'staff')  srcTxt = LANG === 'el' ? 'Υπάλληλος' : 'Staff';
+  else                            srcTxt = LANG === 'el' ? 'Online' : 'Online';
+  var hideEmail = !b.userEmail
+    || b.userEmail.indexOf('@walkin.invalid') !== -1
+    || b.userEmail.indexOf('@no-email.local') !== -1;
+  document.getElementById('calModalBody').innerHTML =
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Υπηρεσία' : 'Service') + '</span><span class="v">' + escapeHtml(b.serviceName) + '</span></div>' +
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Ώρα' : 'Time') + '</span><span class="v">' + b.time + ' · ' + (b.serviceDuration || 0) + ' min</span></div>' +
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Stylist' : 'Stylist') + '</span><span class="v">' + escapeHtml(b.staffName) + '</span></div>' +
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Τιμή' : 'Price') + '</span><span class="v">€' + b.servicePrice + '</span></div>' +
+    (b.userPhone ? '<div class="row"><span class="k">' + (LANG === 'el' ? 'Τηλέφωνο' : 'Phone') + '</span><span class="v">' + escapeHtml(b.userPhone) + '</span></div>' : '') +
+    (!hideEmail ? '<div class="row"><span class="k">Email</span><span class="v">' + escapeHtml(b.userEmail) + '</span></div>' : '') +
+    (b.notes ? '<div class="row"><span class="k">' + (LANG === 'el' ? 'Σημ.' : 'Notes') + '</span><span class="v">' + escapeHtml(b.notes) + '</span></div>' : '') +
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Πηγή' : 'Source') + '</span><span class="v">' + srcTxt + '</span></div>';
+
+  var statuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
+  var labels_en = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', 'no-show': 'No-show' };
+  var labels_el = { confirmed: 'Επιβεβ.', completed: 'Ολοκλ.', cancelled: 'Ακυρωμ.', 'no-show': 'Απουσία' };
+  var labels = LANG === 'el' ? labels_el : labels_en;
+  var sel = document.getElementById('calModalStatus');
+  sel.innerHTML = statuses.map(function (s) {
+    return '<option value="' + s + '"' + (s === b.status ? ' selected' : '') + '>' + labels[s] + '</option>';
+  }).join('');
+  sel.setAttribute('data-prev', b.status);
+  sel.setAttribute('data-id', b.id);
+  // Replace any prior onchange
+  sel.onchange = function () {
+    var newStatus = sel.value;
+    var prev = sel.getAttribute('data-prev');
+    var id = sel.getAttribute('data-id');
+    handleStatusChange(id, newStatus, prev, function (resolved, ok) {
+      if (ok) { sel.setAttribute('data-prev', resolved); bg.classList.remove('on'); }
+      else    { sel.value = prev; }
+    });
+  };
+  bg.classList.add('on');
+}
+
+// Close calendar modal
+document.getElementById('calModalClose').addEventListener('click', function () {
+  document.getElementById('calModalBg').classList.remove('on');
+});
+document.getElementById('calModalBg').addEventListener('click', function (e) {
+  if (e.target === this) this.classList.remove('on');
+});
 
 // Small modal asking whether to email the customer a review link.
 // Calls back with 'yes', 'no', or 'cancel'. Built once, reused; idempotent.
@@ -656,7 +1023,11 @@ function loadManualSlots() {
 }
 
 document.getElementById('mb_btn').addEventListener('click', function () {
-  var btn = this;
+  submitManualBooking(false);
+});
+
+function submitManualBooking(matchReal) {
+  var btn = document.getElementById('mb_btn');
   var body = {
     customerName:  document.getElementById('mb_name').value.trim(),
     customerEmail: document.getElementById('mb_email').value.trim() || null,
@@ -666,7 +1037,9 @@ document.getElementById('mb_btn').addEventListener('click', function () {
     date:          document.getElementById('mb_date').value,
     time:          document.getElementById('mb_time').value,
     notes:         document.getElementById('mb_notes').value.trim(),
+    source:        document.getElementById('mb_source').value || undefined,
     sendEmail:     document.getElementById('mb_sendEmail').checked,
+    matchRealCustomer: !!matchReal,
   };
   var err = document.getElementById('mb_err');
   err.style.display = 'none';
@@ -687,14 +1060,32 @@ document.getElementById('mb_btn').addEventListener('click', function () {
       document.getElementById('mb_email').value = '';
       document.getElementById('mb_phone').value = '';
       document.getElementById('mb_notes').value = '';
+      document.getElementById('mb_source').value = '';
       document.getElementById('mb_sendEmail').checked = false;
       loadManualSlots();
-    } else {
-      err.textContent = r.data.error || 'Failed';
-      err.style.display = 'flex';
+      return;
     }
+    // Special case: server tells us the email belongs to a real registered
+    // customer. Ask the staff member to confirm before attaching the booking
+    // to that customer's account.
+    if (r.status === 409 && r.data && r.data.code === 'EMAIL_OWNED_BY_REAL_USER') {
+      var msg = LANG === 'el'
+        ? 'Αυτό το email ανήκει σε εγγεγραμμένο πελάτη. Θέλετε να γίνει η κράτηση στον λογαριασμό του;'
+        : 'This email belongs to a registered customer. Attach the booking to their account?';
+      if (confirm(msg)) {
+        submitManualBooking(true);
+      } else {
+        err.textContent = LANG === 'el'
+          ? 'Αλλάξτε το email ή επιβεβαιώστε για να συνεχίσετε.'
+          : 'Change the email or confirm to continue.';
+        err.style.display = 'flex';
+      }
+      return;
+    }
+    err.textContent = r.data.error || 'Failed';
+    err.style.display = 'flex';
   });
-});
+}
 
 // ─────────────────────────────────────────────────────────────────────────
 //  SERVICES

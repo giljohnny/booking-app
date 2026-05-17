@@ -33,6 +33,59 @@
 .bk-status.cancelled { background: rgba(192,0,10,0.1); color: var(--er); }
 .bk-status.completed { background: rgba(4,120,87,0.1); color: var(--ok); }
 .bk-status.no-show   { background: rgba(180,83,9,0.1); color: var(--warn); }
+
+/* ── Review block (in-app) ───────────────────────────────────────────── */
+.rev-block {
+  margin-top: 0.7rem; padding: 0.7rem 0.8rem;
+  background: rgba(26,86,219,0.04); border-radius: 8px;
+  border: 1px solid rgba(26,86,219,0.12);
+}
+.rev-block .rev-prompt {
+  font-size: 0.78rem; color: var(--mu); margin-bottom: 0.5rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+}
+.rev-block .rev-prompt b { color: var(--ink); font-weight: 500; }
+.rev-stars { display: flex; gap: 0.2rem; }
+.rev-stars .rs {
+  cursor: pointer; font-size: 1.4rem; line-height: 1;
+  color: rgba(180,83,9,0.25); transition: color 0.12s, transform 0.12s;
+  background: none; border: none; padding: 0 0.05rem;
+}
+.rev-stars .rs.on, .rev-stars .rs:hover { color: var(--warn); }
+.rev-stars .rs:active { transform: scale(0.92); }
+.rev-block textarea {
+  width: 100%; margin-top: 0.5rem; padding: 0.5rem 0.6rem;
+  border: 1px solid var(--bo); border-radius: 6px; font: inherit;
+  font-size: 0.83rem; min-height: 60px; resize: vertical; box-sizing: border-box;
+  background: var(--w);
+}
+.rev-block .rev-actions {
+  display: flex; gap: 0.5rem; margin-top: 0.5rem;
+}
+.rev-block .rev-submit {
+  flex: 1; padding: 0.5rem 0.8rem; background: var(--blue); color: var(--w);
+  border: none; border-radius: 6px; font-size: 0.82rem; font-weight: 600;
+  cursor: pointer;
+}
+.rev-block .rev-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+.rev-block .rev-cancel {
+  padding: 0.5rem 0.8rem; background: transparent; color: var(--mu);
+  border: 1px solid var(--bo); border-radius: 6px; font-size: 0.82rem;
+  cursor: pointer;
+}
+.rev-block.submitted {
+  background: rgba(4,120,87,0.04);
+  border-color: rgba(4,120,87,0.15);
+}
+.rev-block.submitted .rev-prompt b { color: var(--ok); }
+.rev-summary-stars { color: var(--warn); font-size: 1.1rem; letter-spacing: 0.05em; }
+.rev-leave-btn {
+  margin-top: 0.5rem; padding: 0.42rem 0.85rem; background: var(--w);
+  border: 1px solid var(--blue); color: var(--blue);
+  border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+}
+.rev-leave-btn:hover { background: rgba(26,86,219,0.06); }
 </style>
 </head>
 <body>
@@ -85,6 +138,56 @@ function showTab(which) {
   document.getElementById('pane-wl').style.display = which === 'wl' ? 'block' : 'none';
 }
 
+// ── Status-change detection ─────────────────────────────────────────────
+// We track the last-seen status of every booking in localStorage. When the
+// listing reloads we compare against the snapshot and push an in-app
+// notification (via window.pushNotif) for each meaningful change. Cancel,
+// complete, and no-show all trigger; the user sees them in the bell dropdown.
+var LS_KEY = 'app_booking_status_snapshot_v1';
+function readSnapshot() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function writeSnapshot(snap) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(snap)); } catch (e) {}
+}
+function diffAndNotify(newBookings) {
+  var prev = readSnapshot();
+  var firstRun = !Object.keys(prev).length;
+  var next = {};
+  for (var i = 0; i < newBookings.length; i++) {
+    var b = newBookings[i];
+    next[b.id] = b.status;
+    var was = prev[b.id];
+    // Only notify on a real status change (not first-ever run, and not for
+    // bookings the snapshot has never seen).
+    if (!firstRun && was && was !== b.status) {
+      var labelEn = {
+        confirmed: 'Booking reactivated',
+        completed: 'Appointment completed',
+        cancelled: 'Booking cancelled',
+        'no-show': 'Marked as no-show',
+      }[b.status] || ('Status: ' + b.status);
+      var labelEl = {
+        confirmed: 'Επανενεργοποιήθηκε',
+        completed: 'Ολοκληρώθηκε',
+        cancelled: 'Ακυρώθηκε',
+        'no-show': 'Δεν εμφανιστήκατε',
+      }[b.status] || ('Κατάσταση: ' + b.status);
+      var bodyTxt = b.serviceName + ' · ' + b.date + ' ' + b.time + ' · ' + b.staffName;
+      window.pushNotif && window.pushNotif({
+        title: LANG === 'el' ? labelEl : labelEn,
+        body:  bodyTxt,
+        kind:  b.status === 'completed' ? 'ok' :
+               b.status === 'cancelled' ? 'err' :
+               b.status === 'no-show'   ? 'warn' : 'info',
+        url:   '/my-bookings',
+      });
+    }
+  }
+  writeSnapshot(next);
+}
+
 function loadBookings() {
   api('GET', '/api/bookings/mine').then(function (r) {
     if (r.status === 401) { location.href = '/login?redirect=/my-bookings'; return; }
@@ -96,10 +199,9 @@ function loadBookings() {
         (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
       return;
     }
-    // Defensive: coerce to array so a malformed response can't leave .filter()
-    // throwing silently (which would leave the spinner spinning forever).
     bookings = Array.isArray(r.data) ? r.data : [];
     document.getElementById('bkCount').textContent = bookings.filter(function (b) { return b.status !== 'cancelled'; }).length;
+    diffAndNotify(bookings);
     renderBookings();
   }).catch(function (err) {
     console.error('loadBookings failed:', err);
@@ -138,30 +240,154 @@ function renderBookings() {
       'no-show': LANG === 'el' ? 'Δεν εμφανίστηκε' : 'No-show',
     }[b.status] || b.status;
     var canCancel = b.status === 'confirmed' && (b.date + 'T' + b.time) > new Date().toISOString();
+
+    // Review affordance: only on completed bookings.
+    var revBlock = '';
+    if (b.status === 'completed') {
+      if (b.reviewSubmitted) {
+        var n = b.reviewRatingMine || 0;
+        var stars = '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+        revBlock =
+          '<div class="rev-block submitted">' +
+          '<div class="rev-prompt"><b>' + (LANG === 'el' ? 'Η αξιολόγησή σας' : 'Your review') + '</b>' +
+          '<span class="rev-summary-stars">' + stars + '</span></div>' +
+          '</div>';
+      } else if (b.reviewable) {
+        revBlock =
+          '<button class="rev-leave-btn" data-review-open="' + b.id + '">' +
+          '★ ' + (LANG === 'el' ? 'Αξιολογήστε αυτό το ραντεβού' : 'Leave a review') +
+          '</button>' +
+          '<div class="rev-block" id="revBox-' + b.id + '" style="display:none">' +
+            '<div class="rev-prompt"><b>' + (LANG === 'el' ? 'Πώς ήταν;' : 'How was it?') + '</b>' +
+            '<div class="rev-stars" data-rev-stars="' + b.id + '">' +
+              [1,2,3,4,5].map(function (n) {
+                return '<button class="rs" data-n="' + n + '" aria-label="' + n + ' star">★</button>';
+              }).join('') +
+            '</div></div>' +
+            '<textarea data-rev-comment="' + b.id + '" maxlength="300" placeholder="' +
+              (LANG === 'el' ? 'Προαιρετικό σχόλιο (έως 300 χαρακτήρες)' : 'Optional comment (up to 300 characters)') +
+              '"></textarea>' +
+            '<div class="rev-actions">' +
+              '<button class="rev-submit" data-rev-submit="' + b.id + '" disabled>' +
+                (LANG === 'el' ? 'Υποβολή' : 'Submit') + '</button>' +
+              '<button class="rev-cancel" data-rev-close="' + b.id + '">' +
+                (LANG === 'el' ? 'Άκυρο' : 'Cancel') + '</button>' +
+            '</div>' +
+          '</div>';
+      }
+    }
+
     return '<div class="card bk-card ' + b.status + '"><div class="card-row"><div style="flex:1;min-width:0">' +
       '<div class="card-title">' + escapeHtml(b.serviceName) + '</div>' +
       '<div class="bk-meta">' + b.date + ' · ' + b.time + ' · ' + escapeHtml(b.staffName) + ' · ' + b.serviceDuration + ' min</div>' +
       (b.notes ? '<div class="bk-meta" style="margin-top:0.3rem">📝 ' + escapeHtml(b.notes) + '</div>' : '') +
       '<div style="margin-top:0.5rem"><span class="bk-status ' + b.status + '">' + statusTxt + '</span></div>' +
+      revBlock +
       '</div>' +
-      (canCancel ? '<button class="btn-sm btn btn-ghost btn-danger" data-id="' + b.id + '" style="background:transparent;color:var(--er);border-color:rgba(192,0,10,0.3)">' +
+      (canCancel ? '<button class="btn-sm btn btn-ghost btn-danger" data-cancel-id="' + b.id + '" style="background:transparent;color:var(--er);border-color:rgba(192,0,10,0.3)">' +
         (LANG === 'el' ? 'Ακύρωση' : 'Cancel') + '</button>' : '') +
     '</div></div>';
   }).join('');
 
   // Wire cancel
-  var btns = box.querySelectorAll('button[data-id]');
-  for (var i = 0; i < btns.length; i++) {
-    btns[i].addEventListener('click', function () {
-      var id = this.getAttribute('data-id');
+  var cancelBtns = box.querySelectorAll('button[data-cancel-id]');
+  for (var i = 0; i < cancelBtns.length; i++) {
+    cancelBtns[i].addEventListener('click', function () {
+      var id = this.getAttribute('data-cancel-id');
       if (!confirm(LANG === 'el' ? 'Σίγουρα ακύρωση;' : 'Cancel this booking?')) return;
       var self = this; self.disabled = true; self.textContent = '…';
       api('DELETE', '/api/bookings/' + encodeURIComponent(id)).then(function (r) {
-        if (r.ok) { toast(LANG === 'el' ? 'Ακυρώθηκε' : 'Cancelled', 'ok'); loadBookings(); }
-        else { self.disabled = false; toast(r.data.error || 'Failed', 'err'); }
+        if (r.ok) {
+          toast(LANG === 'el' ? 'Ακυρώθηκε' : 'Cancelled', 'ok');
+          window.pushNotif && window.pushNotif({
+            title: LANG === 'el' ? 'Ακυρώθηκε' : 'Booking cancelled',
+            body:  LANG === 'el' ? 'Η κράτηση ακυρώθηκε από εσάς.' : 'You cancelled this booking.',
+            kind:  'info',
+          });
+          loadBookings();
+        } else {
+          self.disabled = false; toast(r.data.error || 'Failed', 'err');
+        }
       });
     });
   }
+
+  // Wire review block open/close/submit
+  wireReviewControls(box);
+}
+
+// ── Review controls (in-app) ───────────────────────────────────────────
+// Per-card state lives on the elements themselves (data-* attributes); no
+// per-card globals, so re-rendering the list is safe.
+function wireReviewControls(box) {
+  // Open
+  box.querySelectorAll('button[data-review-open]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-review-open');
+      var block = document.getElementById('revBox-' + id);
+      if (!block) return;
+      block.style.display = 'block';
+      btn.style.display = 'none';
+    });
+  });
+  // Stars
+  box.querySelectorAll('[data-rev-stars]').forEach(function (group) {
+    var id = group.getAttribute('data-rev-stars');
+    var stars = group.querySelectorAll('.rs');
+    stars.forEach(function (star) {
+      star.addEventListener('click', function () {
+        var n = parseInt(star.getAttribute('data-n'), 10);
+        group.setAttribute('data-rating', n);
+        stars.forEach(function (s, i) { s.classList.toggle('on', i < n); });
+        var submit = document.querySelector('[data-rev-submit="' + id + '"]');
+        if (submit) submit.disabled = !(n >= 1 && n <= 5);
+      });
+    });
+  });
+  // Close
+  box.querySelectorAll('button[data-rev-close]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-rev-close');
+      var block = document.getElementById('revBox-' + id);
+      var opener = document.querySelector('button[data-review-open="' + id + '"]');
+      if (block) block.style.display = 'none';
+      if (opener) opener.style.display = '';
+    });
+  });
+  // Submit
+  box.querySelectorAll('button[data-rev-submit]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-rev-submit');
+      var group = document.querySelector('[data-rev-stars="' + id + '"]');
+      var comment = document.querySelector('[data-rev-comment="' + id + '"]');
+      var rating = parseInt(group && group.getAttribute('data-rating'), 10);
+      if (!(rating >= 1 && rating <= 5)) {
+        toast(LANG === 'el' ? 'Επιλέξτε βαθμολογία' : 'Pick a rating first', 'err');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = LANG === 'el' ? 'Υποβολή…' : 'Submitting…';
+      api('POST', '/api/bookings/mine/' + encodeURIComponent(id) + '/review', {
+        rating: rating, comment: (comment && comment.value || '').slice(0, 300),
+      }).then(function (r) {
+        if (r.ok) {
+          toast(LANG === 'el' ? 'Ευχαριστούμε για την αξιολόγηση ★' : 'Thanks for your review ★', 'ok');
+          window.pushNotif && window.pushNotif({
+            title: LANG === 'el' ? 'Αξιολόγηση καταχωρήθηκε' : 'Review submitted',
+            body:  LANG === 'el' ? 'Ευχαριστούμε για το χρόνο σας.' : 'Thanks for sharing your experience.',
+            kind:  'ok',
+          });
+          loadBookings();
+        } else {
+          btn.disabled = false;
+          btn.textContent = LANG === 'el' ? 'Υποβολή' : 'Submit';
+          toast(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Αποτυχία' : 'Failed'), 'err');
+          // If the booking was already reviewed (409), refresh so the UI catches up.
+          if (r.status === 409) loadBookings();
+        }
+      });
+    });
+  });
 }
 
 function loadWaitlist() {
