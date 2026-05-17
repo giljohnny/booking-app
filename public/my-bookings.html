@@ -34,7 +34,7 @@
 .bk-status.completed { background: rgba(4,120,87,0.1); color: var(--ok); }
 .bk-status.no-show   { background: rgba(180,83,9,0.1); color: var(--warn); }
 
-/* ── Review block (in-app) ───────────────────────────────────────────── */
+/* Review block */
 .rev-block {
   margin-top: 0.7rem; padding: 0.7rem 0.8rem;
   background: rgba(26,86,219,0.04); border-radius: 8px;
@@ -113,6 +113,12 @@ window.renderTabnav('mine');
 var bookings = [];
 var waitlist = [];
 
+// Helper function to safely update element text content
+function safeSetText(id, text) {
+  var el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
 // Flash from URL
 (function () {
   var p = new URLSearchParams(location.search);
@@ -123,26 +129,40 @@ var waitlist = [];
     var b = document.createElement('div');
     b.className = 'banner banner-ok';
     b.textContent = flash;
-    document.getElementById('flashHolder').appendChild(b);
+    var flashHolder = document.getElementById('flashHolder');
+    if (flashHolder) flashHolder.appendChild(b);
     setTimeout(function () { b.style.transition = 'opacity 0.4s'; b.style.opacity = '0'; }, 3500);
-    setTimeout(function () { b.remove(); }, 4000);
+    setTimeout(function () { if (b.parentNode) b.remove(); }, 4000);
   }
 })();
 
-document.getElementById('tabBk').addEventListener('click', function () { showTab('bk'); });
-document.getElementById('tabWl').addEventListener('click', function () { showTab('wl'); });
-function showTab(which) {
-  document.getElementById('tabBk').classList.toggle('on', which === 'bk');
-  document.getElementById('tabWl').classList.toggle('on', which === 'wl');
-  document.getElementById('pane-bk').style.display = which === 'bk' ? 'block' : 'none';
-  document.getElementById('pane-wl').style.display = which === 'wl' ? 'block' : 'none';
+// Tab switching
+var tabBk = document.getElementById('tabBk');
+var tabWl = document.getElementById('tabWl');
+var paneBk = document.getElementById('pane-bk');
+var paneWl = document.getElementById('pane-wl');
+
+if (tabBk && tabWl && paneBk && paneWl) {
+  tabBk.addEventListener('click', function () { 
+    showTab('bk'); 
+  });
+  tabWl.addEventListener('click', function () { 
+    showTab('wl'); 
+  });
 }
 
-// ── Status-change detection ─────────────────────────────────────────────
-// We track the last-seen status of every booking in localStorage. When the
-// listing reloads we compare against the snapshot and push an in-app
-// notification (via window.pushNotif) for each meaningful change. Cancel,
-// complete, and no-show all trigger; the user sees them in the bell dropdown.
+function showTab(which) {
+  if (tabBk && tabWl) {
+    tabBk.classList.toggle('on', which === 'bk');
+    tabWl.classList.toggle('on', which === 'wl');
+  }
+  if (paneBk && paneWl) {
+    paneBk.style.display = which === 'bk' ? 'block' : 'none';
+    paneWl.style.display = which === 'wl' ? 'block' : 'none';
+  }
+}
+
+// Status-change detection
 var LS_KEY = 'app_booking_status_snapshot_v1';
 function readSnapshot() {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; }
@@ -159,8 +179,6 @@ function diffAndNotify(newBookings) {
     var b = newBookings[i];
     next[b.id] = b.status;
     var was = prev[b.id];
-    // Only notify on a real status change (not first-ever run, and not for
-    // bookings the snapshot has never seen).
     if (!firstRun && was && was !== b.status) {
       var labelEn = {
         confirmed: 'Booking reactivated',
@@ -175,59 +193,75 @@ function diffAndNotify(newBookings) {
         'no-show': 'Δεν εμφανιστήκατε',
       }[b.status] || ('Κατάσταση: ' + b.status);
       var bodyTxt = b.serviceName + ' · ' + b.date + ' ' + b.time + ' · ' + b.staffName;
-      window.pushNotif && window.pushNotif({
-        title: LANG === 'el' ? labelEl : labelEn,
-        body:  bodyTxt,
-        kind:  b.status === 'completed' ? 'ok' :
-               b.status === 'cancelled' ? 'err' :
-               b.status === 'no-show'   ? 'warn' : 'info',
-        url:   '/my-bookings',
-      });
+      if (window.pushNotif) {
+        window.pushNotif({
+          title: LANG === 'el' ? labelEl : labelEn,
+          body:  bodyTxt,
+          kind:  b.status === 'completed' ? 'ok' :
+                 b.status === 'cancelled' ? 'err' :
+                 b.status === 'no-show'   ? 'warn' : 'info',
+          url:   '/my-bookings',
+        });
+      }
     }
   }
   writeSnapshot(next);
 }
 
 function loadBookings() {
+  var pane = document.getElementById('pane-bk');
+  if (!pane) return;
+  
+  pane.innerHTML = '<div class="spinner"></div>';
+  
   api('GET', '/api/bookings/mine').then(function (r) {
-    if (r.status === 401) { location.href = '/login?redirect=/my-bookings'; return; }
+    if (r.status === 401) { 
+      location.href = '/login?redirect=/my-bookings'; 
+      return; 
+    }
     if (!r.ok) {
-      document.getElementById('pane-bk').innerHTML =
-        '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
-        (r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')) +
-        '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
-        (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
+      if (pane) {
+        pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
+          (r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')) +
+          '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
+          (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
+      }
       return;
     }
     bookings = Array.isArray(r.data) ? r.data : [];
-    document.getElementById('bkCount').textContent = bookings.filter(function (b) { return b.status !== 'cancelled'; }).length;
+    var activeCount = bookings.filter(function (b) { return b.status !== 'cancelled'; }).length;
+    safeSetText('bkCount', activeCount);
     diffAndNotify(bookings);
     renderBookings();
   }).catch(function (err) {
     console.error('loadBookings failed:', err);
-    document.getElementById('pane-bk').innerHTML =
-      '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
-      (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') +
-      '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
-      (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
+    if (pane) {
+      pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
+        (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') +
+        '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
+        (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
+    }
   });
 }
 
 function renderBookings() {
   var box = document.getElementById('pane-bk');
+  if (!box) return;
+  
   if (!bookings.length) {
-    box.innerHTML =
-      '<div class="card" style="text-align:center;padding:2rem 1rem">' +
+    box.innerHTML = '<div class="card" style="text-align:center;padding:2rem 1rem">' +
       '<p class="muted" style="margin-bottom:1rem">' + (LANG === 'el' ? 'Δεν έχετε ραντεβού ακόμα.' : 'No bookings yet.') + '</p>' +
       '<a href="/book" class="btn" style="max-width:200px;margin:0 auto" data-en="Book Now" data-el="Κράτηση Τώρα">' +
       (LANG === 'el' ? 'Κράτηση Τώρα' : 'Book Now') + '</a></div>';
     return;
   }
-  // Sort: upcoming first
+  
   var today = new Date().toISOString().split('T')[0];
   var sorted = bookings.slice().sort(function (a, b) {
-    var ka = a.date + a.time; var kb = b.date + b.time;
-    var ua = a.date >= today; var ub = b.date >= today;
+    var ka = a.date + a.time; 
+    var kb = b.date + b.time;
+    var ua = a.date >= today; 
+    var ub = b.date >= today;
     if (ua !== ub) return ua ? -1 : 1;
     return ua ? ka.localeCompare(kb) : kb.localeCompare(ka);
   });
@@ -241,20 +275,16 @@ function renderBookings() {
     }[b.status] || b.status;
     var canCancel = b.status === 'confirmed' && (b.date + 'T' + b.time) > new Date().toISOString();
 
-    // Review affordance: only on completed bookings.
     var revBlock = '';
     if (b.status === 'completed') {
       if (b.reviewSubmitted) {
         var n = b.reviewRatingMine || 0;
         var stars = '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
-        revBlock =
-          '<div class="rev-block submitted">' +
+        revBlock = '<div class="rev-block submitted">' +
           '<div class="rev-prompt"><b>' + (LANG === 'el' ? 'Η αξιολόγησή σας' : 'Your review') + '</b>' +
-          '<span class="rev-summary-stars">' + stars + '</span></div>' +
-          '</div>';
+          '<span class="rev-summary-stars">' + stars + '</span></div></div>';
       } else if (b.reviewable) {
-        revBlock =
-          '<button class="rev-leave-btn" data-review-open="' + b.id + '">' +
+        revBlock = '<button class="rev-leave-btn" data-review-open="' + b.id + '">' +
           '★ ' + (LANG === 'el' ? 'Αξιολογήστε αυτό το ραντεβού' : 'Leave a review') +
           '</button>' +
           '<div class="rev-block" id="revBox-' + b.id + '" style="display:none">' +
@@ -272,8 +302,7 @@ function renderBookings() {
                 (LANG === 'el' ? 'Υποβολή' : 'Submit') + '</button>' +
               '<button class="rev-cancel" data-rev-close="' + b.id + '">' +
                 (LANG === 'el' ? 'Άκυρο' : 'Cancel') + '</button>' +
-            '</div>' +
-          '</div>';
+            '</div></div>';
       }
     }
 
@@ -289,36 +318,37 @@ function renderBookings() {
     '</div></div>';
   }).join('');
 
-  // Wire cancel
+  // Wire cancel buttons
   var cancelBtns = box.querySelectorAll('button[data-cancel-id]');
   for (var i = 0; i < cancelBtns.length; i++) {
     cancelBtns[i].addEventListener('click', function () {
       var id = this.getAttribute('data-cancel-id');
       if (!confirm(LANG === 'el' ? 'Σίγουρα ακύρωση;' : 'Cancel this booking?')) return;
-      var self = this; self.disabled = true; self.textContent = '…';
+      var self = this; 
+      self.disabled = true; 
+      self.textContent = '…';
       api('DELETE', '/api/bookings/' + encodeURIComponent(id)).then(function (r) {
         if (r.ok) {
           toast(LANG === 'el' ? 'Ακυρώθηκε' : 'Cancelled', 'ok');
-          window.pushNotif && window.pushNotif({
-            title: LANG === 'el' ? 'Ακυρώθηκε' : 'Booking cancelled',
-            body:  LANG === 'el' ? 'Η κράτηση ακυρώθηκε από εσάς.' : 'You cancelled this booking.',
-            kind:  'info',
-          });
+          if (window.pushNotif) {
+            window.pushNotif({
+              title: LANG === 'el' ? 'Ακυρώθηκε' : 'Booking cancelled',
+              body:  LANG === 'el' ? 'Η κράτηση ακυρώθηκε από εσάς.' : 'You cancelled this booking.',
+              kind:  'info',
+            });
+          }
           loadBookings();
         } else {
-          self.disabled = false; toast(r.data.error || 'Failed', 'err');
+          self.disabled = false; 
+          toast(r.data.error || 'Failed', 'err');
         }
       });
     });
   }
 
-  // Wire review block open/close/submit
   wireReviewControls(box);
 }
 
-// ── Review controls (in-app) ───────────────────────────────────────────
-// Per-card state lives on the elements themselves (data-* attributes); no
-// per-card globals, so re-rendering the list is safe.
 function wireReviewControls(box) {
   // Open
   box.querySelectorAll('button[data-review-open]').forEach(function (btn) {
@@ -368,21 +398,23 @@ function wireReviewControls(box) {
       btn.disabled = true;
       btn.textContent = LANG === 'el' ? 'Υποβολή…' : 'Submitting…';
       api('POST', '/api/bookings/mine/' + encodeURIComponent(id) + '/review', {
-        rating: rating, comment: (comment && comment.value || '').slice(0, 300),
+        rating: rating, 
+        comment: (comment && comment.value || '').slice(0, 300),
       }).then(function (r) {
         if (r.ok) {
           toast(LANG === 'el' ? 'Ευχαριστούμε για την αξιολόγηση ★' : 'Thanks for your review ★', 'ok');
-          window.pushNotif && window.pushNotif({
-            title: LANG === 'el' ? 'Αξιολόγηση καταχωρήθηκε' : 'Review submitted',
-            body:  LANG === 'el' ? 'Ευχαριστούμε για το χρόνο σας.' : 'Thanks for sharing your experience.',
-            kind:  'ok',
-          });
+          if (window.pushNotif) {
+            window.pushNotif({
+              title: LANG === 'el' ? 'Αξιολόγηση καταχωρήθηκε' : 'Review submitted',
+              body:  LANG === 'el' ? 'Ευχαριστούμε για το χρόνο σας.' : 'Thanks for sharing your experience.',
+              kind:  'ok',
+            });
+          }
           loadBookings();
         } else {
           btn.disabled = false;
           btn.textContent = LANG === 'el' ? 'Υποβολή' : 'Submit';
           toast(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Αποτυχία' : 'Failed'), 'err');
-          // If the booking was already reviewed (409), refresh so the UI catches up.
           if (r.status === 409) loadBookings();
         }
       });
@@ -391,28 +423,40 @@ function wireReviewControls(box) {
 }
 
 function loadWaitlist() {
+  var pane = document.getElementById('pane-wl');
+  if (!pane) return;
+  
+  pane.innerHTML = '<div class="spinner"></div>';
+  
   api('GET', '/api/waitlist/mine').then(function (r) {
-    if (r.status === 401) { location.href = '/login?redirect=/my-bookings'; return; }
+    if (r.status === 401) { 
+      location.href = '/login?redirect=/my-bookings'; 
+      return; 
+    }
     if (!r.ok) {
-      document.getElementById('pane-wl').innerHTML =
-        '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er)">' +
-        (r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')) + '</p></div>';
+      if (pane) {
+        pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er)">' +
+          (r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')) + '</p></div>';
+      }
       return;
     }
     var raw = Array.isArray(r.data) ? r.data : [];
     waitlist = raw.filter(function (w) { return !w.notified; });
-    document.getElementById('wlCount').textContent = waitlist.length;
+    safeSetText('wlCount', waitlist.length);
     renderWaitlist();
   }).catch(function (err) {
     console.error('loadWaitlist failed:', err);
-    document.getElementById('pane-wl').innerHTML =
-      '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er)">' +
-      (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') + '</p></div>';
+    if (pane) {
+      pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er)">' +
+        (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') + '</p></div>';
+    }
   });
 }
 
 function renderWaitlist() {
   var box = document.getElementById('pane-wl');
+  if (!box) return;
+  
   if (!waitlist.length) {
     box.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted">' +
       (LANG === 'el' ? 'Δεν είστε σε λίστα αναμονής.' : "You're not on any waitlists.") + '</p></div>';
@@ -426,14 +470,21 @@ function renderWaitlist() {
       (LANG === 'el' ? 'Αφαίρεση' : 'Remove') + '</button>' +
     '</div></div>';
   }).join('');
+  
   var btns = box.querySelectorAll('button[data-id]');
   for (var i = 0; i < btns.length; i++) {
     btns[i].addEventListener('click', function () {
       var id = this.getAttribute('data-id');
-      var self = this; self.disabled = true;
+      var self = this; 
+      self.disabled = true;
       api('DELETE', '/api/waitlist/' + encodeURIComponent(id)).then(function (r) {
-        if (r.ok) { toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok'); loadWaitlist(); }
-        else { self.disabled = false; toast(r.data.error || 'Failed', 'err'); }
+        if (r.ok) { 
+          toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok'); 
+          loadWaitlist(); 
+        } else { 
+          self.disabled = false; 
+          toast(r.data.error || 'Failed', 'err'); 
+        }
       });
     });
   }
@@ -445,9 +496,15 @@ function escapeHtml(s) {
   });
 }
 
+// Initialize
 loadBookings();
 loadWaitlist();
-document.addEventListener('langchanged', function () { renderBookings(); renderWaitlist(); });
+
+// Language change handler
+document.addEventListener('langchanged', function () { 
+  renderBookings(); 
+  renderWaitlist(); 
+});
 </script>
 </body>
 </html>
