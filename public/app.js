@@ -157,10 +157,11 @@ function _buildNotifPanel() {
   var panel = document.createElement('div');
   panel.id = '_notifPanel';
   panel.style.cssText = [
-    'position:fixed', 'top:calc(var(--top-h, 56px) + env(safe-area-inset-top) + 4px)',
+    'position:fixed', 'top:calc(var(--top-h, 60px) + env(safe-area-inset-top) + 4px)',
     'right:8px', 'width:min(340px, calc(100vw - 16px))',
-    'background:#fff', 'border-radius:14px',
-    'box-shadow:0 8px 40px rgba(10,10,46,0.18)',
+    'background:#f3f1ec', 'border-radius:0',
+    'border:1px solid #b8893d',
+    'box-shadow:0 12px 40px rgba(28,20,50,0.25)',
     'z-index:200', 'overflow:hidden',
     'animation:_notifSlide 0.2s ease-out',
   ].join(';');
@@ -170,37 +171,37 @@ function _buildNotifPanel() {
   document.head.appendChild(style);
 
   var hdr = document.createElement('div');
-  hdr.style.cssText = 'padding:0.9rem 1rem 0.7rem;border-bottom:1px solid rgba(26,86,219,0.1);display:flex;justify-content:space-between;align-items:center;background:#0a0a2e;color:#fff';
-  hdr.innerHTML = '<span style="font-family:\'Cormorant Garamond\',serif;font-size:1.05rem;letter-spacing:.08em">' +
+  hdr.style.cssText = 'padding:0.9rem 1rem 0.7rem;border-bottom:1px solid rgba(184,137,61,0.4);display:flex;justify-content:space-between;align-items:center;background:#2c2156;color:#f3f1ec';
+  hdr.innerHTML = '<span style="font-family:\'GFS Didot\', \'Cormorant Garamond\', serif;font-size:1.15rem;letter-spacing:.14em">' +
     (LANG === 'el' ? 'Ειδοποιήσεις' : 'Notifications') + '</span>' +
-    '<button id="_notifClose" style="color:rgba(255,255,255,0.6);font-size:1.1rem;background:none;border:none;cursor:pointer;padding:0 0.2rem">✕</button>';
+    '<button id="_notifClose" style="color:rgba(243,234,212,0.7);font-size:1.1rem;background:none;border:none;cursor:pointer;padding:0 0.2rem">✕</button>';
 
   var body = document.createElement('div');
   body.style.cssText = 'max-height:380px;overflow-y:auto;overscroll-behavior:contain';
 
   if (!_notifStore.length) {
-    body.innerHTML = '<p style="padding:1.4rem;text-align:center;color:#9090b0;font-size:0.85rem">' +
+    body.innerHTML = '<p style="padding:1.4rem;text-align:center;color:#7b6e8a;font-size:0.85rem">' +
       (LANG === 'el' ? 'Δεν υπάρχουν ειδοποιήσεις.' : 'No notifications yet.') + '</p>';
   } else {
     _notifStore.forEach(function (n) {
       var item = document.createElement('div');
-      var kindColors = { ok: '#047857', info: '#1a56db', warn: '#b45309', err: '#c0000a' };
-      var color = kindColors[n.kind] || '#1a56db';
+      var kindColors = { ok: '#5b7a3e', info: '#4a3a86', warn: '#b8893d', err: '#a83232' };
+      var color = kindColors[n.kind] || '#4a3a86';
       var ago = _timeAgo(n.ts);
-      item.style.cssText = 'padding:0.8rem 1rem;border-bottom:1px solid rgba(26,86,219,0.07);cursor:' + (n.url ? 'pointer' : 'default');
+      item.style.cssText = 'padding:0.8rem 1rem;border-bottom:1px solid rgba(28,20,50,0.08);cursor:' + (n.url ? 'pointer' : 'default') + ';background:#fafaf6';
       item.innerHTML = '<div style="display:flex;gap:0.6rem;align-items:flex-start">' +
         '<div style="width:8px;height:8px;border-radius:50%;background:' + color + ';margin-top:5px;flex-shrink:0"></div>' +
         '<div style="flex:1;min-width:0">' +
-        '<div style="font-weight:500;font-size:0.88rem;color:#0a0a1e">' + _escHtml(n.title) + '</div>' +
-        (n.body ? '<div style="font-size:0.8rem;color:#7070a0;margin-top:2px">' + _escHtml(n.body) + '</div>' : '') +
-        '<div style="font-size:0.7rem;color:#b0b0c0;margin-top:4px">' + ago + '</div>' +
+        '<div style="font-family:\'GFS Didot\', serif;font-size:1.05rem;color:#1c1432">' + _escHtml(n.title) + '</div>' +
+        (n.body ? '<div style="font-size:0.8rem;color:#7b6e8a;margin-top:2px">' + _escHtml(n.body) + '</div>' : '') +
+        '<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.65rem;color:#a89cb4;margin-top:4px;letter-spacing:0.08em">' + ago + '</div>' +
         '</div></div>';
       if (n.url) item.addEventListener('click', function () { location.href = n.url; });
       body.appendChild(item);
     });
 
     var clearBtn = document.createElement('button');
-    clearBtn.style.cssText = 'width:100%;padding:0.7rem;text-align:center;font-size:0.8rem;color:#9090b0;border:none;background:none;cursor:pointer;border-top:1px solid rgba(26,86,219,0.07)';
+    clearBtn.style.cssText = 'width:100%;padding:0.7rem;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:#7b6e8a;border:none;background:#f3f1ec;cursor:pointer;border-top:1px solid rgba(28,20,50,0.08)';
     clearBtn.textContent = LANG === 'el' ? 'Εκκαθάριση' : 'Clear all';
     clearBtn.addEventListener('click', function () {
       _notifStore.length = 0; _saveNotifs(); panel.remove(); _updateBell();
@@ -258,8 +259,9 @@ window.renderTopbar = function (bizName) {
   badge.id = '_notifBadge';
   badge.style.cssText = [
     'position:absolute', 'top:-4px', 'right:-4px',
-    'background:#c0000a', 'color:#fff',
+    'background:#b8893d', 'color:#1c1432',
     'border-radius:99px', 'min-width:16px', 'height:16px',
+    'font-family:"JetBrains Mono", monospace',
     'font-size:0.6rem', 'font-weight:700',
     'display:none', 'align-items:center', 'justify-content:center',
     'pointer-events:none', 'padding:0 3px',

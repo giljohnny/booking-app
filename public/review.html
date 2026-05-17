@@ -3,44 +3,74 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a2e">
+<meta name="theme-color" content="#1a1244">
 <title>Leave a Review</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
-/* Star picker — buttons (not inputs) so the focus ring + a11y are simple. */
-.stars { display: flex; gap: 0.4rem; justify-content: center; margin: 1rem 0 1.4rem; }
+.stars { display: flex; gap: 0.5rem; justify-content: center; margin: 1rem 0 1.6rem; }
 .star-btn {
-  font-size: 2.3rem; line-height: 1;
-  color: rgba(0,0,0,0.18);
-  padding: 0.2rem 0.4rem; border-radius: 8px;
+  font-size: 2.6rem; line-height: 1;
+  color: rgba(184,137,61,0.22);
+  padding: 0.2rem 0.4rem;
   transition: color 0.15s, transform 0.1s;
   background: none; border: none; cursor: pointer;
 }
-.star-btn.on { color: #f5b400; }
+.star-btn.on { color: var(--gold); }
 .star-btn:active { transform: scale(0.92); }
-.star-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.star-btn:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 2px; }
 
-.char-count { font-size: 0.72rem; color: var(--mu); text-align: right; margin-top: 0.3rem; }
+.char-count {
+  font-family: var(--mono); font-size: 0.66rem;
+  letter-spacing: 0.1em; color: var(--mu);
+  text-align: right; margin-top: 0.3rem;
+}
 .char-count.over { color: var(--er); }
 
 .review-summary {
-  background: var(--cr); border-radius: 10px;
-  padding: 0.9rem 1rem; margin-bottom: 1rem;
-  font-size: 0.88rem;
+  background:
+    linear-gradient(155deg, #fafaf6 0%, #ebe7df 30%, #f4f1ea 55%, #e2ddd4 78%, #f5f2eb 100%);
+  border: 1.5px solid var(--gold);
+  padding: 6px;
+  margin-bottom: 1.2rem;
 }
-.review-summary .label { color: var(--mu); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
-.review-summary strong { display: block; margin-top: 0.15rem; }
+.review-summary-inner {
+  border: 1px solid var(--goldShd);
+  padding: 0.9rem 1rem;
+}
+.review-summary .label {
+  display: block; font-family: var(--mono);
+  font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--gold);
+}
+.review-summary strong {
+  display: block; font-family: var(--serif); font-weight: 400;
+  font-size: 1.25rem; margin-top: 4px; letter-spacing: -0.005em;
+  line-height: 1.15;
+}
 
-.done-card { text-align: center; padding: 2rem 1rem; }
-.done-card .big-star { font-size: 3rem; color: #f5b400; margin-bottom: 0.6rem; }
+.done-card {
+  text-align: center; padding: 2.4rem 1rem;
+  background:
+    linear-gradient(155deg, #fafaf6 0%, #ebe7df 30%, #f4f1ea 55%, #e2ddd4 78%, #f5f2eb 100%);
+  border: 1.5px solid var(--gold);
+}
+.done-card .big-star {
+  font-size: 3.6rem; color: var(--gold);
+  margin-bottom: 0.6rem; line-height: 1;
+}
 </style>
 </head>
 <body>
 
 <div class="screen screen-pad-bottom" style="padding-top:2rem;max-width:520px">
-  <h2 class="h1" style="text-align:center;margin-bottom:1.4rem"
-      data-en="Rate Your Visit" data-el="Αξιολογήστε την Επίσκεψη">Rate Your Visit</h2>
+  <span class="eyebrow" data-en="A small favor" data-el="Μια μικρή χάρη">Μια μικρή χάρη</span>
+  <h2 class="h1" style="text-align:left;margin-bottom:0.3rem"
+      data-en="Rate Your Visit" data-el="Αξιολογήστε την Επίσκεψη">Αξιολογήστε</h2>
+  <span class="bilingual-en" data-en="Rate Your Visit" data-el="Rate Your Visit">Rate Your Visit</span>
+  <div class="meander" style="margin: 1.2rem 0 1.2rem"></div>
 
   <div id="loading"><div class="spinner"></div></div>
 
@@ -52,38 +82,37 @@
 
   <div id="formBox" style="display:none">
     <div class="review-summary">
-      <span class="label" data-en="Stylist" data-el="Stylist">Stylist</span>
-      <strong id="sumStaff">—</strong>
-      <span class="label" style="margin-top:0.6rem;display:inline-block"
-            data-en="Service" data-el="Υπηρεσία">Service</span>
-      <strong id="sumService">—</strong>
+      <div class="review-summary-inner">
+        <span class="label" data-en="Stylist · Στυλίστα" data-el="Στυλίστα">Στυλίστα</span>
+        <strong id="sumStaff">—</strong>
+        <span class="label" style="margin-top:0.8rem"
+              data-en="Service · Υπηρεσία" data-el="Υπηρεσία">Υπηρεσία</span>
+        <strong id="sumService">—</strong>
+      </div>
     </div>
 
     <p class="section-label" style="text-align:center;margin-bottom:0.4rem"
-       data-en="How was it?" data-el="Πώς ήταν;">How was it?</p>
-    <div class="stars" id="starRow" role="radiogroup" aria-label="Rating">
-      <!-- 5 star buttons injected by JS — defining them in JS keeps the
-           keyboard-handler and click-handler binding in one place. -->
-    </div>
+       data-en="How was it? · Πώς ήταν;" data-el="Πώς ήταν;">Πώς ήταν;</p>
+    <div class="stars" id="starRow" role="radiogroup" aria-label="Rating"></div>
 
     <div class="field">
-      <label data-en="Comment (optional)" data-el="Σχόλιο (προαιρετικό)">Comment (optional)</label>
+      <label data-en="Comment (optional) · Σχόλιο" data-el="Σχόλιο (προαιρετικό)">Σχόλιο (προαιρετικό)</label>
       <textarea id="commentInp" maxlength="300" rows="4"
-                placeholder="What stood out about your visit?"></textarea>
+                placeholder="…"></textarea>
       <div class="char-count" id="charCount">0 / 300</div>
     </div>
 
     <button class="btn" id="submitBtn" disabled
-            data-en="Submit Review" data-el="Αποστολή">Submit Review</button>
+            data-en="Submit Review" data-el="Αποστολή">Αποστολή</button>
   </div>
 
   <div id="doneBox" style="display:none">
-    <div class="card done-card">
+    <div class="done-card">
       <div class="big-star">★</div>
-      <h3 class="h2" data-en="Thank you!" data-el="Ευχαριστούμε!">Thank you!</h3>
+      <h3 class="h2" data-en="Thank you" data-el="Ευχαριστούμε">Ευχαριστούμε</h3>
       <p class="muted" style="margin-top:0.5rem"
          data-en="Your review has been submitted."
-         data-el="Η αξιολόγησή σας υποβλήθηκε.">Your review has been submitted.</p>
+         data-el="Η αξιολόγησή σας υποβλήθηκε.">Η αξιολόγησή σας υποβλήθηκε.</p>
     </div>
   </div>
 </div>
@@ -100,19 +129,9 @@
       document.getElementById(k).style.display = (k === id) ? 'block' : 'none';
     });
   }
+  function fail(msg) { document.getElementById('errMsg').textContent = msg; show('errBox'); }
+  if (!token) { fail(LANG === 'el' ? 'Λείπει το token.' : 'Missing review token.'); return; }
 
-  function fail(msg) {
-    document.getElementById('errMsg').textContent = msg;
-    show('errBox');
-  }
-
-  if (!token) {
-    fail(LANG === 'el' ? 'Λείπει το token.' : 'Missing review token.');
-    return;
-  }
-
-  // Build 5 stars. Using buttons (not radios) so focus & click are simple.
-  // Keyboard: 1-5 sets rating; arrow keys move focus.
   function buildStars() {
     var row = document.getElementById('starRow');
     for (var i = 1; i <= 5; i++) {
@@ -122,9 +141,7 @@
       b.setAttribute('data-val', String(i));
       b.setAttribute('aria-label', i + ' star' + (i === 1 ? '' : 's'));
       b.textContent = '★';
-      b.addEventListener('click', function () {
-        setRating(parseInt(this.getAttribute('data-val'), 10));
-      });
+      b.addEventListener('click', function () { setRating(parseInt(this.getAttribute('data-val'), 10)); });
       row.appendChild(b);
     }
     document.addEventListener('keydown', function (e) {
@@ -136,13 +153,10 @@
   function setRating(v) {
     state.rating = v;
     var btns = document.querySelectorAll('.star-btn');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('on', (i + 1) <= v);
-    }
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', (i + 1) <= v);
     document.getElementById('submitBtn').disabled = !(v >= 1 && v <= 5);
   }
 
-  // Char counter (cosmetic — server also enforces 300)
   function bindCharCounter() {
     var ta = document.getElementById('commentInp');
     var cc = document.getElementById('charCount');
@@ -170,32 +184,18 @@
       state.submitting = false;
       btn.disabled = false;
       btn.textContent = LANG === 'el' ? 'Αποστολή' : 'Submit Review';
-      // 410 = already submitted, 404 = bad token — both terminal.
       if (r.status === 410 || r.status === 404) {
-        fail(r.data && r.data.error
-          ? r.data.error
-          : (LANG === 'el' ? 'Ο σύνδεσμος δεν είναι έγκυρος.' : 'This link is no longer valid.'));
+        fail(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Ο σύνδεσμος δεν είναι έγκυρος.' : 'This link is no longer valid.'));
       } else {
         toast(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Αποτυχία' : 'Failed'), 'err');
       }
     });
   }
 
-  // Load the booking summary (staff name, service) so the customer sees
-  // what they're reviewing. The token gates everything — no booking-id leak.
   api('GET', '/api/reviews/by-token/' + encodeURIComponent(token)).then(function (r) {
-    if (r.status === 404) {
-      fail(LANG === 'el' ? 'Ο σύνδεσμος δεν είναι έγκυρος.' : 'This review link is invalid or expired.');
-      return;
-    }
-    if (r.status === 410) {
-      fail(LANG === 'el' ? 'Η αξιολόγηση έχει ήδη υποβληθεί.' : 'This review has already been submitted.');
-      return;
-    }
-    if (!r.ok) {
-      fail(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.'));
-      return;
-    }
+    if (r.status === 404) { fail(LANG === 'el' ? 'Ο σύνδεσμος δεν είναι έγκυρος.' : 'This review link is invalid or expired.'); return; }
+    if (r.status === 410) { fail(LANG === 'el' ? 'Η αξιολόγηση έχει ήδη υποβληθεί.' : 'This review has already been submitted.'); return; }
+    if (!r.ok) { fail(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')); return; }
     var d = r.data || {};
     document.getElementById('sumStaff').textContent   = d.staffName   || '—';
     document.getElementById('sumService').textContent = d.serviceName || '—';

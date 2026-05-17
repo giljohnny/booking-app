@@ -3,95 +3,119 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a2e">
+<meta name="theme-color" content="#1a1244">
 <title>Account</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
-.avatar-big {
-  width: 80px; height: 80px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--blue), var(--bdp));
-  color: var(--w); display: flex; align-items: center; justify-content: center;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 2rem; margin: 0 auto 0.8rem;
+/* Oversized italic initial — Byzantine gold */
+.profile-block {
+  display: grid; grid-template-columns: 120px 1fr;
+  gap: 12px; align-items: flex-end;
+  padding-bottom: 1.2rem; margin-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+  position: relative;
 }
-.profile-name { text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 400; }
-.profile-email { text-align: center; color: var(--mu); font-size: 0.85rem; margin-bottom: 1.5rem; }
+.avatar-big {
+  width: 120px; height: 120px;
+  background: transparent; color: var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-style: italic;
+  font-size: 7rem; line-height: 0.85;
+  letter-spacing: -0.04em;
+  margin: 0;
+  border-radius: 0;
+  position: relative;
+}
+.avatar-big::after {
+  /* tiny sun in the corner */
+  content: ''; position: absolute; right: -4px; top: -6px;
+  width: 26px; height: 26px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a3a86' stroke-width='1.1'><circle cx='12' cy='12' r='4'/><line stroke-linecap='round' x1='12' y1='2' x2='12' y2='5'/><line stroke-linecap='round' x1='12' y1='19' x2='12' y2='22'/><line stroke-linecap='round' x1='2' y1='12' x2='5' y2='12'/><line stroke-linecap='round' x1='19' y1='12' x2='22' y2='12'/><line stroke-linecap='round' x1='5' y1='5' x2='7' y2='7'/><line stroke-linecap='round' x1='17' y1='17' x2='19' y2='19'/><line stroke-linecap='round' x1='19' y1='5' x2='17' y2='7'/><line stroke-linecap='round' x1='7' y1='17' x2='5' y2='19'/></svg>");
+  background-size: contain; background-repeat: no-repeat;
+}
+.profile-name {
+  font-family: var(--serif); font-size: 1.55rem; font-weight: 400;
+  letter-spacing: -0.005em; line-height: 1.1;
+}
+.profile-email {
+  font-family: var(--mono); font-size: 0.78rem; color: var(--mu);
+  margin-top: 4px; letter-spacing: 0.02em;
+}
+
+/* Menu items — typographic, no card chrome */
 .menu-item {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 0.95rem 0;
-  border-bottom: 1px solid var(--bo);
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
 .menu-item:last-child { border-bottom: none; }
-.menu-item:active { background: var(--cr); }
+.menu-item:active { background: var(--paperDp); }
+.menu-item .card-title { font-size: 1.2rem; }
+
 .card { animation: cardIn .35s ease both; }
 .card:nth-child(2) { animation-delay: .07s; }
 .card:nth-child(3) { animation-delay: .14s; }
 .card:nth-child(4) { animation-delay: .21s; }
-@keyframes cardIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+@keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-/* FIX: Proper spacing for buttons to prevent overlay */
 .account-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-}
-
-.account-actions .btn {
-  margin: 0;
-}
-
-.logout-section {
+  display: flex; flex-direction: column; gap: 0.7rem;
   margin-top: 1rem;
-  padding-top: 0.5rem;
 }
 
-/* Ensure proper spacing at bottom */
-.screen-pad-bottom {
-  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 2rem);
-}
+.logout-section { margin-top: 1.4rem; padding-top: 0.4rem; text-align: center; }
+
+.screen-pad-bottom { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 2rem); }
 </style>
 </head>
 <body>
 
 <div class="screen screen-pad-bottom">
-  <h2 class="h1" style="margin-bottom:1.4rem" data-en="Account" data-el="Λογαριασμός">Account</h2>
+  <span class="eyebrow" data-en="Member · Μέλος" data-el="Μέλος · Member">Μέλος · Member</span>
+  <h2 class="h1" data-en="Account" data-el="Λογαριασμός">Λογαριασμός</h2>
+  <span class="bilingual-en" style="font-size:1rem" data-en="Account" data-el="Account">Account</span>
+  <div class="meander" style="margin: 1rem 0 1.2rem"></div>
 
-  <div class="card" style="padding:1.4rem 1rem">
+  <!-- Profile block: giant initial + name -->
+  <div class="profile-block">
     <div class="avatar-big" id="avatar">?</div>
-    <div class="profile-name" id="profileName">—</div>
-    <div class="profile-email" id="profileEmail">—</div>
-
-    <div class="account-actions">
-      <a href="/my-bookings" class="btn btn-ghost" data-en="View My Bookings" data-el="Τα Ραντεβού μου">View My Bookings</a>
-      <a href="/book" class="btn" data-en="New Booking" data-el="Νέα Κράτηση">New Booking</a>
+    <div style="padding-bottom: 8px">
+      <div class="profile-name" id="profileName">—</div>
+      <div class="profile-email" id="profileEmail">—</div>
     </div>
+  </div>
+
+  <div class="account-actions" style="margin-bottom:1.4rem">
+    <a href="/my-bookings" class="btn btn-ghost" data-en="View My Bookings" data-el="Τα Ραντεβού μου">Τα Ραντεβού μου</a>
+    <a href="/book" class="btn" data-en="New Booking" data-el="Νέα Κράτηση">Νέα Κράτηση</a>
   </div>
 
   <!-- Editable profile -->
   <div class="card">
-    <p class="section-label" data-en="My Details" data-el="Τα Στοιχεία μου">My Details</p>
+    <p class="section-label" data-en="My Details · Στοιχεία" data-el="Τα Στοιχεία μου">Τα Στοιχεία μου</p>
     <div class="field">
-      <label data-en="Name" data-el="Όνομα">Name</label>
+      <label data-en="Name · Όνομα" data-el="Όνομα">Όνομα</label>
       <input type="text" id="ed_name" autocomplete="name">
     </div>
     <div class="field">
-      <label data-en="Phone" data-el="Τηλέφωνο">Phone</label>
+      <label data-en="Phone · Τηλέφωνο" data-el="Τηλέφωνο">Τηλέφωνο</label>
       <input type="tel" id="ed_phone" autocomplete="tel" placeholder="+30 ...">
     </div>
     <div class="field">
       <label data-en="Email" data-el="Email">Email</label>
-      <input type="email" id="ed_email" disabled style="background:var(--cr);color:var(--mu)">
+      <input type="email" id="ed_email" disabled style="background:var(--paperDp);color:var(--mu)">
     </div>
-    <button class="btn" id="saveProfileBtn" data-en="Save Changes" data-el="Αποθήκευση">Save Changes</button>
+    <button class="btn" id="saveProfileBtn" data-en="Save Changes" data-el="Αποθήκευση">Αποθήκευση</button>
   </div>
 
   <div class="card">
     <div class="menu-item" id="langItem">
       <div>
-        <div class="card-title" data-en="Language" data-el="Γλώσσα">Language</div>
+        <div class="card-title" data-en="Language · Γλώσσα" data-el="Γλώσσα">Γλώσσα</div>
         <div class="card-sub" id="langVal">English</div>
       </div>
       <button class="lang-btn" id="langInline"></button>
@@ -99,15 +123,14 @@
   </div>
 
   <div class="card" id="bizCard">
-    <p class="section-label" data-en="Business" data-el="Επιχείρηση">Business</p>
-    <div class="card-title" id="bizName">—</div>
-    <p class="card-sub" id="bizMeta" style="margin-top:0.3rem"></p>
+    <p class="section-label" data-en="Business · Επιχείρηση" data-el="Επιχείρηση">Επιχείρηση</p>
+    <div class="card-title" id="bizName" style="font-size:1.35rem">—</div>
+    <p class="card-sub" id="bizMeta" style="margin-top:0.4rem;font-family:var(--mono);font-size:0.75rem;line-height:1.6"></p>
   </div>
 
   <div class="logout-section">
-    <button class="btn btn-ghost btn-danger" id="logoutBtn"
-            style="background:transparent;color:var(--er);border-color:rgba(192,0,10,0.3);width:100%"
-            data-en="Sign Out" data-el="Αποσύνδεση">Sign Out</button>
+    <button class="btn-link btn-link-danger" id="logoutBtn"
+            data-en="Sign Out · Αποσύνδεση" data-el="Αποσύνδεση · Sign Out">Αποσύνδεση · Sign Out</button>
   </div>
 </div>
 
@@ -122,7 +145,9 @@ api('GET', '/api/me').then(function (r) {
     var name = r.data.name || 'You';
     document.getElementById('profileName').textContent = name;
     document.getElementById('profileEmail').textContent = r.data.email || '';
-    document.getElementById('avatar').textContent = name.split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+    // Single initial in big italic, period after — Byzantine-tasteful
+    var init = name.split(' ').map(function (w) { return w[0]; }).slice(0, 1).join('').toUpperCase();
+    document.getElementById('avatar').textContent = init + '.';
     document.getElementById('ed_name').value  = r.data.name  || '';
     document.getElementById('ed_phone').value = r.data.phone || '';
     document.getElementById('ed_email').value = r.data.email || '';
@@ -134,9 +159,9 @@ api('GET', '/api/config/public').then(function (r) {
   var c = r.data;
   document.getElementById('bizName').textContent = c.businessName || '';
   var meta = [];
-  if (c.address) meta.push('📍 ' + c.address);
-  if (c.phone)   meta.push('📞 ' + c.phone);
-  if (c.workingHours) meta.push('🕐 ' + c.workingHours.start + ' – ' + c.workingHours.end);
+  if (c.address) meta.push('◆ ' + c.address);
+  if (c.phone)   meta.push('☎ ' + c.phone);
+  if (c.workingHours) meta.push('● ' + c.workingHours.start + ' – ' + c.workingHours.end);
   document.getElementById('bizMeta').innerHTML = meta.join('<br>');
 });
 
@@ -153,7 +178,8 @@ document.getElementById('saveProfileBtn').addEventListener('click', function () 
     if (r.ok) {
       toast(LANG === 'el' ? 'Ενημερώθηκε ✓' : 'Updated ✓', 'ok');
       document.getElementById('profileName').textContent = name;
-      document.getElementById('avatar').textContent = name.split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+      var init = name.split(' ').map(function (w) { return w[0]; }).slice(0, 1).join('').toUpperCase();
+      document.getElementById('avatar').textContent = init + '.';
     } else {
       toast(r.data.error || 'Failed', 'err');
     }

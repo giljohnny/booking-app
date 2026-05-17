@@ -3,48 +3,95 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a2e">
+<meta name="theme-color" content="#1a1244">
 <title>Staff Sign In</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
-body { padding: 0; background: var(--bdp); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-.bg1, .bg2 { position: fixed; border-radius: 50%; pointer-events: none; }
-.bg1 { width: 600px; height: 600px; background: rgba(26,86,219,0.12); top: -200px; right: -200px; animation: p 4s ease-in-out infinite; }
-.bg2 { width: 400px; height: 400px; background: rgba(26,86,219,0.1);  bottom: -100px; left: -100px; animation: p 4s ease-in-out infinite 1.5s; }
-@keyframes p { 0%,100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.08); opacity: 0.85; } }
+body {
+  padding: 0; min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(ellipse at top right, rgba(226,185,107,0.18), transparent 50%),
+    linear-gradient(170deg, var(--purpleDp) 0%, var(--purpleDk) 100%);
+}
 .scard {
-  background: var(--w);
-  border-radius: 16px;
-  width: 100%; max-width: 360px;
-  overflow: hidden;
-  box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+  background: var(--paper);
+  width: 100%; max-width: 380px;
+  border: 1px solid var(--gold);
   margin: 1rem;
   position: relative; z-index: 1;
 }
-.stop { background: var(--bdp); padding: 2rem 1.6rem 1.6rem; text-align: center; }
-.stop h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.45rem; font-weight: 300; color: var(--w); margin: 0.6rem 0 0.25rem; }
-.stop .biz { font-family: 'Cormorant Garamond', serif; font-size: 0.95rem; letter-spacing: 0.14em; color: rgba(255,255,255,0.85); }
-.stop p { font-size: 0.76rem; color: rgba(255,255,255,0.38); }
+.stop {
+  background: linear-gradient(170deg, var(--purpleDp) 0%, var(--purpleDk) 100%);
+  padding: 2rem 1.6rem 1.6rem;
+  text-align: center;
+  position: relative;
+  border-bottom: 1px solid var(--gold);
+}
+.stop-sun {
+  position: absolute; top: 18px; right: 18px;
+  width: 44px; height: 44px; opacity: 0.85;
+}
+.stop h2 {
+  font-family: var(--serif);
+  font-size: 1.7rem; font-weight: 400;
+  color: var(--paper); margin: 0.6rem 0 0.25rem;
+  letter-spacing: -0.005em;
+}
+.stop h2 em { font-style: italic; color: var(--goldHi); }
+.stop .biz {
+  font-family: var(--serif); font-size: 0.95rem;
+  letter-spacing: 0.18em;
+  color: rgba(243,234,212,0.85);
+}
+.stop p {
+  font-family: var(--mono); font-size: 0.66rem;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgba(243,234,212,0.55); margin-top: 0.5rem;
+}
 .sbody { padding: 1.6rem; }
-.scard .lang-row { display: flex; justify-content: center; padding: 0.6rem; border-bottom: 1px solid var(--bo); }
-.scard .lang-btn { background: var(--w); border: 1.5px solid var(--bo); width: 36px; height: 24px; }
+.lang-row {
+  display: flex; justify-content: center;
+  padding: 0.6rem; border-bottom: 1px solid var(--line);
+}
+.lang-row .lang-btn {
+  background: var(--cardBg); border: 1px solid var(--lineHard);
+  width: 38px; height: 26px;
+}
+.back-link {
+  text-align: center; margin-top: 1rem;
+  font-family: var(--mono); font-size: 0.66rem;
+  letter-spacing: 0.18em; text-transform: uppercase;
+}
+.back-link a { color: var(--mu); border-bottom: 1px solid transparent; padding-bottom: 1px; }
+.back-link a:hover { color: var(--gold); border-color: var(--gold); }
 </style>
 </head>
 <body>
 
-<div class="bg1"></div><div class="bg2"></div>
-
 <div class="scard">
   <div class="stop">
-    <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
-      <circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>
-      <path d="M12 28 Q20 12 28 28" stroke="rgba(255,255,255,0.85)" stroke-width="1.5" fill="none"/>
-      <circle cx="20" cy="10" r="2" fill="rgba(255,255,255,0.7)"/>
-    </svg>
+    <div class="stop-sun" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="10" stroke="#e2b96b" stroke-width="1.4"/>
+        <g stroke="#e2b96b" stroke-width="1.2" stroke-linecap="round">
+          <line x1="32" y1="6"  x2="32" y2="14"/>
+          <line x1="32" y1="50" x2="32" y2="58"/>
+          <line x1="6"  y1="32" x2="14" y2="32"/>
+          <line x1="50" y1="32" x2="58" y2="32"/>
+          <line x1="13.5" y1="13.5" x2="19" y2="19"/>
+          <line x1="45" y1="45" x2="50.5" y2="50.5"/>
+          <line x1="50.5" y1="13.5" x2="45" y2="19"/>
+          <line x1="19" y1="45" x2="13.5" y2="50.5"/>
+        </g>
+      </svg>
+    </div>
     <div class="biz" id="bizName">STAFF PORTAL</div>
-    <h2 data-en="Sign In" data-el="Σύνδεση">Sign In</h2>
-    <p id="sub" data-en="Enter your staff key" data-el="Εισάγετε το κλειδί">Enter your staff key</p>
+    <h2 data-en-html="<em>Staff</em> Sign In" data-el-html="<em>Υπάλληλος</em> Σύνδεση"><em>Υπάλληλος</em> Σύνδεση</h2>
+    <p id="sub" data-en="Enter your staff key" data-el="Εισάγετε το κλειδί">Εισάγετε το κλειδί</p>
   </div>
 
   <div class="lang-row">
@@ -52,15 +99,17 @@ body { padding: 0; background: var(--bdp); min-height: 100vh; display: flex; ali
   </div>
 
   <div class="sbody">
+    <div class="meander" style="margin-bottom: 1rem"></div>
     <div class="banner banner-err" id="err" style="display:none"></div>
     <div class="field">
-      <label data-en="Staff Key" data-el="Κλειδί Υπαλλήλου">Staff Key</label>
+      <label data-en="Staff Key · Κλειδί" data-el="Κλειδί Υπαλλήλου">Κλειδί Υπαλλήλου</label>
       <input type="password" id="keyInp" placeholder="••••••••••••" autocomplete="current-password">
     </div>
-    <button class="btn" id="loginBtn" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
-    <p style="text-align:center;margin-top:1rem;font-size:0.8rem">
-      <a href="/" style="color:var(--mu)" data-en="← Back to site" data-el="← Πίσω στο site">← Back to site</a>
+    <button class="btn" id="loginBtn" data-en="Sign In" data-el="Σύνδεση">Σύνδεση</button>
+    <p class="back-link">
+      <a href="/" data-en="← Back to site" data-el="← Πίσω στο site">← Πίσω στο site</a>
     </p>
+    <div class="meander" style="margin-top: 1rem; opacity: 0.5"></div>
   </div>
 </div>
 

@@ -3,104 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a2e">
+<meta name="theme-color" content="#1a1244">
 <title>Sign In</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
 body { padding-bottom: env(safe-area-inset-bottom); }
-.auth-wrap {
-  min-height: 100vh;
-  display: flex; flex-direction: column;
-  background: linear-gradient(160deg, #0a0a2e 0%, #1a1a5e 100%);
-}
-.auth-top {
-  padding: 2.5rem 1.5rem 2rem;
-  text-align: center;
-  color: var(--w);
-}
-.auth-top h1 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.9rem; font-weight: 300; line-height: 1.15;
-  margin-bottom: 0.4rem;
-}
-.auth-top h1 em { font-style: italic; color: rgba(255,255,255,0.6); }
-.auth-top p { color: rgba(255,255,255,0.55); font-size: 0.88rem; }
-.auth-card {
-  flex: 1;
-  background: var(--w);
-  border-top-left-radius: 24px; border-top-right-radius: 24px;
-  padding: 1.6rem 1.2rem 2rem;
-}
-.auth-tabs {
-  display: flex; background: var(--cr);
-  border-radius: 10px; padding: 0.3rem;
-  margin-bottom: 1.4rem;
-}
-.auth-tab {
-  flex: 1; padding: 0.6rem; border-radius: 7px;
-  font-size: 0.88rem; font-weight: 500;
-  color: var(--mu); transition: all 0.15s;
-}
-.auth-tab.on { background: var(--w); color: var(--bdp); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-.lang-row { display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1rem; }
-.lang-row .lang-btn {
-  width: 36px; height: 24px;
-  background: var(--w); border: 1.5px solid var(--bo);
-}
-.divider { display: flex; align-items: center; gap: 0.8rem; margin: 1.2rem 0; color: var(--mu); font-size: 0.75rem; }
-.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--bo); }
-.btn-google {
-  background: var(--w); color: var(--tx);
-  border: 1.5px solid var(--bo);
-  display: flex; align-items: center; justify-content: center; gap: 0.6rem;
-}
-.btn-google:hover { background: var(--cr); }
-.staff-link {
-  text-align: center; margin-top: 1rem;
-  font-size: 0.8rem; color: var(--mu);
-}
-.staff-link a { color: var(--blue); text-decoration: underline; }
 
-/* Desktop: constrain auth card width */
-@media (min-width: 600px) {
-  body { background: linear-gradient(160deg, #0a0a2e 0%, #1a1a5e 100%); display:flex; align-items:center; justify-content:center; min-height:100vh; }
-  .auth-wrap { min-height:auto; width:100%; max-width:420px; border-radius:20px; overflow:hidden; box-shadow:0 24px 80px rgba(0,0,0,0.4); }
-  .auth-card { flex:none; }
+.auth-top {
+  position: relative;
+  padding: 2.5rem 1.5rem 2rem;
 }
-/* Entry animations */
+.auth-top-sun {
+  position: absolute; top: 22px; right: 18px;
+  width: 56px; height: 56px; opacity: 0.85;
+  pointer-events: none;
+}
+.auth-top-sun svg { width: 100%; height: 100%; }
+.auth-top .biz-mark {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  margin-bottom: 1rem;
+  color: rgba(243,234,212,0.85);
+}
+.auth-top .biz-mark span {
+  font-family: var(--serif); font-size: 0.95rem;
+  letter-spacing: 0.18em;
+}
+
+.lang-row {
+  display: flex; justify-content: center;
+  margin-bottom: 1rem;
+}
+.lang-row .lang-btn {
+  width: 38px; height: 26px;
+  background: var(--cardBg); border: 1px solid var(--lineHard);
+}
+
+.staff-link {
+  text-align: center; margin-top: 1.4rem;
+  font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.18em;
+  color: var(--mu); text-transform: uppercase;
+}
+.staff-link a { color: var(--purple); border-bottom: 1px solid var(--purple); padding-bottom: 1px; }
+.staff-link a:hover { color: var(--gold); border-color: var(--gold); }
+
+/* Auth entry */
 .auth-top { animation: authTopIn .4s ease both; }
 .auth-card { animation: authCardIn .4s .1s ease both; }
-@keyframes authTopIn { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:none} }
-@keyframes authCardIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
-.btn { transition: transform .12s, background .15s, box-shadow .15s; }
-.btn:hover:not([disabled]) { box-shadow: 0 4px 16px rgba(26,86,219,0.3); }
+@keyframes authTopIn { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+@keyframes authCardIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 </style>
 </head>
-<body>
+<body class="auth-body">
 
 <div class="auth-wrap">
   <div class="auth-top">
-    <div style="display:flex;align-items:center;justify-content:center;gap:0.6rem;margin-bottom:1rem">
-      <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
-        <circle cx="20" cy="20" r="18" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
-        <path d="M12 28 Q20 12 28 28" stroke="rgba(255,255,255,0.85)" stroke-width="1.5" fill="none"/>
-        <circle cx="20" cy="10" r="2" fill="rgba(255,255,255,0.7)"/>
+    <div class="auth-top-sun" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="10" stroke="#e2b96b" stroke-width="1.4"/>
+        <g stroke="#e2b96b" stroke-width="1.2" stroke-linecap="round">
+          <line x1="32" y1="6"  x2="32" y2="14"/>
+          <line x1="32" y1="50" x2="32" y2="58"/>
+          <line x1="6"  y1="32" x2="14" y2="32"/>
+          <line x1="50" y1="32" x2="58" y2="32"/>
+          <line x1="13.5" y1="13.5" x2="19" y2="19"/>
+          <line x1="45" y1="45" x2="50.5" y2="50.5"/>
+          <line x1="50.5" y1="13.5" x2="45" y2="19"/>
+          <line x1="19" y1="45" x2="13.5" y2="50.5"/>
+        </g>
       </svg>
-      <span id="bizName" style="font-family:'Cormorant Garamond',serif;font-size:1rem;letter-spacing:0.14em">YOUR BUSINESS</span>
     </div>
-    <h1 data-en-html="Welcome <em>back</em>" data-el-html="Καλώς <em>ορίσατε</em>">Welcome <em>back</em></h1>
-    <p data-en="Sign in to book your appointment" data-el="Συνδεθείτε για να κλείσετε ραντεβού">Sign in to book your appointment</p>
+
+    <div class="biz-mark">
+      <span id="bizName">YOUR BUSINESS</span>
+    </div>
+    <h1 data-en-html="Welcome <em>back</em>" data-el-html="Καλώς <em>ορίσατε</em>">Καλώς <em>ορίσατε</em></h1>
+    <p data-en="Sign in to book your appointment" data-el="Συνδεθείτε για να κλείσετε ραντεβού">Συνδεθείτε για να κλείσετε ραντεβού</p>
+    <div class="wave-line" style="margin-top:1.2rem;max-width:200px"></div>
   </div>
 
   <div class="auth-card">
+    <div class="meander" style="margin-bottom: 1.2rem"></div>
+
     <div class="lang-row">
       <button class="lang-btn" id="langToggle" aria-label="Switch language"></button>
     </div>
 
     <div class="auth-tabs">
-      <button class="auth-tab on" id="tabLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
-      <button class="auth-tab"    id="tabReg"   data-en="Register" data-el="Εγγραφή">Register</button>
+      <button class="auth-tab on" id="tabLogin" data-en="Sign In · Σύνδεση" data-el="Σύνδεση">Σύνδεση</button>
+      <button class="auth-tab"    id="tabReg"   data-en="Register · Εγγραφή" data-el="Εγγραφή">Εγγραφή</button>
     </div>
 
     <div id="errBox" class="banner banner-err" style="display:none"></div>
@@ -112,16 +105,16 @@ body { padding-bottom: env(safe-area-inset-bottom); }
         <input type="email" id="loginEmail" autocomplete="email">
       </div>
       <div class="field">
-        <label data-en="Password" data-el="Κωδικός">Password</label>
+        <label data-en="Password · Κωδικός" data-el="Κωδικός">Κωδικός</label>
         <input type="password" id="loginPass" autocomplete="current-password">
       </div>
-      <button class="btn" id="loginBtn" data-en="Sign In" data-el="Σύνδεση">Sign In</button>
+      <button class="btn" id="loginBtn" data-en="Sign In" data-el="Σύνδεση">Σύνδεση</button>
     </div>
 
     <!-- Register -->
     <div id="regForm" style="display:none">
       <div class="field">
-        <label data-en="Name" data-el="Όνομα">Name</label>
+        <label data-en="Name · Όνομα" data-el="Όνομα">Όνομα</label>
         <input type="text" id="regName" autocomplete="name">
       </div>
       <div class="field">
@@ -129,42 +122,42 @@ body { padding-bottom: env(safe-area-inset-bottom); }
         <input type="email" id="regEmail" autocomplete="email">
       </div>
       <div class="field">
-        <label data-en="Phone" data-el="Τηλέφωνο">Phone</label>
+        <label data-en="Phone · Τηλέφωνο" data-el="Τηλέφωνο">Τηλέφωνο</label>
         <input type="tel" id="regPhone" autocomplete="tel" placeholder="+30 ...">
       </div>
       <div class="field">
-        <label data-en="Password (8+ chars)" data-el="Κωδικός (8+ χαρακτήρες)">Password (8+ chars)</label>
+        <label data-en="Password (8+ chars) · Κωδικός" data-el="Κωδικός (8+ χαρακτήρες)">Κωδικός (8+ χαρακτήρες)</label>
         <input type="password" id="regPass" autocomplete="new-password">
       </div>
-      <button class="btn" id="regBtn" data-en="Create Account" data-el="Δημιουργία">Create Account</button>
+      <button class="btn" id="regBtn" data-en="Create Account" data-el="Δημιουργία">Δημιουργία</button>
     </div>
 
     <div id="googleSection">
-      <div class="divider"><span data-en="or" data-el="ή">or</span></div>
+      <div class="divider"><span data-en="or · ή" data-el="ή · or">ή · or</span></div>
       <button class="btn btn-google" id="googleBtn">
-        <svg width="18" height="18" viewBox="0 0 24 24">
+        <svg width="16" height="16" viewBox="0 0 24 24">
           <path fill="#4285F4" d="M21.35 11.1H12v3.8h5.35c-.5 2.4-2.4 3.85-5.35 3.85a6.45 6.45 0 1 1 0-12.9c1.6 0 3.05.6 4.15 1.55l2.85-2.85A10.4 10.4 0 0 0 12 1.5a10.5 10.5 0 1 0 0 21c5.95 0 10-4.2 10-10.2 0-.65-.05-1.25-.15-1.85z"/>
         </svg>
-        <span data-en="Continue with Google" data-el="Συνέχεια με Google">Continue with Google</span>
+        <span data-en="Continue with Google" data-el="Συνέχεια με Google">Συνέχεια με Google</span>
       </button>
     </div>
 
     <div class="staff-link">
-      <span data-en="Staff member?" data-el="Υπάλληλος;">Staff member?</span>
-      <a href="/staff/login" data-en="Sign in here" data-el="Συνδεθείτε εδώ">Sign in here</a>
+      <span data-en="Staff?" data-el="Υπάλληλος;">Υπάλληλος;</span>
+      <a href="/staff/login" data-en="Sign in here" data-el="Συνδεθείτε εδώ">Συνδεθείτε εδώ</a>
     </div>
+
+    <div class="meander" style="margin-top: 1.4rem; opacity: 0.5"></div>
   </div>
 </div>
 
 <script src="/app.js"></script>
 <script>
-// Initialise flag on the local toggle
 document.getElementById('langToggle').innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
 document.getElementById('langToggle').addEventListener('click', function () {
   setLang(LANG === 'en' ? 'el' : 'en');
 });
 
-// Tabs
 var tabLogin = document.getElementById('tabLogin'), tabReg = document.getElementById('tabReg');
 var loginForm = document.getElementById('loginForm'), regForm = document.getElementById('regForm');
 tabLogin.addEventListener('click', function () {
@@ -178,13 +171,9 @@ tabReg.addEventListener('click', function () {
   hideErr();
 });
 
-function showErr(msg) {
-  var b = document.getElementById('errBox');
-  b.textContent = msg; b.style.display = 'flex';
-}
+function showErr(msg) { var b = document.getElementById('errBox'); b.textContent = msg; b.style.display = 'flex'; }
 function hideErr() { document.getElementById('errBox').style.display = 'none'; }
 
-// URL-flag (e.g. ?error=google)
 var p = new URLSearchParams(location.search);
 if (p.get('error') === 'google') showErr(LANG === 'el' ? 'Αποτυχία σύνδεσης Google.' : 'Google sign-in failed.');
 
@@ -193,7 +182,6 @@ function getRedirect() {
   return p.get('redirect') || '/book';
 }
 
-// Login
 document.getElementById('loginBtn').addEventListener('click', function () {
   hideErr();
   var btn = this, e = document.getElementById('loginEmail').value.trim(),
@@ -207,7 +195,6 @@ document.getElementById('loginBtn').addEventListener('click', function () {
   });
 });
 
-// Register
 document.getElementById('regBtn').addEventListener('click', function () {
   hideErr();
   var btn = this,
@@ -230,7 +217,6 @@ document.getElementById('googleBtn').addEventListener('click', function () {
   location.href = '/auth/google?redirect=' + encodeURIComponent(rd);
 });
 
-// Load business name
 api('GET', '/api/config/public').then(function (r) {
   if (r.ok && r.data && r.data.businessName) {
     var name = r.data.businessName.toUpperCase();
@@ -238,9 +224,6 @@ api('GET', '/api/config/public').then(function (r) {
     document.title = r.data.businessName;
   }
 });
-
-// Hide Google section if not configured (best-effort heuristic: just leave it visible;
-// if it isn't configured the click will hit /login?error=google after passport bounces)
 </script>
 </body>
 </html>
