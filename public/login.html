@@ -14,263 +14,228 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="/icons/og-image.svg">
-<title>Welcome</title>
+<title>Sign In</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
-<!-- Leaflet 1.9.4 -->
-<link rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin="">
 <style>
-/* Hero entry */
-.hero { animation: heroIn .5s ease both; }
-.hero h1 { animation: heroIn .5s .1s ease both; }
-.hero p   { animation: heroIn .5s .2s ease both; }
-.hero .hero-next { animation: heroIn .5s .3s ease both; }
-.hero-sun { animation: sunIn .6s .1s ease both; }
-@keyframes heroIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes sunIn  { from { opacity: 0; transform: scale(0.6) rotate(-20deg); } to { opacity: 0.85; transform: none; } }
+body { padding-bottom: env(safe-area-inset-bottom); }
 
-.hero-sun {
-  position: absolute; top: 20px; right: 18px;
-  width: 56px; height: 56px;
-  opacity: 0.85;
-}
-.hero-sun svg { width: 100%; height: 100%; }
-
-/* "Today" block — sits below the aegean panel on cream */
-.today-block { padding: 1.2rem 0 0.4rem; }
-.today-open {
-  display: flex; align-items: baseline; gap: 12px;
-  margin-top: 6px;
-}
-.today-open .open-word {
-  font-family: var(--serif); font-style: italic; font-size: 1.9rem; color: var(--purple);
-}
-.today-open .open-hours { font-family: var(--mono); font-size: 0.85rem; color: var(--mu); }
-
-/* Visit block */
-.visit-grid {
-  display: grid; grid-template-columns: 1fr 100px;
-  gap: 14px; margin-top: 0.8rem;
-  align-items: stretch;
-}
-.visit-addr-text {
-  font-family: var(--serif); font-size: 1.15rem; line-height: 1.25;
-  margin-top: 0.4rem;
-}
-.visit-phone {
-  font-family: var(--mono); font-size: 0.78rem; color: var(--mu); margin-top: 0.5rem;
-}
-.visit-phone a { color: var(--purple); }
-.visit-phone a:hover { color: var(--gold); }
-
-/* Map card */
-.map-card {
-  padding: 0;
-  overflow: hidden;
+.auth-top {
   position: relative;
-  z-index: 1;
-  background: var(--cardBg);
-  border: 1px solid var(--gold);
+  padding: 2.5rem 1.5rem 2rem;
 }
-.map-frame {
-  width: 100%;
-  height: 154px;
-  background: var(--paperDp);
-  position: relative;
-  overflow: hidden;
+.auth-top-sun {
+  position: absolute; top: 22px; right: 18px;
+  width: 56px; height: 56px; opacity: 0.85;
+  pointer-events: none;
 }
-@media (min-width: 720px) {
-  .map-frame { height: 224px; }
+.auth-top-sun svg { width: 100%; height: 100%; }
+.auth-top .biz-mark {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  margin-bottom: 1rem;
+  color: rgba(243,234,212,0.85);
 }
-#shopMap { width: 100%; height: 100%; position: relative; z-index: 1; }
-.leaflet-control-container { z-index: 2; }
-.leaflet-control-attribution {
-  background: rgba(250,250,246,0.85) !important;
-  color: #555 !important;
-  font-size: 9px !important;
-  padding: 0 3px !important;
-  z-index: 2;
+.auth-top .biz-mark span {
+  font-family: var(--serif); font-size: 0.95rem;
+  letter-spacing: 0.18em;
 }
-.leaflet-map-pane { z-index: 1; }
-.leaflet-top, .leaflet-bottom { z-index: 2; }
 
-.map-footer {
-  padding: 0.9rem 1rem 1rem;
-  display: flex; flex-direction: column; gap: 0.5rem;
-  background: var(--cardBg);
+.lang-row {
+  display: flex; justify-content: center;
+  margin-bottom: 1rem;
 }
-.map-footer .addr-line {
-  font-size: 0.92rem; color: var(--ink);
-  font-family: var(--serif);
-  display: flex; align-items: flex-start; gap: 0.5rem;
-  line-height: 1.3;
+.lang-row .lang-btn {
+  width: 38px; height: 26px;
+  background: var(--cardBg); border: 1px solid var(--lineHard);
 }
-.map-footer .addr-line .pin { color: var(--gold); flex-shrink: 0; margin-top: 2px; }
-.map-footer .phone-line {
-  font-family: var(--mono); font-size: 0.76rem; color: var(--mu);
-  display: flex; align-items: center; gap: 0.5rem;
-}
-.map-footer .phone-line a { color: var(--purple); }
 
-.map-fallback { padding: 1rem; text-align: left; }
+.staff-link {
+  text-align: center; margin-top: 1.4rem;
+  font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.18em;
+  color: var(--mu); text-transform: uppercase;
+}
+.staff-link a { color: var(--purple); border-bottom: 1px solid var(--purple); padding-bottom: 1px; }
+.staff-link a:hover { color: var(--gold); border-color: var(--gold); }
 
-body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); }
+/* Auth entry */
+.auth-top { animation: authTopIn .4s ease both; }
+.auth-card { animation: authCardIn .4s .1s ease both; }
+@keyframes authTopIn { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+@keyframes authCardIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 </style>
 </head>
-<body>
+<body class="auth-body">
 
-<div class="screen screen-pad-bottom">
-  <section class="hero">
-    <span class="eyebrow">Athens · since 2014</span>
+<div class="auth-wrap">
+  <div class="auth-top">
+    <div class="auth-top-sun" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="10" stroke="#e2b96b" stroke-width="1.4"/>
+        <g stroke="#e2b96b" stroke-width="1.2" stroke-linecap="round">
+          <line x1="32" y1="6"  x2="32" y2="14"/>
+          <line x1="32" y1="50" x2="32" y2="58"/>
+          <line x1="6"  y1="32" x2="14" y2="32"/>
+          <line x1="50" y1="32" x2="58" y2="32"/>
+          <line x1="13.5" y1="13.5" x2="19" y2="19"/>
+          <line x1="45" y1="45" x2="50.5" y2="50.5"/>
+          <line x1="50.5" y1="13.5" x2="45" y2="19"/>
+          <line x1="19" y1="45" x2="13.5" y2="50.5"/>
+        </g>
+      </svg>
+    </div>
 
-    <h1 data-en-html="The art of <em>looking</em><br>your finest"
-        data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
+    <div class="biz-mark">
+      <span id="bizName">YOUR BUSINESS</span>
+    </div>
+    <h1 data-en-html="Welcome <em>back</em>" data-el-html="Καλώς <em>ορίσατε</em>">Καλώς <em>ορίσατε</em></h1>
+    <p data-en="Sign in to book your appointment" data-el="Συνδεθείτε για να κλείσετε ραντεβού">Συνδεθείτε για να κλείσετε ραντεβού</p>
+  </div>
 
-    <p data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
-       data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.">Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.</p>
+  <div class="auth-card">
 
-    <a href="/book" class="hero-next" id="heroNext" aria-label="Book now">
-      <div style="flex:1;min-width:0">
-        <div class="hn-label" data-en="Book your visit" data-el="Κλείστε ραντεβού">Κλείστε ραντεβού</div>
-        <div class="hn-when" data-en="Book Now" data-el="Κράτηση τώρα">Κράτηση τώρα</div>
-        <div class="hn-meta" data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · σε λιγότερο από ένα λεπτό</div>
+    <div class="lang-row">
+      <button class="lang-btn" id="langToggle" aria-label="Switch language"></button>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab on" id="tabLogin" data-en="Sign In · Σύνδεση" data-el="Σύνδεση">Σύνδεση</button>
+      <button class="auth-tab"    id="tabReg"   data-en="Register · Εγγραφή" data-el="Εγγραφή">Εγγραφή</button>
+    </div>
+
+    <div id="errBox" class="banner banner-err" style="display:none"></div>
+
+    <!-- Login -->
+    <div id="loginForm">
+      <div class="field">
+        <label data-en="Email" data-el="Email">Email</label>
+        <input type="email" id="loginEmail" autocomplete="email">
       </div>
-      <div class="hn-arrow" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M5 12h14M13 5l7 7-7 7"/>
+      <div class="field">
+        <label data-en="Password · Κωδικός" data-el="Κωδικός">Κωδικός</label>
+        <input type="password" id="loginPass" autocomplete="current-password">
+      </div>
+      <button class="btn" id="loginBtn" data-en="Sign In" data-el="Σύνδεση">Σύνδεση</button>
+    </div>
+
+    <!-- Register -->
+    <div id="regForm" style="display:none">
+      <div class="field">
+        <label data-en="Name · Όνομα" data-el="Όνομα">Όνομα</label>
+        <input type="text" id="regName" autocomplete="name">
+      </div>
+      <div class="field">
+        <label data-en="Email" data-el="Email">Email</label>
+        <input type="email" id="regEmail" autocomplete="email">
+      </div>
+      <div class="field">
+        <label data-en="Phone · Τηλέφωνο" data-el="Τηλέφωνο">Τηλέφωνο</label>
+        <input type="tel" id="regPhone" autocomplete="tel" placeholder="+30 ...">
+      </div>
+      <div class="field">
+        <label data-en="Password (8+ chars) · Κωδικός" data-el="Κωδικός (8+ χαρακτήρες)">Κωδικός (8+ χαρακτήρες)</label>
+        <input type="password" id="regPass" autocomplete="new-password">
+      </div>
+      <button class="btn" id="regBtn" data-en="Create Account" data-el="Δημιουργία">Δημιουργία</button>
+    </div>
+
+    <div id="googleSection">
+      <div class="divider"><span data-en="or · ή" data-el="ή · or">ή · or</span></div>
+      <button class="btn btn-google" id="googleBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M21.35 11.1H12v3.8h5.35c-.5 2.4-2.4 3.85-5.35 3.85a6.45 6.45 0 1 1 0-12.9c1.6 0 3.05.6 4.15 1.55l2.85-2.85A10.4 10.4 0 0 0 12 1.5a10.5 10.5 0 1 0 0 21c5.95 0 10-4.2 10-10.2 0-.65-.05-1.25-.15-1.85z"/>
         </svg>
-      </div>
-    </a>
-  </section>
-
-  <!-- Today -->
-  <div class="today-block">
-    <span class="eyebrow" data-en="Today" data-el="Σήμερα">Σήμερα</span>
-    <div class="today-open">
-      <span class="open-word" data-en="Open" data-el="Ανοιχτά">Ανοιχτά</span>
-      <span class="open-hours" id="todayHours">10:00 — 19:00</span>
+        <span data-en="Continue with Google" data-el="Συνέχεια με Google">Συνέχεια με Google</span>
+      </button>
     </div>
-  </div>
 
-  <!-- Map card (hidden until config loads + coords are present) -->
-  <div id="visitBox" style="display:none;margin-top:1.4rem">
-    <span class="eyebrow" data-en="Visit Us · Επισκεφθείτε" data-el="Επισκεφθείτε · Visit Us">Επισκεφθείτε · Visit Us</span>
-    <div class="card map-card">
-      <div class="map-frame">
-        <div id="shopMap" aria-label="Map showing the shop location"></div>
-      </div>
-      <div class="map-footer">
-        <div class="addr-line">
-          <span class="pin" aria-hidden="true">◆</span>
-          <span id="bizAddr"></span>
-        </div>
-        <div class="phone-line" id="phoneRow" style="display:none">
-          <span aria-hidden="true">☎</span>
-          <a id="bizPhone" href="#"></a>
-        </div>
-        <a id="directionsBtn" href="#" target="_blank" rel="noopener" class="btn-link"
-           style="margin-top:0.3rem"
-           data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Άνοιγμα στους Χάρτες</a>
-      </div>
+    <div class="staff-link">
+      <span data-en="Staff?" data-el="Υπάλληλος;">Υπάλληλος;</span>
+      <a href="/staff/login" data-en="Sign in here" data-el="Συνδεθείτε εδώ">Συνδεθείτε εδώ</a>
     </div>
-  </div>
 
-  <!-- Address-only fallback (no coordinates configured yet) -->
-  <div id="addrFallback" class="card map-fallback" style="display:none;margin-top:1.4rem">
-    <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε μας">Επισκεφθείτε μας</span>
-    <p id="bizAddrFb" style="font-family:var(--serif);font-size:1.1rem;margin:0.5rem 0 0.4rem"></p>
-    <p id="bizPhoneFb" class="muted" style="display:none;margin-bottom:0.6rem;font-family:var(--mono);font-size:0.78rem"></p>
-    <a id="directionsBtnFb" href="#" target="_blank" rel="noopener" class="btn-link"
-       data-en="Get Directions" data-el="Οδηγίες">Οδηγίες</a>
   </div>
 </div>
 
 <script src="/app.js"></script>
-<!-- Leaflet JS - loaded with defer -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-        crossorigin="" defer></script>
 <script>
-window.renderTopbar('YOUR BUSINESS');
-window.renderTabnav('home');
+document.getElementById('langToggle').innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
+document.getElementById('langToggle').addEventListener('click', function () {
+  setLang(LANG === 'en' ? 'el' : 'en');
+});
 
-// Build maps URL
-function buildMapsUrl(lat, lng, address) {
-  if (lat != null && lng != null) {
-    return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
-  }
-  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address || '');
+var tabLogin = document.getElementById('tabLogin'), tabReg = document.getElementById('tabReg');
+var loginForm = document.getElementById('loginForm'), regForm = document.getElementById('regForm');
+tabLogin.addEventListener('click', function () {
+  tabLogin.classList.add('on'); tabReg.classList.remove('on');
+  loginForm.style.display = 'block'; regForm.style.display = 'none';
+  hideErr();
+});
+tabReg.addEventListener('click', function () {
+  tabReg.classList.add('on'); tabLogin.classList.remove('on');
+  regForm.style.display = 'block'; loginForm.style.display = 'none';
+  hideErr();
+});
+
+// showErrLang(en, el) stores both translations on the element so a language
+// toggle re-translates the visible error automatically.
+function showErrLang(en, el) {
+  var b = document.getElementById('errBox');
+  setLangText(b, en, el);
+  b.style.display = 'flex';
+}
+function showErr(msg) { var b = document.getElementById('errBox'); b.textContent = msg; b.removeAttribute('data-en'); b.removeAttribute('data-el'); b.style.display = 'flex'; }
+function hideErr() { document.getElementById('errBox').style.display = 'none'; }
+
+var p = new URLSearchParams(location.search);
+if (p.get('error') === 'google') showErrLang('Google sign-in failed.', 'Αποτυχία σύνδεσης Google.');
+
+function getRedirect() {
+  var p = new URLSearchParams(location.search);
+  return p.get('redirect') || '/book';
 }
 
-var _mapInitTried = false;
-function tryInitMap(lat, lng, label) {
-  if (_mapInitTried) return;
-  if (typeof L === 'undefined') return;
-  _mapInitTried = true;
-  setTimeout(function() {
-    var container = document.getElementById('shopMap');
-    if (!container) return;
-    var map = L.map('shopMap', {
-      center: [lat, lng],
-      zoom: 16,
-      scrollWheelZoom: false,
-      tap: true,
-      attributionControl: true,
-      zoomControl: true,
-    });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    }).addTo(map);
-    L.marker([lat, lng]).addTo(map).bindPopup(label || 'Here').openPopup();
-    map.on('click', function () { window.open(buildMapsUrl(lat, lng, label), '_blank', 'noopener'); });
-    setTimeout(function() { map.invalidateSize(); }, 100);
-  }, 100);
-}
+document.getElementById('loginBtn').addEventListener('click', function () {
+  hideErr();
+  var btn = this, e = document.getElementById('loginEmail').value.trim(),
+      pw = document.getElementById('loginPass').value;
+  if (!e || !pw) return showErrLang('All fields required.', 'Συμπληρώστε όλα τα πεδία.');
+  btn.disabled = true;
+  api('POST', '/auth/login', { email: e, password: pw }).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) location.href = r.data.redirect || getRedirect();
+    else showErr(r.data.error || 'Sign-in failed');
+  });
+});
+
+document.getElementById('regBtn').addEventListener('click', function () {
+  hideErr();
+  var btn = this,
+      n = document.getElementById('regName').value.trim(),
+      e = document.getElementById('regEmail').value.trim(),
+      pw = document.getElementById('regPass').value;
+  if (!n || !e || !pw) return showErrLang('All fields required.', 'Συμπληρώστε όλα τα πεδία.');
+  if (pw.length < 8)   return showErrLang('Password must be 8+ characters.', 'Ο κωδικός πρέπει να έχει 8+ χαρακτήρες.');
+  btn.disabled = true;
+  var ph = document.getElementById('regPhone').value.trim();
+  api('POST', '/auth/register', { name: n, email: e, password: pw, phone: ph }).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) location.href = r.data.redirect || getRedirect();
+    else showErr(r.data.error || 'Registration failed');
+  });
+});
+
+document.getElementById('googleBtn').addEventListener('click', function () {
+  var rd = getRedirect();
+  location.href = '/auth/google?redirect=' + encodeURIComponent(rd);
+});
 
 api('GET', '/api/config/public').then(function (r) {
-  if (!r.ok || !r.data) return;
-  var c = r.data;
-  var hasCoords  = c.lat != null && c.lng != null;
-  var hasAddress = !!(c.address && c.address.trim());
-
-  // Update today's hours from config
-  if (c.workingHours && c.workingHours.start && c.workingHours.end) {
-    var el = document.getElementById('todayHours');
-    if (el) el.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
-  }
-
-  if (hasCoords) {
-    var visitBox = document.getElementById('visitBox');
-    visitBox.style.display = 'block';
-    document.getElementById('bizAddr').textContent = c.address || '';
-    document.getElementById('directionsBtn').href = buildMapsUrl(c.lat, c.lng, c.address);
-    if (c.phone) {
-      document.getElementById('phoneRow').style.display = 'flex';
-      var p = document.getElementById('bizPhone');
-      p.textContent = c.phone;
-      p.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
-    }
-    if (typeof L !== 'undefined') {
-      tryInitMap(c.lat, c.lng, c.businessName || c.address);
-    } else {
-      var leafletScript = document.querySelector('script[src*="leaflet.js"]');
-      if (leafletScript) leafletScript.addEventListener('load', function () { tryInitMap(c.lat, c.lng, c.businessName || c.address); });
-    }
-  } else if (hasAddress) {
-    document.getElementById('addrFallback').style.display = 'block';
-    document.getElementById('bizAddrFb').textContent = c.address;
-    document.getElementById('directionsBtnFb').href = buildMapsUrl(null, null, c.address);
-    if (c.phone) {
-      var pfb = document.getElementById('bizPhoneFb');
-      pfb.style.display = 'block';
-      pfb.textContent = c.phone;
-    }
+  if (r.ok && r.data && r.data.businessName) {
+    var name = r.data.businessName.toUpperCase();
+    document.getElementById('bizName').textContent = name;
+    document.title = r.data.businessName;
   }
 });
 </script>

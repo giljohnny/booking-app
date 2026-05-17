@@ -14,510 +14,225 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="/icons/og-image.svg">
-<title>My Bookings</title>
+<title>Leave a Review</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
-/* Sub-tabs (Upcoming / Waitlist) — editorial underline style */
-.sub-tabs {
-  display: flex; gap: 1.4rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0.6rem;
+.stars { display: flex; gap: 0.5rem; justify-content: center; margin: 1rem 0 1.6rem; }
+.star-btn {
+  font-size: 2.6rem; line-height: 1;
+  color: rgba(184,137,61,0.22);
+  padding: 0.2rem 0.4rem;
+  transition: color 0.15s, transform 0.1s;
+  background: none; border: none; cursor: pointer;
 }
-.sub-tab {
-  flex: 0 0 auto; text-align: left;
-  padding: 0.4rem 0;
-  margin-bottom: -7px;
-  background: transparent; border: none;
-  border-bottom: 2px solid transparent;
-  font-family: var(--serif); font-size: 1.15rem;
-  color: var(--mu); transition: all 0.15s; cursor: pointer;
-}
-.sub-tab.on { color: var(--ink); border-bottom-color: var(--gold); font-style: italic; }
-.sub-tab .count {
-  font-family: var(--mono); font-style: normal;
-  margin-left: 0.4rem;
-  font-size: 0.7rem; color: var(--mu);
-  letter-spacing: 0.05em;
-}
-.sub-tab.on .count { color: var(--gold); }
+.star-btn.on { color: var(--gold); }
+.star-btn:active { transform: scale(0.92); }
+.star-btn:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 2px; }
 
-/* Booking card — editorial row, date as big italic serif on left */
-.bk-card {
-  display: grid; grid-template-columns: 72px 1fr;
-  gap: 14px;
-  padding: 1rem 0;
-  margin-bottom: 0;
-  border-bottom: 1px solid var(--line);
-  border-left: none;
-  border-radius: 0;
-  background: transparent;
-  align-items: flex-start;
-}
-.bk-card.cancelled { opacity: 0.55; }
-.bk-card.completed { opacity: 0.78; }
-.bk-card .card-row { display: contents; }
-
-/* The "date on left" treatment: hijack the first child's positioning */
-.bk-card > .card-row > div:first-child {
-  /* The JS-generated structure puts everything inside one div, so we style
-     the meta line and date inside via classes below. */
-}
-.bk-card .card-title {
-  font-family: var(--serif); font-size: 1.3rem; line-height: 1.1; letter-spacing: -0.005em;
-}
-.bk-meta {
-  font-family: var(--mono); font-size: 0.74rem; color: var(--mu);
-  margin-top: 0.35rem; letter-spacing: 0.05em;
-}
-
-/* Status pill — small mono label */
-.bk-status {
-  display: inline-block; padding: 0.18rem 0.55rem;
-  border-radius: 0;
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.18em;
-  text-transform: uppercase; font-weight: 500;
-  border: 1px solid var(--line);
-}
-.bk-status.confirmed { background: rgba(74,58,134,0.08); color: var(--purple); border-color: rgba(74,58,134,0.3); }
-.bk-status.cancelled { background: rgba(168,50,50,0.08); color: var(--er); border-color: rgba(168,50,50,0.3); }
-.bk-status.completed { background: rgba(91,122,62,0.08); color: var(--ok); border-color: rgba(91,122,62,0.3); }
-.bk-status.no-show   { background: rgba(184,137,61,0.08); color: var(--goldShd); border-color: rgba(184,137,61,0.3); }
-
-/* Review block (inline beneath a completed booking) */
-.rev-block {
-  margin-top: 0.7rem; padding: 0.8rem 0.9rem;
-  background: rgba(74,58,134,0.04);
-  border: 1px solid rgba(74,58,134,0.18);
-}
-.rev-block .rev-prompt {
-  font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase;
-  color: var(--mu); margin-bottom: 0.5rem;
-  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-}
-.rev-block .rev-prompt b {
-  font-family: var(--serif); font-weight: 400; font-style: italic;
-  font-size: 1rem; letter-spacing: 0; text-transform: none; color: var(--ink);
-}
-.rev-stars { display: flex; gap: 0.25rem; }
-.rev-stars .rs {
-  cursor: pointer; font-size: 1.5rem; line-height: 1;
-  color: rgba(184,137,61,0.28);
-  padding: 0 0.05rem; background: none; border: none;
-  transition: color 0.12s, transform 0.12s;
-}
-.rev-stars .rs.on, .rev-stars .rs:hover { color: var(--gold); }
-.rev-stars .rs:active { transform: scale(0.92); }
-.rev-block textarea {
-  width: 100%; margin-top: 0.5rem; padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line); border-radius: 0;
-  font-family: var(--sans); font-size: 0.88rem; min-height: 64px;
-  resize: vertical; box-sizing: border-box;
-  background: var(--cardBg);
-}
-.rev-block textarea:focus { border-color: var(--gold); outline: none; }
-.rev-block .rev-actions { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
-.rev-block .rev-submit {
-  flex: 1; padding: 0.55rem 0.9rem;
-  background: var(--purpleDp); color: var(--paper);
-  border: 1px solid var(--gold);
-  font-family: var(--serif); font-size: 0.95rem; cursor: pointer;
-}
-.rev-block .rev-submit:disabled { opacity: 0.45; cursor: not-allowed; }
-.rev-block .rev-cancel {
-  padding: 0.55rem 0.9rem; background: transparent;
-  color: var(--mu); border: 1px solid var(--line);
-  font-family: var(--sans); font-size: 0.88rem; cursor: pointer;
-}
-.rev-block.submitted {
-  background: rgba(91,122,62,0.05);
-  border-color: rgba(91,122,62,0.25);
-}
-.rev-block.submitted .rev-prompt b { color: var(--ok); }
-.rev-summary-stars { color: var(--gold); font-size: 1.1rem; letter-spacing: 0.06em; }
-
-.rev-leave-btn {
-  margin-top: 0.5rem; padding: 0.4rem 0.8rem;
-  background: transparent;
-  border: none;
-  color: var(--gold);
+.char-count {
   font-family: var(--mono); font-size: 0.66rem;
-  letter-spacing: 0.2em; text-transform: uppercase;
-  border-bottom: 1px solid var(--gold); padding-bottom: 4px;
-  cursor: pointer;
-  display: inline-flex; align-items: center; gap: 0.35rem;
+  letter-spacing: 0.1em; color: var(--mu);
+  text-align: right; margin-top: 0.3rem;
 }
-.rev-leave-btn:hover { color: var(--goldShd); border-color: var(--goldShd); }
+.char-count.over { color: var(--er); }
+
+.review-summary {
+  background:
+    linear-gradient(155deg, #fafaf6 0%, #ebe7df 30%, #f4f1ea 55%, #e2ddd4 78%, #f5f2eb 100%);
+  border: 1.5px solid var(--gold);
+  padding: 6px;
+  margin-bottom: 1.2rem;
+}
+.review-summary-inner {
+  border: 1px solid var(--goldShd);
+  padding: 0.9rem 1rem;
+}
+.review-summary .label {
+  display: block; font-family: var(--mono);
+  font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--gold);
+}
+.review-summary strong {
+  display: block; font-family: var(--serif); font-weight: 400;
+  font-size: 1.25rem; margin-top: 4px; letter-spacing: -0.005em;
+  line-height: 1.15;
+}
+
+.done-card {
+  text-align: center; padding: 2.4rem 1rem;
+  background:
+    linear-gradient(155deg, #fafaf6 0%, #ebe7df 30%, #f4f1ea 55%, #e2ddd4 78%, #f5f2eb 100%);
+  border: 1.5px solid var(--gold);
+}
+.done-card .big-star {
+  font-size: 3.6rem; color: var(--gold);
+  margin-bottom: 0.6rem; line-height: 1;
+}
 </style>
 </head>
 <body>
 
-<div class="screen screen-pad-bottom">
-  <span class="eyebrow" data-en="Your appointments" data-el="Τα ραντεβού σας">Τα ραντεβού σας</span>
-  <h2 class="h1" data-en="Bookings" data-el="Ραντεβού">Ραντεβού</h2>
-  <span class="bilingual-en" style="font-size:1rem" data-en="My Bookings" data-el="My Bookings">My Bookings</span>
+<div class="screen screen-pad-bottom" style="padding-top:2rem;max-width:520px">
+  <span class="eyebrow" data-en="A small favor" data-el="Μια μικρή χάρη">Μια μικρή χάρη</span>
+  <h2 class="h1" style="text-align:left;margin-bottom:0.3rem"
+      data-en="Rate Your Visit" data-el="Αξιολογήστε την Επίσκεψη">Αξιολογήστε</h2>
+  <span class="bilingual-en" data-en="Rate Your Visit" data-el="Rate Your Visit">Rate Your Visit</span>
 
-  <div class="sub-tabs">
-    <button class="sub-tab on" id="tabBk" data-en="Upcoming · Επερχόμενα" data-el="Επερχόμενα">Επερχόμενα<span class="count" id="bkCount">0</span></button>
-    <button class="sub-tab" id="tabWl" data-en="Waitlist · Αναμονή" data-el="Αναμονή">Αναμονή<span class="count" id="wlCount">0</span></button>
+  <div id="loading"><div class="spinner"></div></div>
+
+  <div id="errBox" style="display:none">
+    <div class="card" style="text-align:center;padding:1.6rem">
+      <p class="muted" id="errMsg" style="color:var(--er)">—</p>
+    </div>
   </div>
 
-  <div id="flashHolder"></div>
+  <div id="formBox" style="display:none">
+    <div class="review-summary">
+      <div class="review-summary-inner">
+        <span class="label" data-en="Stylist · Στυλίστα" data-el="Στυλίστα">Στυλίστα</span>
+        <strong id="sumStaff">—</strong>
+        <span class="label" style="margin-top:0.8rem"
+              data-en="Service · Υπηρεσία" data-el="Υπηρεσία">Υπηρεσία</span>
+        <strong id="sumService">—</strong>
+      </div>
+    </div>
 
-  <section id="pane-bk"><div class="spinner"></div></section>
-  <section id="pane-wl" style="display:none"><div class="spinner"></div></section>
+    <p class="section-label" style="text-align:center;margin-bottom:0.4rem"
+       data-en="How was it? · Πώς ήταν;" data-el="Πώς ήταν;">Πώς ήταν;</p>
+    <div class="stars" id="starRow" role="radiogroup" aria-label="Rating"></div>
+
+    <div class="field">
+      <label data-en="Comment (optional) · Σχόλιο" data-el="Σχόλιο (προαιρετικό)">Σχόλιο (προαιρετικό)</label>
+      <textarea id="commentInp" maxlength="300" rows="4"
+                placeholder="…"></textarea>
+      <div class="char-count" id="charCount">0 / 300</div>
+    </div>
+
+    <button class="btn" id="submitBtn" disabled
+            data-en="Submit Review" data-el="Αποστολή">Αποστολή</button>
+  </div>
+
+  <div id="doneBox" style="display:none">
+    <div class="done-card">
+      <div class="big-star">★</div>
+      <h3 class="h2" data-en="Thank you" data-el="Ευχαριστούμε">Ευχαριστούμε</h3>
+      <p class="muted" style="margin-top:0.5rem"
+         data-en="Your review has been submitted."
+         data-el="Η αξιολόγησή σας υποβλήθηκε.">Η αξιολόγησή σας υποβλήθηκε.</p>
+    </div>
+  </div>
 </div>
 
 <script src="/app.js"></script>
 <script>
-window.renderTopbar('YOUR BUSINESS');
-window.renderTabnav('mine');
-
-var bookings = [];
-var waitlist = [];
-
-function safeSetText(id, text) {
-  var el = document.getElementById(id);
-  if (el) el.textContent = text;
-}
-
 (function () {
-  var p = new URLSearchParams(location.search);
-  var flash = '';
-  if (p.get('booked') === '1') flash = LANG === 'el' ? 'Κράτηση επιβεβαιώθηκε ✓' : 'Booking confirmed ✓';
-  if (p.get('wait')   === '1') flash = LANG === 'el' ? 'Λίστα αναμονής αποθηκεύτηκε ✓' : 'Waitlist saved ✓';
-  if (flash) {
-    var b = document.createElement('div');
-    b.className = 'banner banner-ok';
-    b.textContent = flash;
-    var flashHolder = document.getElementById('flashHolder');
-    if (flashHolder) flashHolder.appendChild(b);
-    setTimeout(function () { b.style.transition = 'opacity 0.4s'; b.style.opacity = '0'; }, 3500);
-    setTimeout(function () { if (b.parentNode) b.remove(); }, 4000);
+  var params = new URLSearchParams(location.search);
+  var token = params.get('token');
+  var state = { rating: 0, submitting: false };
+
+  function show(id) {
+    ['loading', 'errBox', 'formBox', 'doneBox'].forEach(function (k) {
+      document.getElementById(k).style.display = (k === id) ? 'block' : 'none';
+    });
   }
+  function failLang(en, el) {
+    var m = document.getElementById('errMsg');
+    setLangText(m, en, el);
+    show('errBox');
+  }
+  function fail(msg) {
+    var m = document.getElementById('errMsg');
+    m.textContent = msg;
+    m.removeAttribute('data-en');
+    m.removeAttribute('data-el');
+    show('errBox');
+  }
+  if (!token) { failLang('Missing review token.', 'Λείπει το token.'); return; }
+
+  function buildStars() {
+    var row = document.getElementById('starRow');
+    for (var i = 1; i <= 5; i++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'star-btn';
+      b.setAttribute('data-val', String(i));
+      b.setAttribute('aria-label', i + ' star' + (i === 1 ? '' : 's'));
+      b.textContent = '★';
+      b.addEventListener('click', function () { setRating(parseInt(this.getAttribute('data-val'), 10)); });
+      row.appendChild(b);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (state.submitting) return;
+      if (e.key >= '1' && e.key <= '5') setRating(parseInt(e.key, 10));
+    });
+  }
+
+  function setRating(v) {
+    state.rating = v;
+    var btns = document.querySelectorAll('.star-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', (i + 1) <= v);
+    document.getElementById('submitBtn').disabled = !(v >= 1 && v <= 5);
+  }
+
+  function bindCharCounter() {
+    var ta = document.getElementById('commentInp');
+    var cc = document.getElementById('charCount');
+    ta.addEventListener('input', function () {
+      var n = ta.value.length;
+      cc.textContent = n + ' / 300';
+      cc.classList.toggle('over', n > 300);
+    });
+  }
+
+  function submit() {
+    if (state.submitting) return;
+    if (!(state.rating >= 1 && state.rating <= 5)) return;
+    state.submitting = true;
+    var btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    setLangText(btn, 'Submitting…', 'Αποστολή…');
+
+    api('POST', '/api/reviews/submit', {
+      token: token,
+      rating: state.rating,
+      comment: (document.getElementById('commentInp').value || '').slice(0, 300),
+    }).then(function (r) {
+      if (r.ok) { show('doneBox'); return; }
+      state.submitting = false;
+      btn.disabled = false;
+      setLangText(btn, 'Submit Review', 'Αποστολή');
+      if (r.status === 410 || r.status === 404) {
+        if (r.data && r.data.error) fail(r.data.error);
+        else failLang('This link is no longer valid.', 'Ο σύνδεσμος δεν είναι έγκυρος.');
+      } else {
+        toast(r.data && r.data.error ? r.data.error : t('Failed', 'Αποτυχία'), 'err');
+      }
+    });
+  }
+
+  api('GET', '/api/reviews/by-token/' + encodeURIComponent(token)).then(function (r) {
+    if (r.status === 404) { failLang('This review link is invalid or expired.', 'Ο σύνδεσμος δεν είναι έγκυρος.'); return; }
+    if (r.status === 410) { failLang('This review has already been submitted.', 'Η αξιολόγηση έχει ήδη υποβληθεί.'); return; }
+    if (!r.ok) {
+      if (r.data && r.data.error) fail(r.data.error);
+      else failLang('Failed to load.', 'Σφάλμα φόρτωσης.');
+      return;
+    }
+    var d = r.data || {};
+    document.getElementById('sumStaff').textContent   = d.staffName   || '—';
+    document.getElementById('sumService').textContent = d.serviceName || '—';
+    buildStars();
+    bindCharCounter();
+    document.getElementById('submitBtn').addEventListener('click', submit);
+    show('formBox');
+  }).catch(function (err) {
+    console.error('review load failed:', err);
+    failLang('Network error.', 'Σφάλμα δικτύου.');
+  });
 })();
-
-var tabBk = document.getElementById('tabBk');
-var tabWl = document.getElementById('tabWl');
-var paneBk = document.getElementById('pane-bk');
-var paneWl = document.getElementById('pane-wl');
-
-if (tabBk && tabWl && paneBk && paneWl) {
-  tabBk.addEventListener('click', function () { showTab('bk'); });
-  tabWl.addEventListener('click', function () { showTab('wl'); });
-}
-
-function showTab(which) {
-  if (tabBk && tabWl) {
-    tabBk.classList.toggle('on', which === 'bk');
-    tabWl.classList.toggle('on', which === 'wl');
-  }
-  if (paneBk && paneWl) {
-    paneBk.style.display = which === 'bk' ? 'block' : 'none';
-    paneWl.style.display = which === 'wl' ? 'block' : 'none';
-  }
-}
-
-// Status-change detection
-var LS_KEY = 'app_booking_status_snapshot_v1';
-function readSnapshot() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { return {}; } }
-function writeSnapshot(snap) { try { localStorage.setItem(LS_KEY, JSON.stringify(snap)); } catch (e) {} }
-function diffAndNotify(newBookings) {
-  var prev = readSnapshot();
-  var firstRun = !Object.keys(prev).length;
-  var next = {};
-  for (var i = 0; i < newBookings.length; i++) {
-    var b = newBookings[i];
-    next[b.id] = b.status;
-    var was = prev[b.id];
-    if (!firstRun && was && was !== b.status) {
-      var labelEn = { confirmed: 'Booking reactivated', completed: 'Appointment completed', cancelled: 'Booking cancelled', 'no-show': 'Marked as no-show' }[b.status] || ('Status: ' + b.status);
-      var labelEl = { confirmed: 'Επανενεργοποιήθηκε', completed: 'Ολοκληρώθηκε', cancelled: 'Ακυρώθηκε', 'no-show': 'Δεν εμφανιστήκατε' }[b.status] || ('Κατάσταση: ' + b.status);
-      var bodyTxt = b.serviceName + ' · ' + b.date + ' ' + b.time + ' · ' + b.staffName;
-      if (window.pushNotif) {
-        window.pushNotif({
-          title: LANG === 'el' ? labelEl : labelEn,
-          body: bodyTxt,
-          kind: b.status === 'completed' ? 'ok' : b.status === 'cancelled' ? 'err' : b.status === 'no-show' ? 'warn' : 'info',
-          url: '/my-bookings',
-        });
-      }
-    }
-  }
-  writeSnapshot(next);
-}
-
-function loadBookings() {
-  var pane = document.getElementById('pane-bk');
-  if (!pane) return;
-  pane.innerHTML = '<div class="spinner"></div>';
-  api('GET', '/api/bookings/mine').then(function (r) {
-    if (r.status === 401) { location.href = '/login?redirect=/my-bookings'; return; }
-    if (!r.ok) {
-      if (pane) {
-        pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
-          (r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')) +
-          '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
-          (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
-      }
-      return;
-    }
-    bookings = Array.isArray(r.data) ? r.data : [];
-    var activeCount = bookings.filter(function (b) { return b.status !== 'cancelled'; }).length;
-    safeSetText('bkCount', activeCount);
-    diffAndNotify(bookings);
-    renderBookings();
-  }).catch(function (err) {
-    console.error('loadBookings failed:', err);
-    if (pane) {
-      pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
-        (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') +
-        '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
-        (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
-    }
-  });
-}
-
-function _parseDateParts(iso) {
-  // Returns { dow, day, mon } from an ISO yyyy-mm-dd
-  var d = new Date(iso + 'T12:00:00');
-  var dows_en = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
-  var dows_el = ['ΚΥΡ','ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ'];
-  var mons_en = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-  var mons_el = ['ΙΑΝ','ΦΕΒ','ΜΑΡ','ΑΠΡ','ΜΑΪ','ΙΟΥΝ','ΙΟΥΛ','ΑΥΓ','ΣΕΠ','ΟΚΤ','ΝΟΕ','ΔΕΚ'];
-  return {
-    dow: LANG === 'el' ? dows_el[d.getDay()] : dows_en[d.getDay()],
-    day: d.getDate(),
-    mon: LANG === 'el' ? mons_el[d.getMonth()] : mons_en[d.getMonth()],
-  };
-}
-
-function renderBookings() {
-  var box = document.getElementById('pane-bk');
-  if (!box) return;
-  if (!bookings.length) {
-    box.innerHTML = '<div style="text-align:center;padding:2.4rem 1rem">' +
-      '<p class="muted" style="margin-bottom:1rem">' + (LANG === 'el' ? 'Δεν έχετε ραντεβού ακόμα.' : 'No bookings yet.') + '</p>' +
-      '<a href="/book" class="btn" style="max-width:240px;margin:0 auto" data-en="Book Now" data-el="Κράτηση Τώρα">' +
-      (LANG === 'el' ? 'Κράτηση Τώρα' : 'Book Now') + '</a></div>';
-    return;
-  }
-  var today = new Date().toISOString().split('T')[0];
-  var sorted = bookings.slice().sort(function (a, b) {
-    var ka = a.date + a.time; var kb = b.date + b.time;
-    var ua = a.date >= today; var ub = b.date >= today;
-    if (ua !== ub) return ua ? -1 : 1;
-    return ua ? ka.localeCompare(kb) : kb.localeCompare(ka);
-  });
-
-  box.innerHTML = sorted.map(function (b) {
-    var statusTxt = {
-      confirmed: LANG === 'el' ? 'Επιβεβ.' : 'Confirmed',
-      cancelled: LANG === 'el' ? 'Ακυρωμ.' : 'Cancelled',
-      completed: LANG === 'el' ? 'Ολοκλ.' : 'Completed',
-      'no-show': LANG === 'el' ? 'Απουσία' : 'No-show',
-    }[b.status] || b.status;
-    var canCancel = b.status === 'confirmed' && (b.date + 'T' + b.time) > new Date().toISOString();
-    var dp = _parseDateParts(b.date);
-    var past = b.status === 'completed' || b.status === 'cancelled' || b.status === 'no-show';
-    var dateColor = past ? 'var(--mu)' : 'var(--purple)';
-
-    var revBlock = '';
-    if (b.status === 'completed') {
-      if (b.reviewSubmitted) {
-        var n = b.reviewRatingMine || 0;
-        var stars = '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
-        revBlock = '<div class="rev-block submitted">' +
-          '<div class="rev-prompt"><b>' + (LANG === 'el' ? 'Η αξιολόγησή σας' : 'Your review') + '</b>' +
-          '<span class="rev-summary-stars">' + stars + '</span></div></div>';
-      } else if (b.reviewable) {
-        revBlock = '<button class="rev-leave-btn" data-review-open="' + b.id + '">' +
-          '★ ' + (LANG === 'el' ? 'Αξιολογήστε αυτό το ραντεβού' : 'Leave a review') +
-          '</button>' +
-          '<div class="rev-block" id="revBox-' + b.id + '" style="display:none">' +
-            '<div class="rev-prompt"><b>' + (LANG === 'el' ? 'Πώς ήταν;' : 'How was it?') + '</b>' +
-            '<div class="rev-stars" data-rev-stars="' + b.id + '">' +
-              [1,2,3,4,5].map(function (n) { return '<button class="rs" data-n="' + n + '" aria-label="' + n + ' star">★</button>'; }).join('') +
-            '</div></div>' +
-            '<textarea data-rev-comment="' + b.id + '" maxlength="300" placeholder="' +
-              (LANG === 'el' ? 'Προαιρετικό σχόλιο (έως 300 χαρακτήρες)' : 'Optional comment (up to 300 characters)') +
-              '"></textarea>' +
-            '<div class="rev-actions">' +
-              '<button class="rev-submit" data-rev-submit="' + b.id + '" disabled>' + (LANG === 'el' ? 'Υποβολή' : 'Submit') + '</button>' +
-              '<button class="rev-cancel" data-rev-close="' + b.id + '">' + (LANG === 'el' ? 'Άκυρο' : 'Cancel') + '</button>' +
-            '</div></div>';
-      }
-    }
-
-    return '<div class="bk-card ' + b.status + '">' +
-      '<div style="text-align:center">' +
-        '<div style="font-family:var(--mono);font-size:0.6rem;letter-spacing:0.18em;color:var(--mu)">' + dp.dow + '</div>' +
-        '<div style="font-family:var(--serif);font-size:2.4rem;line-height:0.95;color:' + dateColor + ';font-style:' + (past ? 'normal' : 'italic') + ';margin-top:2px">' + dp.day + '</div>' +
-        '<div style="font-family:var(--mono);font-size:0.6rem;letter-spacing:0.18em;color:var(--mu);margin-top:2px">' + dp.mon + '</div>' +
-        '<div style="font-family:var(--mono);font-size:0.78rem;color:var(--ink);margin-top:6px;letter-spacing:0.04em">' + b.time + '</div>' +
-      '</div>' +
-      '<div style="padding-top:4px">' +
-        '<div class="card-title">' + escapeHtml(b.serviceName) + '</div>' +
-        '<div class="bk-meta">' + escapeHtml(b.staffName) + ' · ' + b.serviceDuration + ' MIN</div>' +
-        (b.notes ? '<div class="bk-meta" style="margin-top:0.3rem;font-style:italic;font-family:var(--serif);font-size:0.88rem;letter-spacing:0;color:var(--mu)">«' + escapeHtml(b.notes) + '»</div>' : '') +
-        '<div style="margin-top:0.6rem;display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap"><span class="bk-status ' + b.status + '">' + statusTxt + '</span>' +
-          (canCancel ? '<button class="btn-link btn-link-danger" data-cancel-id="' + b.id + '">' + (LANG === 'el' ? 'Ακύρωση' : 'Cancel') + '</button>' : '') +
-        '</div>' +
-        revBlock +
-      '</div>' +
-    '</div>';
-  }).join('');
-
-  var cancelBtns = box.querySelectorAll('button[data-cancel-id]');
-  for (var i = 0; i < cancelBtns.length; i++) {
-    cancelBtns[i].addEventListener('click', function () {
-      var id = this.getAttribute('data-cancel-id');
-      if (!confirm(LANG === 'el' ? 'Σίγουρα ακύρωση;' : 'Cancel this booking?')) return;
-      var self = this; self.disabled = true; self.textContent = '…';
-      api('DELETE', '/api/bookings/' + encodeURIComponent(id)).then(function (r) {
-        if (r.ok) {
-          toast(LANG === 'el' ? 'Ακυρώθηκε' : 'Cancelled', 'ok');
-          if (window.pushNotif) {
-            window.pushNotif({ title: LANG === 'el' ? 'Ακυρώθηκε' : 'Booking cancelled', body: LANG === 'el' ? 'Η κράτηση ακυρώθηκε από εσάς.' : 'You cancelled this booking.', kind: 'info' });
-          }
-          loadBookings();
-        } else { self.disabled = false; toast(r.data.error || 'Failed', 'err'); }
-      });
-    });
-  }
-  wireReviewControls(box);
-}
-
-function wireReviewControls(box) {
-  box.querySelectorAll('button[data-review-open]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var id = btn.getAttribute('data-review-open');
-      var block = document.getElementById('revBox-' + id);
-      if (!block) return;
-      block.style.display = 'block';
-      btn.style.display = 'none';
-    });
-  });
-  box.querySelectorAll('[data-rev-stars]').forEach(function (group) {
-    var id = group.getAttribute('data-rev-stars');
-    var stars = group.querySelectorAll('.rs');
-    stars.forEach(function (star) {
-      star.addEventListener('click', function () {
-        var n = parseInt(star.getAttribute('data-n'), 10);
-        group.setAttribute('data-rating', n);
-        stars.forEach(function (s, i) { s.classList.toggle('on', i < n); });
-        var submit = document.querySelector('[data-rev-submit="' + id + '"]');
-        if (submit) submit.disabled = !(n >= 1 && n <= 5);
-      });
-    });
-  });
-  box.querySelectorAll('button[data-rev-close]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var id = btn.getAttribute('data-rev-close');
-      var block = document.getElementById('revBox-' + id);
-      var opener = document.querySelector('button[data-review-open="' + id + '"]');
-      if (block) block.style.display = 'none';
-      if (opener) opener.style.display = '';
-    });
-  });
-  box.querySelectorAll('button[data-rev-submit]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var id = btn.getAttribute('data-rev-submit');
-      var group = document.querySelector('[data-rev-stars="' + id + '"]');
-      var comment = document.querySelector('[data-rev-comment="' + id + '"]');
-      var rating = parseInt(group && group.getAttribute('data-rating'), 10);
-      if (!(rating >= 1 && rating <= 5)) { toast(LANG === 'el' ? 'Επιλέξτε βαθμολογία' : 'Pick a rating first', 'err'); return; }
-      btn.disabled = true; btn.textContent = LANG === 'el' ? 'Υποβολή…' : 'Submitting…';
-      api('POST', '/api/bookings/mine/' + encodeURIComponent(id) + '/review', { rating: rating, comment: (comment && comment.value || '').slice(0, 300) }).then(function (r) {
-        if (r.ok) {
-          toast(LANG === 'el' ? 'Ευχαριστούμε για την αξιολόγηση ★' : 'Thanks for your review ★', 'ok');
-          if (window.pushNotif) { window.pushNotif({ title: LANG === 'el' ? 'Αξιολόγηση καταχωρήθηκε' : 'Review submitted', body: LANG === 'el' ? 'Ευχαριστούμε για το χρόνο σας.' : 'Thanks for sharing your experience.', kind: 'ok' }); }
-          loadBookings();
-        } else {
-          btn.disabled = false; btn.textContent = LANG === 'el' ? 'Υποβολή' : 'Submit';
-          toast(r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Αποτυχία' : 'Failed'), 'err');
-          if (r.status === 409) loadBookings();
-        }
-      });
-    });
-  });
-}
-
-function loadWaitlist() {
-  var pane = document.getElementById('pane-wl');
-  if (!pane) return;
-  pane.innerHTML = '<div class="spinner"></div>';
-  api('GET', '/api/waitlist/mine').then(function (r) {
-    if (r.status === 401) { location.href = '/login?redirect=/my-bookings'; return; }
-    if (!r.ok) {
-      if (pane) pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er)">' +
-        (r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')) + '</p></div>';
-      return;
-    }
-    var raw = Array.isArray(r.data) ? r.data : [];
-    waitlist = raw.filter(function (w) { return !w.notified; });
-    safeSetText('wlCount', waitlist.length);
-    renderWaitlist();
-  }).catch(function (err) {
-    console.error('loadWaitlist failed:', err);
-    if (pane) pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er)">' +
-      (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') + '</p></div>';
-  });
-}
-
-function renderWaitlist() {
-  var box = document.getElementById('pane-wl');
-  if (!box) return;
-  if (!waitlist.length) {
-    box.innerHTML = '<div style="text-align:center;padding:2rem 1rem"><p class="muted">' +
-      (LANG === 'el' ? 'Δεν είστε σε λίστα αναμονής.' : "You're not on any waitlists.") + '</p></div>';
-    return;
-  }
-  box.innerHTML = waitlist.map(function (w) {
-    var dp = _parseDateParts(w.date);
-    return '<div class="bk-card">' +
-      '<div style="text-align:center">' +
-        '<div style="font-family:var(--mono);font-size:0.6rem;letter-spacing:0.18em;color:var(--mu)">' + dp.dow + '</div>' +
-        '<div style="font-family:var(--serif);font-size:2.4rem;line-height:0.95;color:var(--gold);font-style:italic;margin-top:2px">' + dp.day + '</div>' +
-        '<div style="font-family:var(--mono);font-size:0.6rem;letter-spacing:0.18em;color:var(--mu);margin-top:2px">' + dp.mon + '</div>' +
-        '<div style="font-family:var(--mono);font-size:0.78rem;color:var(--ink);margin-top:6px;letter-spacing:0.04em">' + w.time + '</div>' +
-      '</div>' +
-      '<div style="padding-top:4px">' +
-        '<div class="card-title">' + escapeHtml(w.serviceName) + '</div>' +
-        '<div class="bk-meta">' + escapeHtml(w.staffName) + '</div>' +
-        '<div style="margin-top:0.6rem;display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">' +
-          '<span class="bk-status no-show">' + (LANG === 'el' ? 'ΑΝΑΜΟΝΗ' : 'WAITLIST') + '</span>' +
-          '<button class="btn-link btn-link-danger" data-id="' + w.id + '">' + (LANG === 'el' ? 'Αφαίρεση' : 'Remove') + '</button>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  }).join('');
-
-  var btns = box.querySelectorAll('button[data-id]');
-  for (var i = 0; i < btns.length; i++) {
-    btns[i].addEventListener('click', function () {
-      var id = this.getAttribute('data-id');
-      var self = this; self.disabled = true;
-      api('DELETE', '/api/waitlist/' + encodeURIComponent(id)).then(function (r) {
-        if (r.ok) { toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok'); loadWaitlist(); }
-        else { self.disabled = false; toast(r.data.error || 'Failed', 'err'); }
-      });
-    });
-  }
-}
-
-function escapeHtml(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
-  });
-}
-
-loadBookings();
-loadWaitlist();
-document.addEventListener('langchanged', function () { renderBookings(); renderWaitlist(); });
 </script>
 </body>
 </html>

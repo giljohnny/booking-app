@@ -14,100 +14,265 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="/icons/og-image.svg">
-<title>Complete your profile</title>
+<title>Welcome</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
+<!-- Leaflet 1.9.4 -->
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="">
 <style>
-body { padding-bottom: env(safe-area-inset-bottom); }
-.auth-top { position: relative; padding: 2.8rem 1.5rem 1.8rem; }
-.auth-top-sun { position: absolute; top: 22px; right: 18px; width: 56px; height: 56px; opacity: 0.85; }
-.auth-top h1 em { color: var(--goldHi); }
-.auth-top { animation: cpTop .4s ease both; }
-.auth-card { animation: cpCard .4s .1s ease both; }
-@keyframes cpTop { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
-@keyframes cpCard { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+/* Hero entry */
+.hero { animation: heroIn .5s ease both; }
+.hero h1 { animation: heroIn .5s .1s ease both; }
+.hero p   { animation: heroIn .5s .2s ease both; }
+.hero .hero-next { animation: heroIn .5s .3s ease both; }
+.hero-sun { animation: sunIn .6s .1s ease both; }
+@keyframes heroIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes sunIn  { from { opacity: 0; transform: scale(0.6) rotate(-20deg); } to { opacity: 0.85; transform: none; } }
+
+.hero-sun {
+  position: absolute; top: 20px; right: 18px;
+  width: 56px; height: 56px;
+  opacity: 0.85;
+}
+.hero-sun svg { width: 100%; height: 100%; }
+
+/* "Today" block — sits below the aegean panel on cream */
+.today-block { padding: 1.2rem 0 0.4rem; }
+.today-open {
+  display: flex; align-items: baseline; gap: 12px;
+  margin-top: 6px;
+}
+.today-open .open-word {
+  font-family: var(--serif); font-style: italic; font-size: 1.9rem; color: var(--purple);
+}
+.today-open .open-hours { font-family: var(--mono); font-size: 0.85rem; color: var(--mu); }
+
+/* Visit block */
+.visit-grid {
+  display: grid; grid-template-columns: 1fr 100px;
+  gap: 14px; margin-top: 0.8rem;
+  align-items: stretch;
+}
+.visit-addr-text {
+  font-family: var(--serif); font-size: 1.15rem; line-height: 1.25;
+  margin-top: 0.4rem;
+}
+.visit-phone {
+  font-family: var(--mono); font-size: 0.78rem; color: var(--mu); margin-top: 0.5rem;
+}
+.visit-phone a { color: var(--purple); }
+.visit-phone a:hover { color: var(--gold); }
+
+/* Map card */
+.map-card {
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+  background: var(--cardBg);
+  border: 1px solid var(--gold);
+}
+.map-frame {
+  width: 100%;
+  height: 154px;
+  background: var(--paperDp);
+  position: relative;
+  overflow: hidden;
+}
+@media (min-width: 720px) {
+  .map-frame { height: 224px; }
+}
+#shopMap { width: 100%; height: 100%; position: relative; z-index: 1; }
+.leaflet-control-container { z-index: 2; }
+.leaflet-control-attribution {
+  background: rgba(250,250,246,0.85) !important;
+  color: #555 !important;
+  font-size: 9px !important;
+  padding: 0 3px !important;
+  z-index: 2;
+}
+.leaflet-map-pane { z-index: 1; }
+.leaflet-top, .leaflet-bottom { z-index: 2; }
+
+.map-footer {
+  padding: 0.9rem 1rem 1rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  background: var(--cardBg);
+}
+.map-footer .addr-line {
+  font-size: 0.92rem; color: var(--ink);
+  font-family: var(--serif);
+  display: flex; align-items: flex-start; gap: 0.5rem;
+  line-height: 1.3;
+}
+.map-footer .addr-line .pin { color: var(--gold); flex-shrink: 0; margin-top: 2px; }
+.map-footer .phone-line {
+  font-family: var(--mono); font-size: 0.76rem; color: var(--mu);
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.map-footer .phone-line a { color: var(--purple); }
+
+.map-fallback { padding: 1rem; text-align: left; }
+
+body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); }
 </style>
 </head>
-<body class="auth-body">
+<body>
 
-<div class="auth-wrap">
-  <div class="auth-top">
-    <div class="auth-top-sun" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none">
-        <circle cx="32" cy="32" r="10" stroke="#e2b96b" stroke-width="1.4"/>
-        <g stroke="#e2b96b" stroke-width="1.2" stroke-linecap="round">
-          <line x1="32" y1="6"  x2="32" y2="14"/>
-          <line x1="32" y1="50" x2="32" y2="58"/>
-          <line x1="6"  y1="32" x2="14" y2="32"/>
-          <line x1="50" y1="32" x2="58" y2="32"/>
-          <line x1="13.5" y1="13.5" x2="19" y2="19"/>
-          <line x1="45" y1="45" x2="50.5" y2="50.5"/>
-          <line x1="50.5" y1="13.5" x2="45" y2="19"/>
-          <line x1="19" y1="45" x2="13.5" y2="50.5"/>
-        </g>
-      </svg>
+<div class="screen screen-pad-bottom">
+  <section class="hero">
+    <span class="eyebrow">Athens · since 2014</span>
+
+    <h1 data-en-html="The art of <em>looking</em><br>your finest"
+        data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
+
+    <p data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
+       data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.">Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.</p>
+
+    <a href="/book" class="hero-next" id="heroNext" aria-label="Book now">
+      <div style="flex:1;min-width:0">
+        <div class="hn-label" data-en="Book your visit" data-el="Κλείστε ραντεβού">Κλείστε ραντεβού</div>
+        <div class="hn-when" data-en="Book Now" data-el="Κράτηση τώρα">Κράτηση τώρα</div>
+        <div class="hn-meta" data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · σε λιγότερο από ένα λεπτό</div>
+      </div>
+      <div class="hn-arrow" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M5 12h14M13 5l7 7-7 7"/>
+        </svg>
+      </div>
+    </a>
+  </section>
+
+  <!-- Today -->
+  <div class="today-block">
+    <span class="eyebrow" data-en="Today" data-el="Σήμερα">Σήμερα</span>
+    <div class="today-open">
+      <span class="open-word" data-en="Open" data-el="Ανοιχτά">Ανοιχτά</span>
+      <span class="open-hours" id="todayHours">10:00 — 19:00</span>
     </div>
-    <span class="eyebrow" style="color:var(--goldHi)" data-en="A moment" data-el="Μια στιγμή">Μια στιγμή</span>
-    <h1 data-en-html="One more <em>thing</em>" data-el-html="Ένα <em>τελευταίο</em>" style="margin-top:0.6rem">Ένα <em>τελευταίο</em></h1>
-    <p data-en="We need your phone number to confirm bookings." data-el="Χρειαζόμαστε τον αριθμό σας για επιβεβαίωση κρατήσεων.">Χρειαζόμαστε τον αριθμό σας για επιβεβαίωση κρατήσεων.</p>
   </div>
 
-  <div class="auth-card">
-
-    <div id="errBox" class="banner banner-err" style="display:none"></div>
-
-    <div class="field">
-      <label data-en="Your Name · Όνομα" data-el="Όνομα">Όνομα</label>
-      <input type="text" id="cpName" autocomplete="name">
+  <!-- Map card (hidden until config loads + coords are present) -->
+  <div id="visitBox" style="display:none;margin-top:1.4rem">
+    <span class="eyebrow" data-en="Visit Us · Επισκεφθείτε" data-el="Επισκεφθείτε · Visit Us">Επισκεφθείτε · Visit Us</span>
+    <div class="card map-card">
+      <div class="map-frame">
+        <div id="shopMap" aria-label="Map showing the shop location"></div>
+      </div>
+      <div class="map-footer">
+        <div class="addr-line">
+          <span class="pin" aria-hidden="true">◆</span>
+          <span id="bizAddr"></span>
+        </div>
+        <div class="phone-line" id="phoneRow" style="display:none">
+          <span aria-hidden="true">☎</span>
+          <a id="bizPhone" href="#"></a>
+        </div>
+        <a id="directionsBtn" href="#" target="_blank" rel="noopener" class="btn-link"
+           style="margin-top:0.3rem"
+           data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Άνοιγμα στους Χάρτες</a>
+      </div>
     </div>
-    <div class="field">
-      <label data-en="Phone · Τηλέφωνο *" data-el="Τηλέφωνο *">Τηλέφωνο *</label>
-      <input type="tel" id="cpPhone" autocomplete="tel" placeholder="+30 ...">
-    </div>
-    <button class="btn" id="cpSaveBtn" data-en="Save & Continue" data-el="Αποθήκευση & Συνέχεια">Αποθήκευση & Συνέχεια</button>
-    <button class="btn btn-ghost" id="cpSkipBtn" style="margin-top:.6rem" data-en="Skip for now" data-el="Παράλειψη">Παράλειψη</button>
+  </div>
 
+  <!-- Address-only fallback (no coordinates configured yet) -->
+  <div id="addrFallback" class="card map-fallback" style="display:none;margin-top:1.4rem">
+    <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε μας">Επισκεφθείτε μας</span>
+    <p id="bizAddrFb" style="font-family:var(--serif);font-size:1.1rem;margin:0.5rem 0 0.4rem"></p>
+    <p id="bizPhoneFb" class="muted" style="display:none;margin-bottom:0.6rem;font-family:var(--mono);font-size:0.78rem"></p>
+    <a id="directionsBtnFb" href="#" target="_blank" rel="noopener" class="btn-link"
+       data-en="Get Directions" data-el="Οδηγίες">Οδηγίες</a>
   </div>
 </div>
 
 <script src="/app.js"></script>
+<!-- Leaflet JS - loaded with defer -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin="" defer></script>
 <script>
-function getNext() { return new URLSearchParams(location.search).get('next') || '/book'; }
-function showErrLang(en, el) { var b = document.getElementById('errBox'); setLangText(b, en, el); b.style.display = 'flex'; }
-function showErr(msg) { var b = document.getElementById('errBox'); b.textContent = msg; b.removeAttribute('data-en'); b.removeAttribute('data-el'); b.style.display = 'flex'; }
-function hideErr() { document.getElementById('errBox').style.display = 'none'; }
+window.renderTopbar('YOUR BUSINESS');
+window.renderTabnav('home');
 
-api('GET', '/api/me').then(function (r) {
-  if (r.ok && r.data) {
-    document.getElementById('cpName').value  = r.data.name  || '';
-    document.getElementById('cpPhone').value = r.data.phone || '';
-  } else if (r.status === 401) {
-    location.href = '/login';
+// Build maps URL
+function buildMapsUrl(lat, lng, address) {
+  if (lat != null && lng != null) {
+    return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+  }
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address || '');
+}
+
+var _mapInitTried = false;
+function tryInitMap(lat, lng, label) {
+  if (_mapInitTried) return;
+  if (typeof L === 'undefined') return;
+  _mapInitTried = true;
+  setTimeout(function() {
+    var container = document.getElementById('shopMap');
+    if (!container) return;
+    var map = L.map('shopMap', {
+      center: [lat, lng],
+      zoom: 16,
+      scrollWheelZoom: false,
+      tap: true,
+      attributionControl: true,
+      zoomControl: true,
+    });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).addTo(map);
+    L.marker([lat, lng]).addTo(map).bindPopup(label || 'Here').openPopup();
+    map.on('click', function () { window.open(buildMapsUrl(lat, lng, label), '_blank', 'noopener'); });
+    setTimeout(function() { map.invalidateSize(); }, 100);
+  }, 100);
+}
+
+api('GET', '/api/config/public').then(function (r) {
+  if (!r.ok || !r.data) return;
+  var c = r.data;
+  var hasCoords  = c.lat != null && c.lng != null;
+  var hasAddress = !!(c.address && c.address.trim());
+
+  // Update today's hours from config
+  if (c.workingHours && c.workingHours.start && c.workingHours.end) {
+    var el = document.getElementById('todayHours');
+    if (el) el.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
+  }
+
+  if (hasCoords) {
+    var visitBox = document.getElementById('visitBox');
+    visitBox.style.display = 'block';
+    document.getElementById('bizAddr').textContent = c.address || '';
+    document.getElementById('directionsBtn').href = buildMapsUrl(c.lat, c.lng, c.address);
+    if (c.phone) {
+      document.getElementById('phoneRow').style.display = 'flex';
+      var p = document.getElementById('bizPhone');
+      p.textContent = c.phone;
+      p.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
+    }
+    if (typeof L !== 'undefined') {
+      tryInitMap(c.lat, c.lng, c.businessName || c.address);
+    } else {
+      var leafletScript = document.querySelector('script[src*="leaflet.js"]');
+      if (leafletScript) leafletScript.addEventListener('load', function () { tryInitMap(c.lat, c.lng, c.businessName || c.address); });
+    }
+  } else if (hasAddress) {
+    document.getElementById('addrFallback').style.display = 'block';
+    document.getElementById('bizAddrFb').textContent = c.address;
+    document.getElementById('directionsBtnFb').href = buildMapsUrl(null, null, c.address);
+    if (c.phone) {
+      var pfb = document.getElementById('bizPhoneFb');
+      pfb.style.display = 'block';
+      pfb.textContent = c.phone;
+    }
   }
 });
-
-document.getElementById('cpSaveBtn').addEventListener('click', function () {
-  hideErr();
-  var btn = this;
-  var name  = document.getElementById('cpName').value.trim();
-  var phone = document.getElementById('cpPhone').value.trim();
-  if (!name)  return showErrLang('Please enter your name.', 'Συμπληρώστε όνομα.');
-  if (!phone) return showErrLang('Please enter your phone number.', 'Συμπληρώστε τηλέφωνο.');
-  btn.disabled = true;
-  setLangText(btn, 'Saving…', 'Αποθήκευση…');
-  api('PUT', '/api/me', { name: name, phone: phone }).then(function (r) {
-    if (r.ok) location.href = getNext();
-    else {
-      btn.disabled = false;
-      setLangText(btn, 'Save & Continue', 'Αποθήκευση & Συνέχεια');
-      showErr(r.data.error || 'Failed');
-    }
-  });
-});
-
-document.getElementById('cpSkipBtn').addEventListener('click', function () { location.href = getNext(); });
 </script>
 </body>
 </html>

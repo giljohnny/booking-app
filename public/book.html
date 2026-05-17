@@ -1,374 +1,550 @@
-/* =============================================================================
-   app.js — Shared utilities for the booking app shell
-   v2: toast queue, in-app notification bell, modern animations, desktop fix
-   ============================================================================= */
-
-// ── Language ──────────────────────────────────────────────────────────────────
-var LANG = localStorage.getItem('lang') || 'en';
-
-var FLAG_GB = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">' +
-  '<clipPath id="t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath>' +
-  '<path d="M0 0v30h60V0z" fill="#012169"/>' +
-  '<path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/>' +
-  '<path d="M0 0l60 30m0-30L0 30" clip-path="url(#t)" stroke="#C8102E" stroke-width="4"/>' +
-  '<path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>' +
-  '<path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/>' +
-  '</svg>';
-
-var FLAG_GR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 18">' +
-  '<rect width="27" height="18" fill="#0D5EAF"/>' +
-  '<rect width="27" height="2" y="2" fill="#fff"/>' +
-  '<rect width="27" height="2" y="6" fill="#fff"/>' +
-  '<rect width="27" height="2" y="10" fill="#fff"/>' +
-  '<rect width="27" height="2" y="14" fill="#fff"/>' +
-  '<rect width="10" height="10" fill="#0D5EAF"/>' +
-  '<rect width="10" height="2" y="4" fill="#fff"/>' +
-  '<rect x="4" width="2" height="10" fill="#fff"/>' +
-  '</svg>';
-
-function setLang(lang) {
-  LANG = lang;
-  localStorage.setItem('lang', lang);
-  document.querySelectorAll('[data-en]').forEach(function (el) {
-    var val = lang === 'el' ? el.getAttribute('data-el') : el.getAttribute('data-en');
-    if (val !== null) el.textContent = val;
-  });
-  document.querySelectorAll('[data-en-html]').forEach(function (el) {
-    var val = lang === 'el' ? el.getAttribute('data-el-html') : el.getAttribute('data-en-html');
-    if (val !== null) el.innerHTML = val;
-  });
-  document.querySelectorAll('.lang-btn').forEach(function (btn) {
-    btn.innerHTML = lang === 'en' ? FLAG_GR : FLAG_GB;
-  });
-  document.dispatchEvent(new Event('langchanged'));
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1244">
+<link rel="icon" type="image/svg+xml" href="/icons/omega.svg">
+<link rel="apple-touch-icon" href="/icons/omega.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Book Your Visit">
+<meta property="og:description" content="Cuts, color, and quiet rituals — booked in seconds, kept on time.">
+<meta property="og:image" content="/icons/og-image.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/icons/og-image.svg">
+<title>Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+/* ── Back button ─────────────────────────────────────────────────────── */
+.btn-back {
+  background: none; border: none; cursor: pointer;
+  font-family: var(--mono); font-size: 0.76rem;
+  letter-spacing: 0.08em; color: var(--mu);
+  padding: 0.3rem 0; margin-bottom: 0.6rem; display: inline-block;
 }
-(function () { if (LANG === 'el') setLang('el'); })();
+.btn-back:hover { color: var(--purple); }
+/* ── Pane entries ─────────────────────────────────────────────────────── */
+.pane { animation: paneIn .28s ease both; }
+@keyframes paneIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
 
-// ── i18n helper ───────────────────────────────────────────────────────────
-// t(en, el) — returns the right string for the current language.
-// Logs a warning if a translation is missing so devs can find gaps.
-function t(en, el) {
-  if (LANG === 'el' && (el === undefined || el === null || el === '')) {
-    console.warn('[i18n] Missing EL translation for:', en);
-    return en; // fallback to EN
+/* ── Service cards ────────────────────────────────────────────────────── */
+.svc-card {
+  padding: 1.1rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--cardBg);
+  margin-bottom: 0.5rem;
+  animation: fadeUp .3s ease both;
+  position: relative;
+}
+.svc-card:nth-child(2) { animation-delay: .04s; }
+.svc-card:nth-child(3) { animation-delay: .08s; }
+.svc-card:nth-child(4) { animation-delay: .12s; }
+.svc-card:nth-child(5) { animation-delay: .16s; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.svc-card.on {
+  border-color: var(--purple);
+  background: var(--purpleSoft);
+  box-shadow: inset 3px 0 0 var(--purple);
+}
+.svc-card .card-title { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.012em; }
+.svc-card .card-sub { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 0.3rem; color: var(--mu); }
+.svc-card .card-price { font-family: var(--mono); font-weight: 500; font-style: normal; color: var(--ink); font-size: 1.05rem; letter-spacing: 0.02em; }
+.svc-card.on .card-price { color: var(--purple); }
+
+/* ── Stylist carousel — minimal info plaques ──────────────────────────── */
+.carousel-wrap {
+  position: relative; width: 100%;
+  padding: 1.2rem 0 1.2rem; touch-action: pan-y;
+  perspective: 1000px;
+  overflow: hidden;
+}
+.carousel-track {
+  position: relative;
+  height: 430px;
+  user-select: none;
+}
+.staff-card-3d {
+  position: absolute; top: 0; left: 50%;
+  width: min(220px, 60vw);
+  margin-left: calc(min(220px, 60vw) / -2);
+  transition: transform .42s cubic-bezier(.22,.68,0,1.3), opacity .3s ease;
+  cursor: pointer;
+}
+.staff-card-3d .card-inner {
+  background: var(--cardBg);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 12px rgba(10,10,13,0.08);
+  transition: box-shadow .3s, border-color .3s;
+  position: relative;
+}
+.staff-card-3d.center .card-inner {
+  box-shadow: 0 16px 32px rgba(10,10,13,0.18);
+}
+.staff-card-3d .card-photo {
+  width: 100%; height: 186px;
+  background: #1a1a1f;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1.4px);
+  background-size: 10px 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--sans); font-size: 2.6rem; font-weight: 300;
+  color: rgba(255,255,255,0.32);
+  overflow: hidden; position: relative;
+}
+.staff-card-3d .card-photo::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.3));
+}
+.staff-card-3d .card-photo img {
+  width: 100%; height: 100%; object-fit: cover;
+  position: absolute; top: 0; left: 0;
+}
+.staff-card-3d .card-body { padding: 12px 14px 6px; text-align: left; }
+.staff-card-3d .c-name {
+  font-family: var(--sans); font-weight: 500; font-size: 1.05rem;
+  line-height: 1.15; letter-spacing: -0.012em; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.staff-card-3d .c-title {
+  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--mu); margin-top: 5px;
+}
+.staff-card-3d .c-specs {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  margin-top: 0.5rem; padding: 0 14px;
+}
+.spec-chip {
+  font-family: var(--mono); font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  color: var(--mu);
+}
+.spec-chip + .spec-chip::before { content: '/ '; color: var(--mu2); margin-right: 2px; }
+.rating-row {
+  display: flex; align-items: center; gap: 4px;
+  font-family: var(--mono); font-size: 0.78rem;
+  color: var(--gold); margin-top: 4px;
+}
+.rating-row .rating-count {
+  color: var(--mu); font-size: 0.68rem;
+}
+.fast-badge {
+  position: absolute; top: 10px; left: 10px;
+  background: var(--ink); color: var(--paper);
+  padding: 3px 8px; font-family: var(--mono);
+  font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 4px;
+  z-index: 2;
+}
+.staff-card-3d.is-fastest .card-inner { border-color: var(--purple); }
+.sel-tick {
+  display: none; position: absolute; top: 10px; right: 10px;
+  background: var(--purple); color: var(--paper);
+  width: 22px; height: 22px;
+  font-size: 0.78rem; font-weight: 700;
+  align-items: center; justify-content: center; z-index: 2;
+}
+.staff-card-3d.prev   { transform: translateX(-50%) translateX(65%)  scale(.78) rotateY(18deg);  opacity: .45; z-index: 1; }
+.staff-card-3d.center { transform: translateX(-50%) scale(1) rotateY(0deg);                       opacity: 1;   z-index: 10; }
+.staff-card-3d.next   { transform: translateX(-50%) translateX(-65%) scale(.78) rotateY(-18deg); opacity: .45; z-index: 1; }
+.staff-card-3d.far    { opacity: 0; transform: translateX(-50%) scale(.5); pointer-events: none; z-index: 0; }
+.staff-card-3d.selected-center .card-inner {
+  border-color: var(--purple);
+  box-shadow: 0 16px 32px rgba(58,27,177,0.22);
+}
+.staff-card-3d.selected-center .sel-tick { display: flex; }
+
+.carousel-dots { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+.carousel-dot { width: 6px; height: 2px; background: var(--line); transition: all .2s; cursor: pointer; }
+.carousel-dot.on { background: var(--purple); width: 22px; }
+
+.carousel-hint {
+  text-align: center; margin-top: 10px;
+  font-family: var(--mono); font-size: 0.62rem;
+  letter-spacing: 0.22em; text-transform: uppercase; color: var(--mu);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.carousel-hint svg { width: 11px; height: 11px; stroke: var(--mu); }
+
+.select-btn {
+  display: block; margin: 0.9rem auto 0;
+  padding: 0.7rem 1.4rem;
+  background: var(--ink); color: var(--paper);
+  border: none;
+  font-family: var(--mono); font-size: 0.78rem;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  cursor: pointer;
+  transition: background .15s;
+}
+.select-btn:hover { background: var(--purpleDk); }
+.selected-center .select-btn { background: var(--purple); }
+
+/* ── Date calendar picker ─────────────────────────────────────────────── */
+.cal-picker { margin: 0.6rem 0 0.4rem; }
+.cal-picker-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+.cal-picker-nav .cal-month-label {
+  font-family: var(--sans); font-weight: 500; font-size: 1.05rem;
+  letter-spacing: -0.005em;
+}
+.cal-picker-nav button {
+  width: 36px; height: 36px;
+  background: var(--cardBg); border: 1px solid var(--lineHard);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; color: var(--ink); cursor: pointer;
+}
+.cal-picker-nav button:active { background: var(--paperDp); }
+.cal-picker-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 2px; text-align: center;
+}
+.cal-picker-grid .cal-dow {
+  font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--mu); padding: 0.3rem 0;
+}
+.cal-picker-grid .cal-day {
+  aspect-ratio: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-family: var(--sans); font-size: 0.92rem; font-weight: 400;
+  cursor: pointer; position: relative;
+  border: 1px solid transparent;
+  transition: all 0.12s; min-height: 40px;
+}
+.cal-day:hover:not(.disabled):not(.other) { border-color: var(--ink); }
+.cal-day.today { font-weight: 600; }
+.cal-day.today::after {
+  content: ''; position: absolute; bottom: 3px;
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--purple);
+}
+.cal-day.on {
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
+}
+.cal-day.on::after { background: var(--paper); }
+.cal-day.disabled {
+  color: var(--mu2); cursor: not-allowed; opacity: 0.45;
+  text-decoration: line-through;
+}
+.cal-day.other { color: var(--mu2); opacity: 0.3; pointer-events: none; }
+.cal-day .avail-dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  position: absolute; bottom: 3px;
+}
+.cal-day .avail-dot.partial { background: var(--purple); }
+.cal-day .avail-dot.full { background: var(--ok); }
+
+/* ── Time slot chips (redesigned to read as time, not dates) ─────────── */
+.time-slots-label {
+  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--mu); margin-bottom: 0.5rem;
+}
+.slot-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 0.35rem;
+}
+.slot {
+  background: var(--cardBg); border: 1px solid var(--line);
+  padding: 0.55rem 0.3rem;
+  border-radius: 0;
+  text-align: center;
+  font-family: var(--mono); font-size: 0.88rem; letter-spacing: 0.04em;
+  font-weight: 500;
+  transition: all 0.12s;
+  min-height: 40px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.legend {
+  display: flex; gap: 1rem; flex-wrap: wrap;
+  font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em; color: var(--mu);
+  margin-top: 0.7rem; text-transform: uppercase;
+}
+.legend-dot { display: inline-block; width: 10px; height: 10px; margin-right: 0.3rem; vertical-align: -1px; }
+
+/* ── Cart items ───────────────────────────────────────────────────────── */
+.cart-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.8rem 0; border-bottom: 1px solid var(--line);
+}
+.cart-item:last-child { border-bottom: none; }
+.cart-item-body { flex: 1; min-width: 0; }
+.cart-item .x-btn {
+  color: var(--er); padding: 0.3rem 0.6rem; background: none; border: none;
+  font-family: var(--mono); font-size: 0.85rem;
+}
+
+/* Confirm card */
+#confirmCard {
+  background: var(--cardBg);
+  border: 1px solid var(--lineHard);
+  padding: 0;
+  margin-top: 1rem;
+}
+#confirmCard .confirm-inner {
+  padding: 1rem 1.1rem 1.1rem;
+}
+</style>
+</head>
+<body>
+<div class="screen screen-pad-bottom">
+  <div class="steps">
+    <div class="step on" id="s1" data-en="Service · Υπηρ." data-el="Υπηρεσία">Υπηρεσία</div>
+    <div class="step"    id="s2" data-en="Stylist · Στυλ." data-el="Stylist">Stylist</div>
+    <div class="step"    id="s3" data-en="Date · Ημέρα"    data-el="Ημ/νία">Ημ/νία</div>
+    <div class="step"    id="s4" data-en="Time · Ώρα"      data-el="Ώρα">Ώρα</div>
+  </div>
+
+  <section id="pane-svc" class="pane">
+    <h2 class="h2" style="margin-bottom:0.4rem" data-en="Choose a service" data-el="Διαλέξτε υπηρεσία">Διαλέξτε υπηρεσία</h2>
+    <span class="bilingual-en" data-en="Choose a service" data-el="Choose a service">Choose a service</span>
+    <div id="svcGrid"><div class="spinner"></div></div>
+  </section>
+
+  <section id="pane-stf" class="pane" style="display:none">
+    <button class="btn-back" onclick="show(1)" data-en="← Back" data-el="← Πίσω">← Πίσω</button>
+    <h2 class="h2" style="margin-bottom:0.4rem" data-en="Choose your stylist" data-el="Διαλέξτε στυλίστα">Διαλέξτε στυλίστα</h2>
+    <span class="bilingual-en" data-en="Choose your stylist" data-el="Choose your stylist">Choose your stylist</span>
+    <div id="stfCarousel"><div class="spinner" style="margin:2rem auto"></div></div>
+  </section>
+
+  <section id="pane-date" class="pane" style="display:none">
+    <button class="btn-back" onclick="show(2)" data-en="← Back" data-el="← Πίσω">← Πίσω</button>
+    <h2 class="h2" style="margin-bottom:0.4rem" data-en="Pick a date" data-el="Πότε σας βολεύει;">Πότε σας βολεύει;</h2>
+    <span class="bilingual-en" data-en="Pick a date" data-el="When works best?">When works best?</span>
+    <div class="cal-picker" id="calPicker"></div>
+  </section>
+
+  <section id="pane-time" class="pane" style="display:none">
+    <button class="btn-back" onclick="show(3)" data-en="← Back" data-el="← Πίσω">← Πίσω</button>
+    <h2 class="h2" style="margin-bottom:0.4rem" data-en="Pick a time" data-el="Επιλέξτε ώρα">Επιλέξτε ώρα</h2>
+    <span class="bilingual-en" data-en="Pick a time" data-el="Pick a time">Pick a time</span>
+    <div id="slotsBox"><div class="spinner"></div></div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:var(--cardBg);border:1px solid var(--line)"></span><span data-en="Available" data-el="Διαθέσιμο">Διαθέσιμο</span></span>
+      <span><span class="legend-dot" style="background:rgba(184,137,61,0.08);border:1px dashed var(--gold)"></span><span data-en="Waitlist" data-el="Αναμονή">Αναμονή</span></span>
+      <span><span class="legend-dot" style="border:1px dashed var(--line)"></span><span data-en="Taken" data-el="Κατειλημμένο">Κατειλημμένο</span></span>
+    </div>
+
+    <div id="confirmCard" style="display:none">
+      <div class="confirm-inner">
+        <span class="eyebrow" data-en="Confirm Booking · Επιβεβαίωση" data-el="Επιβεβαίωση · Confirm">Επιβεβαίωση · Confirm</span>
+        <div id="confirmSummary" style="margin: 0.7rem 0 0.9rem"></div>
+        <div class="field">
+          <label data-en="A note (optional) · Σημείωση" data-el="Σημείωση (προαιρετικό)">Σημείωση (προαιρετικό)</label>
+          <textarea id="notesInp" maxlength="500" placeholder="…"></textarea>
+        </div>
+        <button class="btn" id="confirmBtn" data-en="Confirm Booking" data-el="Επιβεβαίωση Κράτησης">Επιβεβαίωση Κράτησης</button>
+      </div>
+    </div>
+  </section>
+
+  <button class="cart-fab" id="cartFab">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6 h15 l-2 9 H8 z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M6 6 L4 3 H2"/></svg>
+    <span data-en="Waitlist" data-el="Λίστα αναμονής">Λίστα αναμονής</span>
+    <span class="cart-badge" id="cartBadge">0</span>
+  </button>
+</div>
+
+<div class="modal-bg" id="cartModal">
+  <div class="modal">
+    <div class="modal-grip"></div>
+    <div class="modal-title" data-en="Your Waitlist · Η Λίστα" data-el="Η Λίστα Αναμονής σας">Η Λίστα Αναμονής σας</div>
+    <p class="muted" style="margin-bottom:0.8rem" data-en="We'll email you the moment any open up." data-el="Θα σας ειδοποιήσουμε μόλις ανοίξει κάποιο.">Θα σας ειδοποιήσουμε μόλις ανοίξει κάποιο.</p>
+    <div id="cartItems"></div>
+    <div style="margin-top:1rem;display:flex;flex-direction:column;gap:0.5rem">
+      <button class="btn" id="cartConfirmBtn" data-en="Confirm Waitlist" data-el="Επιβεβαίωση Λίστας">Επιβεβαίωση Λίστας</button>
+      <button class="btn btn-ghost" id="cartCloseBtn" data-en="Keep Browsing" data-el="Συνέχεια">Συνέχεια</button>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+window.renderTopbar('YOUR BUSINESS');
+window.renderTabnav('book');
+var state={svcs:[],stafflist:[],selectedSvc:null,selectedStaff:null,selectedDate:null,selectedTime:null,selectedAvail:null,workDays:[1,2,3,4,5,6],cart:JSON.parse(sessionStorage.getItem('waitcart')||'[]'),carouselIdx:0};
+function saveCart(){sessionStorage.setItem('waitcart',JSON.stringify(state.cart));}
+(function(){var p=new URLSearchParams(location.search);
+  if(p.get('booked')==='1'){toast(LANG==='el'?'Κράτηση επιβεβαιώθηκε ✓':'Booking confirmed ✓','ok');pushNotif({title:LANG==='el'?'Κράτηση Επιβεβαιώθηκε':'Booking Confirmed',body:LANG==='el'?'Το ραντεβού σας κρατήθηκε.':'Your appointment has been booked.',kind:'ok',url:'/my-bookings'});}
+  if(p.get('wait')==='1'){toast(LANG==='el'?'Λίστα αναμονής αποθηκεύτηκε ✓':'Waitlist saved ✓','ok');pushNotif({title:LANG==='el'?'Λίστα Αναμονής':'Waitlist Saved',body:LANG==='el'?'Θα σας ειδοποιήσουμε μόλις ανοίξει κάποιο slot.':"We'll notify you when a slot opens.",kind:'info',url:'/my-bookings'});}
+})();
+function show(step){['svc','stf','date','time'].forEach(function(k,i){var pane=document.getElementById('pane-'+k);pane.style.display=(i+1===step)?'block':'none';if(i+1===step){pane.style.animation='none';void pane.offsetWidth;pane.style.animation='';}var s=document.getElementById('s'+(i+1));s.classList.toggle('on',i+1===step);s.classList.toggle('done',i+1<step);});window.scrollTo({top:0,behavior:'smooth'});}
+function renderSvcs(){var box=document.getElementById('svcGrid');if(!state.svcs.length){box.innerHTML='<p class="muted">No services available.</p>';return;}box.innerHTML=state.svcs.map(function(s){var name=(LANG==='el'&&s.name_el)?s.name_el:(s.name_en||s.name);var on=state.selectedSvc&&state.selectedSvc.id===s.id?' on':'';return'<div class="card card-action svc-card'+on+'" data-id="'+s.id+'"><div class="card-row"><div><div class="card-title">'+name+'</div><div class="card-sub">'+s.duration+' min</div></div><div class="card-price">€'+s.price+'</div></div></div>';}).join('');box.querySelectorAll('.svc-card').forEach(function(card){card.addEventListener('click',function(){state.selectedSvc=state.svcs.find(function(s){return s.id===card.getAttribute('data-id');});state.selectedStaff=null;state.selectedDate=null;state.selectedTime=null;renderSvcs();loadStaff();show(2);});});}
+function loadStaff(){document.getElementById('stfCarousel').innerHTML='<div class="spinner" style="margin:2rem auto"></div>';api('GET','/api/bookings/staff?serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok)return;var list=Array.isArray(r.data)?r.data:[];state.stafflist=orderStaff(list);state.carouselIdx=0;renderCarousel();});}
+
+function orderStaff(list){
+  if(!list.length)return list;
+  // Separate admin(s) from rest
+  var admins=list.filter(function(s){return s.role==='admin';});
+  var rest=list.filter(function(s){return s.role!=='admin';});
+  // Sort rest by next available (soonest first) for stable order
+  rest.sort(function(a,b){
+    var ka=(a.nextAvailable?a.nextAvailable.date+'T'+a.nextAvailable.time:'9999');
+    var kb=(b.nextAvailable?b.nextAvailable.date+'T'+b.nextAvailable.time:'9999');
+    return ka.localeCompare(kb);
+  });
+  // Build fastest-available pseudo from all staff (including admins)
+  var withAvail=list.filter(function(s){return s.nextAvailable&&s.nextAvailable.date&&s.nextAvailable.time;});
+  var pseudo=null;
+  if(withAvail.length){
+    withAvail.sort(function(a,b){
+      var ka=a.nextAvailable.date+'T'+a.nextAvailable.time;
+      var kb=b.nextAvailable.date+'T'+b.nextAvailable.time;
+      return ka.localeCompare(kb);
+    });
+    var fastest=withAvail[0];
+    pseudo={
+      id:fastest.id,
+      name:t('Fastest Available','Πιο Σύντομα Διαθέσιμος'),
+      title_en:'Earliest opening: '+fastest.nextAvailable.date+' '+fastest.nextAvailable.time,
+      title_el:'Πιο σύντομη ώρα: '+fastest.nextAvailable.date+' '+fastest.nextAvailable.time,
+      photo:fastest.photo,
+      specialties:[fastest.name],
+      nextAvailable:fastest.nextAvailable,
+      rating:fastest.rating,
+      reviewCount:fastest.reviewCount,
+      _isFastest:true,
+    };
   }
-  if (LANG === 'en' && (en === undefined || en === null || en === '')) {
-    console.warn('[i18n] Missing EN translation for:', el);
-    return el; // fallback to EL
+  // Final order: admins → fastest pseudo → rest
+  var ordered=admins.slice();
+  if(pseudo)ordered.push(pseudo);
+  ordered=ordered.concat(rest);
+  return ordered;
+}
+function renderCarousel(){var box=document.getElementById('stfCarousel');var list=state.stafflist;if(!list.length){box.innerHTML='<p class="muted" style="text-align:center;padding:1rem">'+(LANG==='el'?'Δεν υπάρχει διαθέσιμος stylist.':'No stylist available for this service.')+'</p>';return;}
+var cards=list.map(function(s,idx){var initials=(s.name||'?').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();var title=(LANG==='el'&&s.title_el)?s.title_el:(s.title_en||s.title||'');var specs=(s.specialties||[]).slice(0,3).map(function(sp){return'<span class="spec-chip">'+sp+'</span>';}).join('');var photoHtml=s.photo?'<img src="'+s.photo+'" alt="'+s.name+'" onerror="this.style.display=\'none\'">'+initials:initials;var ratingChip=(s.rating!=null&&s.reviewCount>0)?'<div class="rating-row">★ '+Number(s.rating).toFixed(1)+' <span class="rating-count">('+s.reviewCount+')</span></div>':'';var fastBadge=s._isFastest?'<div class="fast-badge"><span style="color:var(--goldHi)">☀</span> '+(LANG==='el'?'Πιο σύντομα':'Fastest')+'</div>':'';return'<div class="staff-card-3d far'+(s._isFastest?' is-fastest':'')+'" data-idx="'+idx+'"><div class="sel-tick">✓</div><div class="card-inner">'+fastBadge+'<div class="card-photo">'+photoHtml+'</div><div class="card-body"><div class="c-name">'+s.name+'</div>'+(title?'<div class="c-title">'+title+'</div>':'')+ratingChip+(specs?'<div class="c-specs">'+specs+'</div>':'')+'</div><button class="select-btn" data-idx="'+idx+'">'+(LANG==='el'?'Επιλογή':'Select')+'</button></div></div>';}).join('');
+var dots=list.map(function(s,idx){return'<div class="carousel-dot'+(idx===0?' on':'')+'" data-idx="'+idx+'"></div>';}).join('');
+box.innerHTML='<div class="carousel-wrap" id="carouselWrap"><div class="carousel-track" id="carouselTrack">'+cards+'</div></div><div class="carousel-dots" id="carouselDots">'+dots+'</div><p class="carousel-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>'+(LANG==='el'?'σύρετε · swipe':'swipe to browse')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></p>';
+updateCarousel();bindCarouselEvents();}
+function updateCarousel(){var idx=state.carouselIdx;var selectedId=state.selectedStaff?state.selectedStaff.id:null;document.querySelectorAll('.staff-card-3d').forEach(function(card,i){var diff=i-idx;card.className='staff-card-3d ';if(diff===0){card.classList.add('center');if(selectedId&&state.stafflist[i]&&state.stafflist[i].id===selectedId)card.classList.add('selected-center');}else if(diff===-1)card.classList.add('prev');else if(diff===1)card.classList.add('next');else card.classList.add('far');});
+document.querySelectorAll('.carousel-dot').forEach(function(dot,i){dot.classList.toggle('on',i===idx);});
+document.querySelectorAll('.select-btn').forEach(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();var cardIdx=parseInt(btn.getAttribute('data-idx'));if(cardIdx!==state.carouselIdx){goTo(cardIdx);return;}var picked=state.stafflist[cardIdx];if(picked&&picked._isFastest){var real=state.stafflist.find(function(s){return !s._isFastest&&s.id===picked.id;});if(real)picked=real;}state.selectedStaff=picked;state.selectedDate=null;state.selectedTime=null;updateCarousel();setTimeout(function(){loadDates();show(3);},260);});});}
+function goTo(idx){if(idx<0||idx>=state.stafflist.length)return;state.carouselIdx=idx;updateCarousel();}
+function bindCarouselEvents(){var wrap=document.getElementById('carouselWrap');if(!wrap)return;var startX=0,dragging=false,hasMoved=false,mx=0;
+wrap.addEventListener('touchstart',function(e){startX=e.touches[0].clientX;dragging=true;hasMoved=false;},{passive:true});
+wrap.addEventListener('touchmove',function(e){if(dragging&&Math.abs(e.touches[0].clientX-startX)>8)hasMoved=true;},{passive:true});
+wrap.addEventListener('touchend',function(e){if(!dragging)return;dragging=false;var dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>40){if(dx<0)goTo(state.carouselIdx+1);else goTo(state.carouselIdx-1);}});
+wrap.addEventListener('mousedown',function(e){startX=e.clientX;mx=e.clientX;dragging=true;hasMoved=false;});
+wrap.addEventListener('mousemove',function(e){if(dragging){if(Math.abs(e.clientX-startX)>8)hasMoved=true;mx=e.clientX;}});
+window.addEventListener('mouseup',function(){if(!dragging)return;dragging=false;var dx=mx-startX;if(Math.abs(dx)>40){if(dx<0)goTo(state.carouselIdx+1);else goTo(state.carouselIdx-1);}});
+wrap.addEventListener('click',function(e){if(hasMoved){hasMoved=false;return;}var card=e.target.closest('.staff-card-3d');if(!card)return;var cardIdx=parseInt(card.getAttribute('data-idx'));if(cardIdx!==state.carouselIdx)goTo(cardIdx);});
+document.querySelectorAll('.carousel-dot').forEach(function(dot){dot.addEventListener('click',function(){goTo(parseInt(dot.getAttribute('data-idx')));});});}
+var calViewMonth=null;var calViewYear=null;
+function loadDates(){
+  var box=document.getElementById('calPicker');
+  var today=new Date();var todayIso=today.toISOString().split('T')[0];
+  if(!calViewMonth&&!calViewYear){
+    // If a date was selected, open that month; else today's
+    if(state.selectedDate){var sd=new Date(state.selectedDate+'T12:00');calViewMonth=sd.getMonth();calViewYear=sd.getFullYear();}
+    else{calViewMonth=today.getMonth();calViewYear=today.getFullYear();}
   }
-  return LANG === 'el' ? el : en;
-}
-
-// setLangText(el, en, el_) — set both textContent AND data-en/data-el so
-// the global DOM walker in setLang() can re-translate this element on
-// future language toggles without the page needing its own listener.
-function setLangText(el, en, el_) {
-  if (!el) return;
-  el.setAttribute('data-en', en);
-  el.setAttribute('data-el', el_);
-  el.textContent = LANG === 'el' ? el_ : en;
-}
-window.t = t;
-window.setLangText = setLangText;
-
-// ── API helper ─────────────────────────────────────────────────────────────
-// 15-second timeout so the UI never spins forever on a hung request.
-function api(method, url, body) {
-  var opts = { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } };
-  if (body !== undefined) opts.body = JSON.stringify(body);
-
-  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  if (ctrl) opts.signal = ctrl.signal;
-  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
-
-  return fetch(url, opts).then(function (res) {
-    if (timer) clearTimeout(timer);
-    return res.text().then(function (txt) {
-      var data;
-      try { data = txt ? JSON.parse(txt) : {}; }
-      catch (e) { data = { error: 'Server error (invalid response).' }; }
-      return { ok: res.ok, status: res.status, data: data };
+  var mons_en=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var mons_el=['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
+  var dows_en=['MO','TU','WE','TH','FR','SA','SU'];
+  var dows_el=['ΔΕ','ΤΡ','ΤΕ','ΠΕ','ΠΑ','ΣΑ','ΚΥ'];
+  var dows=LANG==='el'?dows_el:dows_en;
+  var monthLabel=(LANG==='el'?mons_el[calViewMonth]:mons_en[calViewMonth])+' '+calViewYear;
+  var firstDay=new Date(calViewYear,calViewMonth,1);
+  var lastDay=new Date(calViewYear,calViewMonth+1,0);
+  var startDow=firstDay.getDay()||7;// Mon=1
+  var html='<div class="cal-picker-nav">';
+  html+='<button type="button" id="calPrev" aria-label="Previous month">‹</button>';
+  html+='<span class="cal-month-label">'+monthLabel+'</span>';
+  html+='<button type="button" id="calNext" aria-label="Next month">›</button>';
+  html+='</div>';
+  html+='<div class="cal-picker-grid">';
+  dows.forEach(function(d){html+='<div class="cal-dow">'+d+'</div>';});
+  // Leading blanks (other-month)
+  for(var b=1;b<startDow;b++){
+    var pd=new Date(calViewYear,calViewMonth,1-(startDow-b));
+    html+='<div class="cal-day other">'+pd.getDate()+'</div>';
+  }
+  // Days of the month
+  for(var d=1;d<=lastDay.getDate();d++){
+    var dt=new Date(calViewYear,calViewMonth,d);
+    var iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+    var dow=dt.getDay();var isoDow=dow===0?7:dow;
+    var closed=state.workDays.indexOf(isoDow)===-1;
+    var isPast=iso<todayIso;
+    var isToday=iso===todayIso;
+    var isSel=state.selectedDate===iso;
+    var cls='cal-day';
+    if(isToday)cls+=' today';
+    if(isSel)cls+=' on';
+    if(closed||isPast)cls+=' disabled';
+    html+='<div class="'+cls+'" data-date="'+iso+'">'+d+'</div>';
+  }
+  // Trailing blanks
+  var endDow=lastDay.getDay()||7;
+  for(var t=1;t<=7-endDow;t++){html+='<div class="cal-day other">'+t+'</div>';}
+  html+='</div>';
+  box.innerHTML=html;
+  // Wire events
+  document.getElementById('calPrev').addEventListener('click',function(){
+    calViewMonth--;if(calViewMonth<0){calViewMonth=11;calViewYear--;}loadDates();
+  });
+  document.getElementById('calNext').addEventListener('click',function(){
+    calViewMonth++;if(calViewMonth>11){calViewMonth=0;calViewYear++;}loadDates();
+  });
+  box.querySelectorAll('.cal-day:not(.disabled):not(.other)').forEach(function(cell){
+    cell.addEventListener('click',function(){
+      state.selectedDate=cell.getAttribute('data-date');
+      state.selectedTime=null;
+      loadDates();// re-render to highlight
+      loadSlots();
+      show(4);
     });
-  }).catch(function (err) {
-    if (timer) clearTimeout(timer);
-    console.error('api error:', method, url, err);
-    var msg = (err && err.name === 'AbortError')
-      ? 'Request timed out. Please try again.'
-      : 'Network error. Please check your connection.';
-    return { ok: false, status: 0, data: { error: msg } };
   });
 }
-
-// ── Toast queue (prevents stacking) ───────────────────────────────────────
-var _toastQueue = [];
-var _toastActive = false;
-function toast(msg, kind) {
-  _toastQueue.push({ msg: msg, kind: kind || 'ok' });
-  if (!_toastActive) _nextToast();
-}
-function _nextToast() {
-  if (!_toastQueue.length) { _toastActive = false; return; }
-  _toastActive = true;
-  var item = _toastQueue.shift();
-  var el = document.createElement('div');
-  el.className = 'banner banner-' + item.kind;
-  el.style.cssText = [
-    'position:fixed',
-    'bottom:calc(64px + env(safe-area-inset-bottom) + 14px)',
-    'left:50%',
-    'transform:translateX(-50%) translateY(8px)',
-    'z-index:9999',
-    'min-width:220px',
-    'max-width:calc(100vw - 2rem)',
-    'text-align:center',
-    'pointer-events:none',
-    'opacity:0',
-    'transition:opacity 0.22s ease, transform 0.22s ease',
-    'margin:0',
-    'box-shadow:0 4px 20px rgba(0,0,0,0.12)',
-  ].join(';');
-  el.textContent = item.msg;
-  document.body.appendChild(el);
-  requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      el.style.opacity = '1';
-      el.style.transform = 'translateX(-50%) translateY(0)';
-    });
-  });
-  setTimeout(function () {
-    el.style.opacity = '0';
-    el.style.transform = 'translateX(-50%) translateY(8px)';
-    setTimeout(function () {
-      if (el.parentNode) el.parentNode.removeChild(el);
-      _nextToast();
-    }, 260);
-  }, 2400);
-}
-
-// ── In-app notification system ─────────────────────────────────────────────
-var _notifStore = JSON.parse(localStorage.getItem('app_notifs') || '[]');
-var _notifListeners = [];
-
-function _saveNotifs() { localStorage.setItem('app_notifs', JSON.stringify(_notifStore.slice(-40))); }
-
-function pushNotif(opts) {
-  // opts: { title, body, kind:'ok'|'info'|'warn'|'err', url? }
-  var n = { id: Date.now() + Math.random(), ts: Date.now(), read: false,
-    title: opts.title || '', body: opts.body || '', kind: opts.kind || 'info', url: opts.url || null };
-  _notifStore.unshift(n);
-  _saveNotifs();
-  _notifListeners.forEach(function (fn) { fn(); });
-  _updateBell();
-}
-window.pushNotif = pushNotif;
-
-function _unreadCount() { return _notifStore.filter(function (n) { return !n.read; }).length; }
-
-function _updateBell() {
-  var badge = document.getElementById('_notifBadge');
-  if (!badge) return;
-  var count = _unreadCount();
-  badge.textContent = count > 9 ? '9+' : count;
-  badge.style.display = count > 0 ? 'flex' : 'none';
-}
-
-function _buildNotifPanel() {
-  var existing = document.getElementById('_notifPanel');
-  if (existing) { existing.remove(); return; }
-
-  // Mark all read
-  _notifStore.forEach(function (n) { n.read = true; });
-  _saveNotifs();
-  _updateBell();
-
-  var panel = document.createElement('div');
-  panel.id = '_notifPanel';
-  panel.style.cssText = [
-    'position:fixed', 'top:calc(var(--top-h, 60px) + env(safe-area-inset-top) + 4px)',
-    'right:8px', 'width:min(340px, calc(100vw - 16px))',
-    'background:#f3f1ec', 'border-radius:0',
-    'border:1px solid #b8893d',
-    'box-shadow:0 12px 40px rgba(28,20,50,0.25)',
-    'z-index:200', 'overflow:hidden',
-    'animation:_notifSlide 0.2s ease-out',
-  ].join(';');
-
-  var style = document.createElement('style');
-  style.textContent = '@keyframes _notifSlide{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}';
-  document.head.appendChild(style);
-
-  var hdr = document.createElement('div');
-  hdr.style.cssText = 'padding:0.9rem 1rem 0.7rem;border-bottom:1px solid rgba(184,137,61,0.4);display:flex;justify-content:space-between;align-items:center;background:#2c2156;color:#f3f1ec';
-  hdr.innerHTML = '<span style="font-family:\'Geist\', sans-serif;font-size:1.15rem;letter-spacing:.14em">' +
-    t('Notifications', 'Ειδοποιήσεις') + '</span>' +
-    '<button id="_notifClose" style="color:rgba(243,234,212,0.7);font-size:1.1rem;background:none;border:none;cursor:pointer;padding:0 0.2rem">✕</button>';
-
-  var body = document.createElement('div');
-  body.style.cssText = 'max-height:380px;overflow-y:auto;overscroll-behavior:contain';
-
-  if (!_notifStore.length) {
-    body.innerHTML = '<p style="padding:1.4rem;text-align:center;color:#7b6e8a;font-size:0.85rem">' +
-      t('No notifications yet.', 'Δεν υπάρχουν ειδοποιήσεις.') + '</p>';
-  } else {
-    _notifStore.forEach(function (n) {
-      var item = document.createElement('div');
-      var kindColors = { ok: '#5b7a3e', info: '#4a3a86', warn: '#b8893d', err: '#a83232' };
-      var color = kindColors[n.kind] || '#4a3a86';
-      var ago = _timeAgo(n.ts);
-      item.style.cssText = 'padding:0.8rem 1rem;border-bottom:1px solid rgba(28,20,50,0.08);cursor:' + (n.url ? 'pointer' : 'default') + ';background:#fafaf6';
-      item.innerHTML = '<div style="display:flex;gap:0.6rem;align-items:flex-start">' +
-        '<div style="width:8px;height:8px;border-radius:50%;background:' + color + ';margin-top:5px;flex-shrink:0"></div>' +
-        '<div style="flex:1;min-width:0">' +
-        '<div style="font-family:\'Geist\', sans-serif;font-size:1.05rem;color:#1c1432">' + _escHtml(n.title) + '</div>' +
-        (n.body ? '<div style="font-size:0.8rem;color:#7b6e8a;margin-top:2px">' + _escHtml(n.body) + '</div>' : '') +
-        '<div style="font-family:\'Geist Mono\',monospace;font-size:0.65rem;color:#a89cb4;margin-top:4px;letter-spacing:0.08em">' + ago + '</div>' +
-        '</div></div>';
-      if (n.url) item.addEventListener('click', function () { location.href = n.url; });
-      body.appendChild(item);
-    });
-
-    var clearBtn = document.createElement('button');
-    clearBtn.style.cssText = 'width:100%;padding:0.7rem;text-align:center;font-family:\'Geist Mono\',monospace;font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:#7b6e8a;border:none;background:#f3f1ec;cursor:pointer;border-top:1px solid rgba(28,20,50,0.08)';
-    clearBtn.textContent = t('Clear all', 'Εκκαθάριση');
-    clearBtn.addEventListener('click', function () {
-      _notifStore.length = 0; _saveNotifs(); panel.remove(); _updateBell();
-    });
-    body.appendChild(clearBtn);
-  }
-
-  panel.appendChild(hdr);
-  panel.appendChild(body);
-  document.body.appendChild(panel);
-
-  document.getElementById('_notifClose').addEventListener('click', function () { panel.remove(); });
-  // If the user toggles language while the panel is open, rebuild it.
-  var _panelLangHandler = function () {
-    if (document.getElementById('_notifPanel')) {
-      panel.remove();
-      _buildNotifPanel();
+function loadSlots(){var box=document.getElementById('slotsBox');box.innerHTML='<div class="spinner"></div>';document.getElementById('confirmCard').style.display='none';state.selectedTime=null;api('GET','/api/bookings/slots?date='+state.selectedDate+'&staffId='+encodeURIComponent(state.selectedStaff.id)+'&serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok){box.innerHTML='<p class="muted">Failed to load times.</p>';return;}var slots=Array.isArray(r.data)?r.data:[];if(!slots.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν ώρες αυτή την ημέρα.':'No times available this day.')+'</p>';return;}box.innerHTML='<div class="slot-grid">'+slots.map(function(s){var isPast=isPastSlot(state.selectedDate,s.time);var cls=isPast?'taken':(s.available?'avail':'waitlist');if(inCart(s.time))cls+=' on';return'<div class="slot '+cls+'" data-time="'+s.time+'" data-avail="'+(s.available?'1':'0')+'">'+s.time+'</div>';}).join('')+'</div>';box.querySelectorAll('.slot').forEach(function(el){if(el.classList.contains('taken'))return;el.addEventListener('click',function(){var time=el.getAttribute('data-time');var avail=el.getAttribute('data-avail')==='1';if(avail){box.querySelectorAll('.slot').forEach(function(s){s.classList.remove('on');});el.classList.add('on');state.selectedTime=time;state.selectedAvail=true;showConfirm();}else{toggleCart(time);el.classList.toggle('on',inCart(time));}});});});}
+function isPastSlot(date,time){var now=new Date();if(date!==now.toISOString().split('T')[0])return false;var parts=time.split(':');var slot=new Date();slot.setHours(+parts[0],+parts[1],0,0);return slot<=now;}
+function showConfirm(){var card=document.getElementById('confirmCard');var s=state.selectedSvc;var svcName=(LANG==='el'&&s.name_el)?s.name_el:s.name_en;document.getElementById('confirmSummary').innerHTML='<div style="font-family:var(--serif);font-size:1.35rem;letter-spacing:-0.005em">'+svcName+'</div>'+'<div style="font-family:var(--mono);font-size:0.72rem;color:var(--mu);margin-top:0.2rem;letter-spacing:0.1em">'+s.duration+' MIN · €'+s.price+'</div>'+'<div style="height:1px;background:rgba(184,137,61,0.4);margin:0.7rem 0"></div>'+'<div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start"><div><span class="eyebrow" style="margin:0">'+(LANG==='el'?'Στυλίστα':'Stylist')+'</span><div style="font-family:var(--serif);font-size:1.05rem;margin-top:2px">'+state.selectedStaff.name+'</div></div><div style="text-align:right"><span class="eyebrow" style="margin:0">'+(LANG==='el'?'Ώρα':'When')+'</span><div style="font-family:var(--serif);font-size:1.05rem;margin-top:2px">'+state.selectedDate+' · <em style="color:var(--purple)">'+state.selectedTime+'</em></div></div></div>';card.style.display='block';setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'nearest'});},50);}
+document.getElementById('confirmBtn').addEventListener('click',function(){var btn=this;btn.disabled=true;btn.textContent=LANG==='el'?'Κράτηση…':'Booking…';api('POST','/api/bookings',{serviceId:state.selectedSvc.id,staffId:state.selectedStaff.id,date:state.selectedDate,time:state.selectedTime,notes:document.getElementById('notesInp').value.trim()}).then(function(r){if(r.ok){location.href='/my-bookings?booked=1';}else{btn.disabled=false;btn.textContent=LANG==='el'?'Επιβεβαίωση Κράτησης':'Confirm Booking';toast(r.data.error||(LANG==='el'?'Αποτυχία κράτησης':'Booking failed'),'err');if(r.status===409)loadSlots();}});});
+function inCart(time){return state.cart.some(function(c){return c.serviceId===state.selectedSvc.id&&c.staffId===state.selectedStaff.id&&c.date===state.selectedDate&&c.time===time;});}
+function toggleCart(time){if(!state.selectedSvc||!state.selectedStaff||!state.selectedDate)return;var idx=state.cart.findIndex(function(c){return c.serviceId===state.selectedSvc.id&&c.staffId===state.selectedStaff.id&&c.date===state.selectedDate&&c.time===time;});if(idx>=0){state.cart.splice(idx,1);toast(LANG==='el'?'Αφαιρέθηκε':'Removed');}else{if(state.cart.length>=20){toast(LANG==='el'?'Μέγιστο 20 στη λίστα':'Max 20 in waitlist','err');return;}state.cart.push({serviceId:state.selectedSvc.id,serviceName_en:state.selectedSvc.name_en,serviceName_el:state.selectedSvc.name_el,staffId:state.selectedStaff.id,staffName:state.selectedStaff.name,date:state.selectedDate,time:time});toast(LANG==='el'?'+ Στη λίστα αναμονής':'+ Added to waitlist');}saveCart();updateFab();}
+function updateFab(){document.getElementById('cartBadge').textContent=state.cart.length;document.getElementById('cartFab').classList.toggle('on',state.cart.length>0);}
+document.getElementById('cartFab').addEventListener('click',openCart);
+function openCart(){var box=document.getElementById('cartItems');if(!state.cart.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Άδειο.':'Empty.')+'</p>';}else{box.innerHTML=state.cart.map(function(c,i){var svcName=(LANG==='el'&&c.serviceName_el)?c.serviceName_el:c.serviceName_en;return'<div class="cart-item"><div class="cart-item-body"><div class="card-title" style="font-size:1.05rem">'+svcName+'</div><div class="card-sub">'+c.staffName+' · '+c.date+' · '+c.time+'</div></div><button class="x-btn" data-i="'+i+'">✕</button></div>';}).join('');box.querySelectorAll('.x-btn').forEach(function(btn){btn.addEventListener('click',function(){state.cart.splice(parseInt(btn.getAttribute('data-i')),1);saveCart();updateFab();openCart();loadSlots();});});}document.getElementById('cartModal').classList.add('on');}
+document.getElementById('cartCloseBtn').addEventListener('click',function(){document.getElementById('cartModal').classList.remove('on');});
+document.getElementById('cartModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on');});
+document.getElementById('cartConfirmBtn').addEventListener('click',function(){if(!state.cart.length)return;var btn=this;btn.disabled=true;btn.textContent=LANG==='el'?'Αποθήκευση…':'Saving…';api('POST','/api/waitlist/batch',{items:state.cart.map(function(c){return{serviceId:c.serviceId,staffId:c.staffId,date:c.date,time:c.time};})}).then(function(r){btn.disabled=false;btn.textContent=LANG==='el'?'Επιβεβαίωση Λίστας':'Confirm Waitlist';if(r.ok){var skipped=(r.data.skipped||[]).length;state.cart=[];saveCart();updateFab();document.getElementById('cartModal').classList.remove('on');if(skipped)toast((LANG==='el'?'Αποθηκεύτηκε. '+skipped+' παραλείφθηκαν.':'Saved. '+skipped+' skipped.'),'ok');location.href='/my-bookings?wait=1';}else{toast(r.data.error||'Failed','err');}});});
+api('GET','/api/config/public').then(function(r){if(r.ok&&r.data&&Array.isArray(r.data.workingDays))state.workDays=r.data.workingDays;});
+api('GET','/api/bookings/services').then(function(r){if(r.ok&&Array.isArray(r.data)){state.svcs=r.data;renderSvcs();}});
+document.addEventListener('langchanged',function(){
+  // Always refresh service cards (they may use name_en/name_el)
+  renderSvcs();
+  // Refresh whichever later panes are mounted
+  if(state.selectedSvc){
+    if(document.getElementById('pane-stf').style.display!=='none' || state.stafflist.length){
+      // Re-order to pick up localised "Fastest Available" name
+      var realList=state.stafflist.filter(function(s){return !s._isFastest;});
+      state.stafflist = orderStaff(realList);
+      renderCarousel();
     }
-    document.removeEventListener('langchanged', _panelLangHandler);
-  };
-  document.addEventListener('langchanged', _panelLangHandler);
-  setTimeout(function () {
-    document.addEventListener('click', function _outside(e) {
-      if (!panel.contains(e.target) && e.target.id !== '_notifBell') {
-        panel.remove();
-        document.removeEventListener('click', _outside);
-        document.removeEventListener('langchanged', _panelLangHandler);
-      }
-    });
-  }, 100);
-}
-
-function _timeAgo(ts) {
-  var diff = Math.floor((Date.now() - ts) / 1000);
-  if (diff < 60) return t('Just now', 'Μόλις τώρα');
-  if (diff < 3600) return Math.floor(diff / 60) + (t(' min ago', ' λεπτά πριν'));
-  if (diff < 86400) return Math.floor(diff / 3600) + (t(' h ago', ' ώρες πριν'));
-  return Math.floor(diff / 86400) + (t(' d ago', ' μέρες πριν'));
-}
-function _escHtml(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
-}
-
-// ── Top bar ───────────────────────────────────────────────────────────────────
-window.renderTopbar = function (bizName) {
-  var bar = document.createElement('nav');
-  bar.className = 'topbar';
-
-  var titleEl = document.createElement('span');
-  titleEl.className = 'topbar-title';
-  titleEl.textContent = (bizName || 'YOUR BUSINESS').toUpperCase();
-
-  var actions = document.createElement('div');
-  actions.className = 'topbar-actions';
-
-  // Notification bell
-  var bellWrap = document.createElement('div');
-  bellWrap.style.cssText = 'position:relative;display:flex;align-items:center';
-  var bell = document.createElement('button');
-  bell.id = '_notifBell';
-  bell.setAttribute('aria-label', 'Notifications');
-  bell.style.cssText = 'background:none;border:none;color:rgba(255,255,255,0.75);cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:color 0.15s';
-  bell.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>';
-
-  var badge = document.createElement('span');
-  badge.id = '_notifBadge';
-  badge.style.cssText = [
-    'position:absolute', 'top:-4px', 'right:-4px',
-    'background:#b8893d', 'color:#1c1432',
-    'border-radius:99px', 'min-width:16px', 'height:16px',
-    'font-family:"Geist Mono", monospace',
-    'font-size:0.6rem', 'font-weight:700',
-    'display:none', 'align-items:center', 'justify-content:center',
-    'pointer-events:none', 'padding:0 3px',
-  ].join(';');
-  badge.textContent = '0';
-  bellWrap.appendChild(bell);
-  bellWrap.appendChild(badge);
-  bell.addEventListener('click', function (e) { e.stopPropagation(); _buildNotifPanel(); });
-  _notifListeners.push(_updateBell);
-  _updateBell();
-
-  // Language toggle
-  var langBtn = document.createElement('button');
-  langBtn.className = 'lang-btn';
-  langBtn.setAttribute('aria-label', 'Switch language');
-  langBtn.innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
-  langBtn.addEventListener('click', function () {
-    setLang(LANG === 'en' ? 'el' : 'en');
-  });
-
-  actions.appendChild(bellWrap);
-  actions.appendChild(langBtn);
-  bar.appendChild(titleEl);
-  bar.appendChild(actions);
-
-  var firstChild = document.body.firstChild;
-  document.body.insertBefore(bar, firstChild);
-
-  if (!bizName || bizName === 'YOUR BUSINESS') {
-    api('GET', '/api/config/public').then(function (r) {
-      if (r.ok && r.data && r.data.businessName) {
-        titleEl.textContent = r.data.businessName.toUpperCase();
-        document.title = r.data.businessName;
-      }
-    });
   }
-};
-
-// ── Bottom tab nav ────────────────────────────────────────────────────────────
-window.renderTabnav = function (active) {
-  var tabs = [
-    { id: 'home', href: '/', en: 'Home', el: 'Αρχική',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12L12 3l9 9"/><path d="M9 21V12h6v9"/></svg>' },
-    { id: 'book', href: '/book', en: 'Book', el: 'Κράτηση',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>' },
-    { id: 'mine', href: '/my-bookings', en: 'Bookings', el: 'Κρατήσεις',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>' },
-    { id: 'account', href: '/account', en: 'Account', el: 'Λογαριασμός',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>' },
-  ];
-
-  var nav = document.createElement('nav');
-  nav.className = 'tabnav';
-  tabs.forEach(function (t) {
-    var a = document.createElement('a');
-    a.href = t.href;
-    a.className = 'tab' + (t.id === active ? ' on' : '');
-    var iconWrap = document.createElement('span');
-    iconWrap.className = 'tab-icon-wrap';
-    iconWrap.innerHTML = t.icon + '<span class="tab-dot"></span>';
-    var label = document.createElement('span');
-    label.setAttribute('data-en', t.en);
-    label.setAttribute('data-el', t.el);
-    label.textContent = LANG === 'el' ? t.el : t.en;
-    a.appendChild(iconWrap);
-    a.appendChild(label);
-    nav.appendChild(a);
-  });
-  document.body.appendChild(nav);
-};
+  if(state.selectedStaff && document.getElementById('pane-date').style.display!=='none'){
+    loadDates();
+  }
+  if(state.selectedDate && document.getElementById('pane-time').style.display!=='none'){
+    // Re-render slots from cached state if currently shown; reload from API
+    loadSlots();
+  }
+  // If confirm card is visible, redraw it in the new language
+  if(state.selectedTime && document.getElementById('confirmCard').style.display!=='none'){
+    showConfirm();
+  }
+  // If cart modal is open, re-render its contents
+  if(document.getElementById('cartModal').classList.contains('on')){
+    openCart();
+  }
+});
+updateFab();
+</script>
+</body>
+</html>
