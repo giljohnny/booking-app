@@ -1,246 +1,131 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<meta name="theme-color" content="#0a0a2e" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a2e">
 <title>Welcome</title>
-
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
-
-<!-- Leaflet CSS -->
+<link rel="stylesheet" href="/app.css">
+<!-- Leaflet 1.9.4 (~40KB JS + ~15KB CSS). SRI hashes from the official Leaflet CDN. -->
 <link rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin="">
-
 <style>
-  :root{
-    --bg:#0a0a2e;
-    --card:#0f1228;
-    --muted:#9aa0b2;
-    --tx:#e6e9f2;
-    --accent:#6ea8ff;
-    --blue:#4b7cff;
-    --glass: rgba(255,255,255,0.04);
-  }
+/* Hero animations (unchanged) */
+.hero { animation: heroIn .5s ease both; }
+.hero svg { animation: heroIcon .6s .1s ease both; }
+.hero h1 { animation: heroIn .5s .1s ease both; }
+.hero p { animation: heroIn .5s .2s ease both; }
+.hero .btn { animation: heroIn .5s .3s ease both; }
+@keyframes heroIn  { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+@keyframes heroIcon{ from{opacity:0;transform:scale(.7) rotate(-10deg)} to{opacity:.85;transform:none} }
 
-  html,body{height:100%;margin:0;font-family:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
-  body{background:linear-gradient(180deg,#07102a 0%, #0a0a2e 100%);color:var(--tx);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+/* Map card */
+.map-card { padding: 0; overflow: hidden; }
+.map-frame {
+  width: 100%;
+  height: 260px;
+  background: var(--cr);
+  position: relative;
+}
+@media (min-width: 720px) {
+  .map-frame { height: 320px; }
+}
+#shopMap { width: 100%; height: 100%; }
+/* Leaflet's attribution can clash with our muted style; tweak the defaults */
+.leaflet-container { font-family: inherit; font-size: 11px; }
+.leaflet-control-attribution {
+  background: rgba(255,255,255,0.85) !important;
+  color: #555 !important;
+}
 
-  .container{max-width:980px;margin:0 auto;padding:20px 18px 64px;box-sizing:border-box;}
+.map-footer {
+  padding: 0.9rem 1rem 1rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.map-footer .addr-line {
+  font-size: 0.92rem; color: var(--tx);
+  display: flex; align-items: flex-start; gap: 0.5rem;
+  line-height: 1.4;
+}
+.map-footer .addr-line .pin { color: var(--blue); flex-shrink: 0; margin-top: 2px; }
+.map-footer .phone-line {
+  font-size: 0.88rem; color: var(--mu);
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.map-footer .phone-line a { color: var(--blue); }
 
-  /* Topbar placeholder (host app may replace) */
-  .topbar{height:64px;display:flex;align-items:center;gap:12px;padding:0 6px;margin-bottom:8px}
-  .brand{font-weight:700;letter-spacing:0.2px;color:#fff}
-
-  /* Hero */
-  .hero{text-align:center;padding:28px 8px 18px;}
-  .hero svg{display:block;margin:0 auto 12px;opacity:.95}
-  .hero h1{font-family:"Cormorant Garamond",serif;font-weight:400;margin:0;color:var(--tx);line-height:1.05;font-size:clamp(1.6rem,3.6vw,2.4rem)}
-  .hero p{margin:10px 0 16px;color:var(--muted);font-size:0.98rem}
-  .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;box-shadow:0 6px 18px rgba(11,20,50,0.45);border:0}
-  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--tx)}
-  .btn-sm{padding:8px 10px;border-radius:8px;font-size:0.92rem}
-  .section-label{font-weight:600;color:var(--muted);margin:0 0 8px;font-size:0.95rem}
-
-  /* Cards & layout */
-  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:16px;overflow:visible;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(2,6,23,0.6);margin-bottom:16px}
-  .grid{display:grid;grid-template-columns:1fr;gap:12px}
-  @media(min-width:880px){ .grid{grid-template-columns:repeat(3,1fr)} }
-
-  .placeholder {
-    min-height:120px;
-    border-radius:10px;
-    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
-    display:flex;align-items:center;justify-content:center;color:var(--muted);
-    font-weight:600;
-  }
-
-  .service { padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);display:flex;flex-direction:column;gap:8px;min-height:120px }
-  .service h3{margin:0;font-size:1.02rem;color:var(--tx)}
-  .service p{margin:0;color:var(--muted);font-size:0.92rem}
-
-  /* Testimonials */
-  .testimonials{display:flex;flex-direction:column;gap:10px}
-  .testimonial{padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);color:var(--muted)}
-
-  /* Map area (moved to the end, smaller) */
-  .map-section { margin-top:18px; }
-  .map-card { padding:0; overflow:hidden; border-radius:14px; }
-  .map-frame {
-    width:100%;
-    height:260px;               /* intentionally smaller for web */
-    max-height:320px;
-    min-height:180px;
-    background:var(--card);
-    position:relative;
-    border-top-left-radius:14px;
-    border-top-right-radius:14px;
-    overflow:hidden;
-    touch-action: pan-y;        /* allow vertical page scroll on touch */
-  }
-  @media(min-width:720px){ .map-frame{ height:220px; } }
-
-  #shopMap { width:100%; height:100%; display:block; }
-
-  /* Small overlay to avoid accidental scroll capture on desktop */
-  .map-overlay {
-    position:absolute; inset:0; display:flex;align-items:center;justify-content:center;pointer-events:none;
-  }
-  .map-overlay .interact {
-    pointer-events:auto;
-    background:linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
-    color:var(--tx);
-    border-radius:999px;
-    padding:8px 12px;
-    backdrop-filter: blur(6px);
-    border:1px solid rgba(255,255,255,0.04);
-    font-weight:600;
-    display:flex;gap:10px;align-items:center;
-  }
-  .map-overlay .interact small{color:var(--muted);font-weight:500;font-size:0.82rem}
-
-  .map-footer { padding:12px 14px 16px; display:flex;flex-direction:column;gap:8px; }
-  .map-footer .addr-line { font-size:0.95rem;color:var(--tx);display:flex;align-items:flex-start;gap:0.5rem;line-height:1.35 }
-  .map-footer .pin { color:var(--blue);flex-shrink:0;margin-top:2px }
-  .map-footer .phone-line { font-size:0.9rem;color:var(--muted);display:flex;align-items:center;gap:0.5rem }
-  .map-footer .phone-line a { color:var(--blue);text-decoration:none }
-
-  .map-controls { display:flex;gap:0.6rem;justify-content:flex-end;padding:8px 14px 14px; }
-  .leaflet-control-attribution { background: rgba(255,255,255,0.9) !important; color:#444 !important; border-radius:6px; padding:4px 6px; }
-
-  /* Footer */
-  .site-footer{margin-top:18px;color:var(--muted);font-size:0.92rem;text-align:center;padding:12px 6px}
-
-  /* Visual state when gestures are active */
-  .map-gesture-active { outline: 2px solid rgba(75,124,255,0.12); box-shadow:0 10px 30px rgba(75,124,255,0.06) inset; }
-
-  /* Utility */
-  .muted{color:var(--muted)}
-  a.btn:focus, button:focus { outline:2px solid rgba(75,124,255,0.18); outline-offset:2px; }
+/* Fallback when no coordinates available — show address card with a directions button */
+.map-fallback { padding: 1.2rem 1rem; text-align: center; }
 </style>
 </head>
 <body>
 
-<div class="container">
-  <header class="topbar" role="banner">
-    <div class="brand">YOUR BUSINESS</div>
-  </header>
-
-  <section class="hero" role="region" aria-label="Intro">
-    <svg width="48" height="48" viewBox="0 0 64 64" fill="none" style="margin-bottom:1rem;opacity:0.95">
+<div class="screen screen-pad-bottom">
+  <section class="hero">
+    <svg width="48" height="48" viewBox="0 0 64 64" fill="none" style="margin-bottom:1rem;opacity:0.85">
       <circle cx="32" cy="32" r="30" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
-      <path d="M20 44 Q32 20 44 44" stroke="rgba(255,255,255,0.95)" stroke-width="1.5" fill="none"/>
-      <path d="M24 38 Q32 24 40 38" stroke="rgba(255,255,255,0.45)" stroke-width="1" fill="none"/>
-      <circle cx="32" cy="18" r="3" fill="rgba(255,255,255,0.85)"/>
+      <path d="M20 44 Q32 20 44 44" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" fill="none"/>
+      <path d="M24 38 Q32 24 40 38" stroke="rgba(255,255,255,0.4)" stroke-width="1" fill="none"/>
+      <circle cx="32" cy="18" r="3" fill="rgba(255,255,255,0.75)"/>
     </svg>
-
     <h1 data-en-html="The art of <em>looking</em><br>your finest"
         data-el-html="Η τέχνη να <em>δείχνεις</em><br>στα καλύτερά σου">The art of <em>looking</em><br>your finest</h1>
     <p data-en="Premium services. Book online in seconds."
        data-el="Υπηρεσίες premium. Κλείστε ραντεβού online σε δευτερόλεπτα.">Premium services. Book online in seconds.</p>
-
     <a href="/book" class="btn" style="background:#fff;color:#0a0a2e;max-width:240px;margin:0 auto"
        data-en="Book Now" data-el="Κράτηση Τώρα">Book Now</a>
   </section>
 
-  <!-- Placeholder content area (user asked for placeholders) -->
-  <section aria-label="Content preview" style="margin-top:18px">
-    <div class="card">
-      <p class="section-label">Overview</p>
-      <div class="placeholder">Placeholder: short intro, promotions, or hero content goes here.</div>
-    </div>
-
-    <div class="grid" aria-hidden="false">
-      <div class="card service">
-        <h3>Service One</h3>
-        <p>Short description of the service. Placeholder content to show layout.</p>
+  <!-- Map card (hidden until config loads + coords are present) -->
+  <div id="visitBox" style="display:none;margin-top:1.2rem">
+    <p class="section-label" data-en="Visit Us" data-el="Επισκεφθείτε μας">Visit Us</p>
+    <div class="card map-card">
+      <div class="map-frame">
+        <div id="shopMap" aria-label="Map showing the shop location"></div>
       </div>
-      <div class="card service">
-        <h3>Service Two</h3>
-        <p>Short description of the service. Placeholder content to show layout.</p>
-      </div>
-      <div class="card service">
-        <h3>Service Three</h3>
-        <p>Short description of the service. Placeholder content to show layout.</p>
-      </div>
-    </div>
-
-    <div class="card">
-      <p class="section-label">Testimonials</p>
-      <div class="testimonials">
-        <div class="testimonial">"Great experience — friendly staff and quick booking."</div>
-        <div class="testimonial">"Beautiful space and professional service."</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Map moved to the end, intentionally smaller for web -->
-  <section class="map-section" aria-label="Visit Us">
-    <p class="section-label">Visit Us</p>
-
-    <div id="visitBox" class="map-card card" style="padding:0">
-      <div class="map-frame" role="region" aria-label="Map showing the shop location">
-        <div id="shopMap" aria-hidden="false"></div>
-
-        <!-- Overlay prompt to avoid accidental scroll capture -->
-        <div class="map-overlay" id="mapOverlay" aria-hidden="false">
-          <button id="mapInteractBtn" class="interact" aria-pressed="false" title="Enable map interaction">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="opacity:.95">
-              <path d="M12 2v20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M2 12h20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <div style="display:flex;flex-direction:column;align-items:flex-start;line-height:1">
-              <strong style="font-size:0.95rem">Tap to interact</strong>
-              <small style="display:block;margin-top:2px">Tap to enable map gestures; scroll to move the page</small>
-            </div>
-          </button>
-        </div>
-      </div>
-
       <div class="map-footer">
         <div class="addr-line">
           <span class="pin" aria-hidden="true">📍</span>
-          <span id="bizAddr">Loading address…</span>
+          <span id="bizAddr"></span>
         </div>
         <div class="phone-line" id="phoneRow" style="display:none">
           <span aria-hidden="true">📞</span>
           <a id="bizPhone" href="#"></a>
         </div>
-      </div>
-
-      <div class="map-controls" role="toolbar" aria-label="Map actions">
-        <a href="/book" class="btn" id="bookNowBtn">Book Now</a>
-        <a id="directionsBtn" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Open in Maps</a>
-        <a id="callBtn" class="btn btn-ghost btn-sm" href="#" style="display:none">Call</a>
+        <a id="directionsBtn" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
+           style="align-self:flex-start;margin-top:0.3rem"
+           data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Open in Maps</a>
       </div>
     </div>
-  </section>
+  </div>
 
-  <footer class="site-footer" role="contentinfo">
-    © <span id="year"></span> YOUR BUSINESS — All rights reserved.
-  </footer>
+  <!-- Address-only fallback (no coordinates configured yet) -->
+  <div id="addrFallback" class="card map-fallback" style="display:none;margin-top:1.2rem">
+    <p class="section-label" data-en="Visit Us" data-el="Επισκεφθείτε μας">Visit Us</p>
+    <p id="bizAddrFb" class="muted" style="margin-bottom:0.4rem"></p>
+    <p id="bizPhoneFb" class="muted" style="margin-bottom:0.6rem;display:none"></p>
+    <a id="directionsBtnFb" href="#" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
+       style="margin:0 auto;max-width:200px"
+       data-en="Get Directions" data-el="Οδηγίες">Get Directions</a>
+  </div>
 </div>
 
-<script>
-  // Fill year
-  document.getElementById('year').textContent = new Date().getFullYear();
-</script>
-
 <script src="/app.js"></script>
-
-<!-- Leaflet JS (deferred) -->
+<!-- Leaflet JS — loaded with `defer` so the hero never blocks on it. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
         crossorigin="" defer></script>
-
 <script>
-/* Host hooks (if available) */
-if (typeof window.renderTopbar === 'function') window.renderTopbar('YOUR BUSINESS');
-if (typeof window.renderTabnav === 'function') window.renderTabnav('home');
+window.renderTopbar('YOUR BUSINESS');
+window.renderTabnav('home');
 
-/* Build maps URL helper */
+// Build a "best effort" maps link. Google's universal search URL works on
+// every platform — iOS users tapping it still get prompted with Apple Maps
+// via the OS-level handler, Android opens the default maps app, desktop
+// opens Google Maps in a new tab.
 function buildMapsUrl(lat, lng, address) {
   if (lat != null && lng != null) {
     return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
@@ -248,155 +133,80 @@ function buildMapsUrl(lat, lng, address) {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address || '');
 }
 
-/* Map init gating (keeps it simple and robust) */
+// Initialise the Leaflet map. We call this from two places (config-loaded
+// path AND leaflet.js onload) and gate with a flag because we don't know
+// which will fire first — script `defer` is async-ish.
 var _mapInitTried = false;
-var _mapInstance = null;
-
 function tryInitMap(lat, lng, label) {
   if (_mapInitTried) return;
-  if (typeof L === 'undefined') return;
+  if (typeof L === 'undefined') return; // leaflet.js not ready yet
   _mapInitTried = true;
 
   var map = L.map('shopMap', {
-    center: [lat, lng],
-    zoom: 16,
-    scrollWheelZoom: false, // disabled by default so page scroll works
-    dragging: false,        // enable after user intent
+    center: [lat, lng], zoom: 16,
+    scrollWheelZoom: false,        // don't hijack page scroll on desktop
     tap: true,
-    attributionControl: true
+    attributionControl: true,
   });
 
+  // Standard OSM tile server. Free, no key. Usage policy requires clear
+  // attribution, which Leaflet's attribution control handles for us.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
   }).addTo(map);
 
-  L.marker([lat, lng]).addTo(map).bindPopup(label || 'Here');
+  L.marker([lat, lng]).addTo(map)
+    .bindPopup(label || 'Here').openPopup();
 
+  // Tap the map → open in the native maps app. More discoverable than
+  // hunting for the small "Open in Maps" button below.
   map.on('click', function () {
     window.open(buildMapsUrl(lat, lng, label), '_blank', 'noopener');
   });
-
-  _mapInstance = map;
-
-  // Gesture control: enable gestures only after explicit user action
-  var mapContainer = map.getContainer();
-  var overlay = document.getElementById('mapOverlay');
-  var interactBtn = document.getElementById('mapInteractBtn');
-  var gestureEnabled = false;
-  var gestureTimeout = null;
-
-  function enableMapGestures() {
-    if (!map || gestureEnabled) return;
-    gestureEnabled = true;
-    try { map.scrollWheelZoom.enable(); } catch(e){}
-    try { map.dragging.enable(); } catch(e){}
-    mapContainer.classList.add('map-gesture-active');
-    if (overlay) overlay.style.display = 'none';
-    clearTimeout(gestureTimeout);
-    gestureTimeout = setTimeout(disableMapGestures, 10000);
-  }
-
-  function disableMapGestures() {
-    if (!map || !gestureEnabled) return;
-    gestureEnabled = false;
-    try { map.scrollWheelZoom.disable(); } catch(e){}
-    try { map.dragging.disable(); } catch(e){}
-    mapContainer.classList.remove('map-gesture-active');
-    if (overlay) overlay.style.display = '';
-    clearTimeout(gestureTimeout);
-  }
-
-  if (interactBtn) {
-    interactBtn.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      ev.preventDefault();
-      enableMapGestures();
-      interactBtn.setAttribute('aria-pressed', 'true');
-    });
-  }
-
-  mapContainer.addEventListener('mouseleave', function () {
-    disableMapGestures();
-  });
-
-  document.addEventListener('touchstart', function (e) {
-    if (!mapContainer.contains(e.target)) {
-      disableMapGestures();
-    }
-  }, {passive:true});
-
-  window._shopMap = map;
 }
 
-/* Fetch public config and render map/address (robust fallback if host provides api()) */
-(function loadConfigAndMap(){
-  function api(method, url) {
-    if (typeof window.api === 'function') return window.api(method, url);
-    return fetch(url, {method: method}).then(function (res) {
-      if (!res.ok) return { ok: false };
-      return res.json().then(function (data) { return { ok: true, data: data }; });
-    }).catch(function(){ return { ok:false }; });
+api('GET', '/api/config/public').then(function (r) {
+  if (!r.ok || !r.data) return;
+  var c = r.data;
+  var hasCoords  = c.lat != null && c.lng != null;
+  var hasAddress = !!(c.address && c.address.trim());
+
+  if (hasCoords) {
+    document.getElementById('visitBox').style.display = 'block';
+    document.getElementById('bizAddr').textContent = c.address || '';
+    document.getElementById('directionsBtn').href  = buildMapsUrl(c.lat, c.lng, c.address);
+    if (c.phone) {
+      document.getElementById('phoneRow').style.display = 'flex';
+      var p = document.getElementById('bizPhone');
+      p.textContent = c.phone;
+      // Strip everything except digits and + so tel: works on iOS/Android
+      p.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
+    }
+    // Try now (in case leaflet.js loaded before us) AND on the script's
+    // load event (the more common ordering). Idempotent via the flag.
+    tryInitMap(c.lat, c.lng, c.businessName || c.address);
+    var leafletScript = document.querySelector('script[src*="leaflet.js"]');
+    if (leafletScript) {
+      leafletScript.addEventListener('load', function () {
+        tryInitMap(c.lat, c.lng, c.businessName || c.address);
+      });
+    }
+  } else if (hasAddress) {
+    // Address saved but geocoding failed (or hasn't run yet) — show the
+    // address card with a directions button, no map. Admin should re-save
+    // settings or set manual coords in the staff panel.
+    document.getElementById('addrFallback').style.display = 'block';
+    document.getElementById('bizAddrFb').textContent = '📍 ' + c.address;
+    document.getElementById('directionsBtnFb').href  = buildMapsUrl(null, null, c.address);
+    if (c.phone) {
+      var pfb = document.getElementById('bizPhoneFb');
+      pfb.style.display = 'block';
+      pfb.textContent = '📞 ' + c.phone;
+    }
   }
-
-  api('GET', '/api/config/public').then(function (r) {
-    if (!r.ok || !r.data) {
-      // No config: hide map controls and show placeholder address
-      document.getElementById('bizAddr').textContent = 'Address not configured';
-      document.getElementById('directionsBtn').href = '#';
-      return;
-    }
-    var c = r.data;
-    var hasCoords  = c.lat != null && c.lng != null;
-    var hasAddress = !!(c.address && c.address.trim());
-
-    if (hasCoords) {
-      document.getElementById('bizAddr').textContent = c.address || '';
-      var dir = document.getElementById('directionsBtn');
-      if (dir) dir.href = buildMapsUrl(c.lat, c.lng, c.address);
-
-      if (c.phone) {
-        document.getElementById('phoneRow').style.display = 'flex';
-        var p = document.getElementById('bizPhone');
-        p.textContent = c.phone;
-        p.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
-        var callBtn = document.getElementById('callBtn');
-        if (callBtn) { callBtn.style.display = 'inline-block'; callBtn.href = p.href; }
-      }
-
-      tryInitMap(c.lat, c.lng, c.businessName || c.address);
-      var leafletScript = document.querySelector('script[src*="leaflet.js"]');
-      if (leafletScript) {
-        leafletScript.addEventListener('load', function () {
-          tryInitMap(c.lat, c.lng, c.businessName || c.address);
-        });
-      }
-    } else if (hasAddress) {
-      document.getElementById('bizAddr').textContent = c.address;
-      var dirFb = document.getElementById('directionsBtn');
-      if (dirFb) dirFb.href = buildMapsUrl(null, null, c.address);
-      if (c.phone) {
-        document.getElementById('phoneRow').style.display = 'flex';
-        var pfb = document.getElementById('bizPhone');
-        pfb.textContent = c.phone;
-        pfb.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
-        var callBtn2 = document.getElementById('callBtn');
-        if (callBtn2) { callBtn2.style.display = 'inline-block'; callBtn2.href = pfb.href; }
-      }
-      // No coords: keep map but don't init tiles to avoid empty map; overlay can link to maps search
-      var overlayBtn = document.getElementById('mapInteractBtn');
-      if (overlayBtn) {
-        overlayBtn.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          window.open(buildMapsUrl(null, null, c.address), '_blank', 'noopener');
-        });
-      }
-    } else {
-      document.getElementById('bizAddr').textContent = 'Address not configured';
-      document.getElementById('directionsBtn').href = '#';
-    }
-  });
-})();
+  // No address at all → render nothing, keep the page clean.
+});
 </script>
 </body>
 </html>
