@@ -26,6 +26,58 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 if (IS_PROD) app.set('trust proxy', 1);
 
 // ─────────────────────────────────────────────────────────────────────────────
+// SMALL UTILITIES
+// ─────────────────────────────────────────────────────────────────────────────
+// Return YYYY-MM-DD for "today" in the given IANA timezone. Falls back to
+// UTC-based split if Intl.DateTimeFormat misfires (shouldn't on Node ≥18).
+function todayInTz(timezone) {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone || 'UTC',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    return fmt.format(new Date()); // 'YYYY-MM-DD'
+  } catch (e) {
+    return new Date().toISOString().split('T')[0];
+  }
+}
+
+// Add N days (YYYY-MM-DD arithmetic in the given timezone, NOT in UTC).
+// We do this by stepping through real Date objects relative to UTC noon — that
+// avoids the 23:30-local-vs-tomorrow-UTC bug for all reasonable TZ offsets.
+function addDaysInTz(isoDate, days, timezone) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  // Anchor at noon UTC to avoid DST edges flipping the date.
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  try {
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone || 'UTC',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    return fmt.format(dt);
+  } catch (e) {
+    return dt.toISOString().split('T')[0];
+  }
+}
+
+// Per-request memo to avoid repeated DB hits for the same shop config/services.
+// `req.cache.config` and `req.cache.services` are populated lazily.
+function attachReqCache(req, _res, next) {
+  req.cache = {};
+  req.getConfigCached = async () => {
+    if (!req.cache.config) req.cache.config = await db.getConfig(req.shopId);
+    return req.cache.config;
+  };
+  req.getServicesCached = async () => {
+    if (!req.cache.services) req.cache.services = await db.getServices(req.shopId);
+    return req.cache.services;
+  };
+  next();
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
 // SHOP RESOLVER
 // ─────────────────────────────────────────────────────────────────────────────
 app.use(async (req, res, next) => {
@@ -36,6 +88,7 @@ app.use(async (req, res, next) => {
     'demo-shop';
   next();
 });
+app.use(attachReqCache);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CORE MIDDLEWARE
@@ -394,7 +447,7 @@ app.get('/staff/api/me', requireStaff, (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/config/public', async (req, res) => {
   try {
-    const cfg = await db.getConfig(req.shopId);
+    const cfg = await req.getConfigCached();
     res.json({
       businessName: cfg.businessName,
       address:      cfg.address,
@@ -402,6 +455,7 @@ app.get('/api/config/public', async (req, res) => {
       workingHours: cfg.workingHours,
       workingDays:  cfg.workingDays,
       slotDuration: cfg.slotDuration,
+      timezone:     cfg.timezone || null,
       lat:          cfg.lat || null,
       lng:          cfg.lng || null,
     });
@@ -441,9 +495,12 @@ app.get('/api/bookings/staff', async (req, res) => {
     let nextAvailMap = {};
     let reviewStatsMap = {};
     if (serviceId && staffList.length) {
+      // Pre-fetch shared cfg+services once; pass into the per-staff scan to
+      // avoid 14×N redundant DB hits inside findNextAvailable.
+      const [cfg, services] = await Promise.all([req.getConfigCached(), req.getServicesCached()]);
       const [nextResults, statsResults] = await Promise.all([
         Promise.all(staffList.map(s =>
-          findNextAvailable(req.shopId, s.id, serviceId).catch(e => {
+          findNextAvailable(req.shopId, s.id, serviceId, 14, { cfg, services }).catch(e => {
             console.error('[staff] next-avail err for', s.id, e.message);
             return null;
           })
@@ -478,15 +535,17 @@ app.get('/api/bookings/staff', async (req, res) => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BOOKING – SLOTS (shared helper used by public + staff)
+// Optionally pass a pre-loaded `opts.cfg` and `opts.services` to skip
+// redundant DB reads inside loops (findNextAvailable scans 14 days).
 // ─────────────────────────────────────────────────────────────────────────────
-async function computeSlots(shopId, date, staffId, serviceId, includePast = false) {
-  const cfg         = await db.getConfig(shopId);
+async function computeSlots(shopId, date, staffId, serviceId, includePast = false, opts = {}) {
+  const cfg         = opts.cfg      || await db.getConfig(shopId);
   const bookings    = await db.getBookingsByDate(shopId, date);
   const slotMinutes = cfg.slotDuration || 30;
 
   let requestedSvc = null;
   if (serviceId) {
-    const svcs = await db.getServices(shopId);
+    const svcs = opts.services || await db.getServices(shopId);
     requestedSvc = svcs.find(s => s.id === serviceId) || null;
   }
 
@@ -503,8 +562,26 @@ async function computeSlots(shopId, date, staffId, serviceId, includePast = fals
   const staffBookings = bookings.filter(b => b.staffId === staffId && b.status !== 'cancelled');
 
   const slots = [];
-  const now   = new Date();
-  const isToday = date === now.toISOString().split('T')[0];
+  // Use shop timezone for "is today" rather than UTC, otherwise late-evening
+  // requests near midnight can mis-mark the day.
+  const tz = cfg.timezone || 'UTC';
+  const todayIso = todayInTz(tz);
+  const isToday = date === todayIso;
+  // For "is this slot in the past?" we also need the current local time-of-day.
+  let nowMinutesOfDay = 0;
+  if (isToday) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false,
+      }).formatToParts(new Date());
+      const hh = parseInt(parts.find(p => p.type === 'hour').value, 10);
+      const mm = parseInt(parts.find(p => p.type === 'minute').value, 10);
+      nowMinutesOfDay = hh * 60 + mm;
+    } catch (e) {
+      const now = new Date();
+      nowMinutesOfDay = now.getHours() * 60 + now.getMinutes();
+    }
+  }
 
   for (let t = startTotal; t + slotMinutes <= endTotal; t += slotMinutes) {
     const h    = String(Math.floor(t / 60)).padStart(2, '0');
@@ -512,9 +589,7 @@ async function computeSlots(shopId, date, staffId, serviceId, includePast = fals
     const time = `${h}:${m}`;
 
     if (isToday && !includePast) {
-      const slotDate = new Date();
-      slotDate.setHours(Math.floor(t / 60), t % 60, 0, 0);
-      if (slotDate <= now) { slots.push({ time, available: false }); continue; }
+      if (t <= nowMinutesOfDay) { slots.push({ time, available: false }); continue; }
     }
 
     const requestedDuration = requestedSvc ? requestedSvc.duration : slotMinutes;
@@ -536,7 +611,8 @@ app.get('/api/bookings/slots', async (req, res) => {
   try {
     const { date, staffId, serviceId } = req.query;
     if (!date || !staffId) return res.status(400).json({ error: 'date and staffId required' });
-    const slots = await computeSlots(req.shopId, date, staffId, serviceId, false);
+    const [cfg, services] = await Promise.all([req.getConfigCached(), req.getServicesCached()]);
+    const slots = await computeSlots(req.shopId, date, staffId, serviceId, false, { cfg, services });
     res.json(slots);
   } catch (e) {
     console.error('Slots error:', e);
@@ -547,16 +623,18 @@ app.get('/api/bookings/slots', async (req, res) => {
 // Find the earliest future available slot for a staff member, scanning forward
 // up to `daysAhead` days. Returns { date, time } or null. Used by the
 // "Fastest Available" feature on the booking page.
-// Note: we scan day-by-day. For typical shops (≤7 day horizon) the cost is small.
-async function findNextAvailable(shopId, staffId, serviceId, daysAhead = 14) {
-  const today = new Date();
+// Accepts pre-fetched cfg/services so a parallel scan across many staff does
+// not re-hammer the DB.
+async function findNextAvailable(shopId, staffId, serviceId, daysAhead = 14, opts = {}) {
+  const cfg = opts.cfg || await db.getConfig(shopId);
+  const services = opts.services || await db.getServices(shopId);
+  const tz = cfg.timezone || 'UTC';
+  let iso = todayInTz(tz);
   for (let i = 0; i < daysAhead; i++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() + i);
-    const iso = d.toISOString().split('T')[0];
-    const slots = await computeSlots(shopId, iso, staffId, serviceId, false);
+    const slots = await computeSlots(shopId, iso, staffId, serviceId, false, { cfg, services });
     const first = slots.find(s => s.available);
     if (first) return { date: iso, time: first.time };
+    iso = addDaysInTz(iso, 1, tz);
   }
   return null;
 }
@@ -566,7 +644,8 @@ app.get('/staff/api/slots', requireStaff, async (req, res) => {
   try {
     const { date, staffId, serviceId } = req.query;
     if (!date || !staffId) return res.status(400).json({ error: 'date and staffId required' });
-    const slots = await computeSlots(req.shopId, date, staffId, serviceId, true);
+    const [cfg, services] = await Promise.all([req.getConfigCached(), req.getServicesCached()]);
+    const slots = await computeSlots(req.shopId, date, staffId, serviceId, true, { cfg, services });
     res.json(slots);
   } catch (e) {
     console.error('Staff slots error:', e);
@@ -646,7 +725,7 @@ app.post('/api/bookings', requireUser, bookingLimiter, async (req, res) => {
       serviceId, staffId, date, time, notes, source: 'online',
     });
 
-    const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
     email.sendBookingConfirmation(booking, cfg.businessName, emailCfg)
       .catch(e => console.error('[email] booking confirmation failed:', e.message));
 
@@ -660,8 +739,17 @@ app.post('/api/bookings', requireUser, bookingLimiter, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STAFF API — MANUAL BOOKING (phone-in / walk-in)
-// Body: { serviceId, staffId, date, time, customerName, customerEmail?, notes?, sendEmail? }
+// STAFF API — MANUAL BOOKING (phone-in / walk-in / staff booking on behalf)
+// Body: {
+//   serviceId, staffId, date, time,
+//   customerName, customerEmail?, customerPhone?,
+//   notes?, sendEmail?,
+//   source?            : 'walkin' | 'phone' | 'staff'  (optional explicit source;
+//                                                       falls back to inference)
+//   matchRealCustomer? : boolean — when the email matches an existing
+//                                  registered customer, set this to confirm
+//                                  the booking should be attached to them.
+// }
 // ─────────────────────────────────────────────────────────────────────────────
 app.post('/staff/api/bookings', requireStaff, async (req, res) => {
   try {
@@ -675,22 +763,40 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
     if (req.currentStaff.role !== 'admin' && staffId !== req.currentStaff.id)
       return res.status(403).json({ error: 'You can only book for yourself.' });
 
-    const user = await db.findOrCreateWalkInUser({
-      name:  customerName.trim().slice(0, 100),
-      email: customerEmail ? customerEmail.toLowerCase().trim() : null,
-      phone: (req.body.customerPhone || '').trim().slice(0, 30) || null,
-    });
+    let user;
+    try {
+      user = await db.findOrCreateWalkInUser({
+        name:  customerName.trim().slice(0, 100),
+        email: customerEmail ? customerEmail.toLowerCase().trim() : null,
+        phone: (req.body.customerPhone || '').trim().slice(0, 30) || null,
+      }, !!req.body.matchRealCustomer);
+    } catch (e) {
+      if (e.code === 'EMAIL_OWNED_BY_REAL_USER') {
+        // UI can re-submit with matchRealCustomer:true to confirm.
+        return res.status(409).json({
+          error: e.message,
+          code: 'EMAIL_OWNED_BY_REAL_USER',
+        });
+      }
+      throw e;
+    }
+
+    // Source: explicit > inferred. Whitelist what we accept from the client.
+    const allowedSources = ['walkin', 'phone', 'staff'];
+    const explicitSource = allowedSources.includes(req.body.source) ? req.body.source : null;
+    const inferredSource = customerEmail ? 'phone' : 'walkin';
+    const source = explicitSource || inferredSource;
 
     const { booking } = await createBookingForUser({
       shopId: req.shopId, user,
       serviceId, staffId, date, time, notes,
-      source: customerEmail ? 'phone' : 'walkin',
+      source,
       bookedBy: { id: req.currentStaff.id, name: req.currentStaff.name },
     });
 
-    // Only email if explicitly requested AND we have a real email
-    if (sendEmail && customerEmail && !user.email.endsWith('@no-email.local')) {
-      const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    // Only email if explicitly requested AND we have a real (non-placeholder) email
+    if (sendEmail && customerEmail && !db.isPlaceholderEmail(user.email)) {
+      const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
       email.sendBookingConfirmation(booking, cfg.businessName, emailCfg)
         .catch(e => console.error('[email] manual booking confirmation failed:', e.message));
     }
@@ -708,8 +814,25 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
 // BOOKING – MY BOOKINGS / CANCEL
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/bookings/mine', requireUser, async (req, res) => {
-  try { res.json(await db.getBookingsByUser(req.shopId, req.currentUser.id)); }
-  catch (e) {
+  try {
+    const [bookings, reviews] = await Promise.all([
+      db.getBookingsByUser(req.shopId, req.currentUser.id),
+      db.getReviewsByUser(req.shopId, req.currentUser.id),
+    ]);
+    // Build a lookup: booking_id → review state.
+    const byBooking = new Map();
+    for (const r of reviews) byBooking.set(r.booking_id, r);
+    const enriched = bookings.map(b => {
+      const r = byBooking.get(b.id);
+      return {
+        ...b,
+        reviewable:       b.status === 'completed' && !(r && r.submitted_at),
+        reviewSubmitted:  !!(r && r.submitted_at),
+        reviewRatingMine: r && r.submitted_at ? r.rating : null,
+      };
+    });
+    res.json(enriched);
+  } catch (e) {
     console.error('My bookings error:', e);
     res.status(500).json({ error: 'Could not load bookings' });
   }
@@ -741,12 +864,15 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
 
     await db.updateBooking(req.shopId, { ...booking, status: 'cancelled' });
 
-    const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
     email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
       .catch(e => console.error('[email] cancellation failed:', e.message));
 
-    // Fire waitlist notifications (atomic claim)
-    triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname);
+    // Fire waitlist notifications (atomic claim). Fire-and-forget on purpose,
+    // but always attach a .catch so an unhandled rejection can't escape if
+    // anything inside throws outside its internal try/catch.
+    triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
+      .catch(e => console.error('[waitlist] trigger (user cancel) failed:', e.message));
 
     res.json({ ok: true });
   } catch (e) {
@@ -796,7 +922,7 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
     // Skipped silently for walk-ins with no real email address.
     const transitioningToCompleted = newStatus === 'completed' && booking.status !== 'completed';
     const wantsReview = !!req.body.requestReview;
-    const hasRealEmail = booking.userEmail && !/@no-email\.local$/i.test(booking.userEmail);
+    const hasRealEmail = booking.userEmail && !db.isPlaceholderEmail(booking.userEmail);
     const patch = {
       ...booking,
       status:    newStatus,
@@ -825,7 +951,14 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
     await db.updateBooking(req.shopId, patch);
 
     if (newStatus === 'cancelled' && booking.status !== 'cancelled') {
-      triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname);
+      // Notify the customer their booking was cancelled by the shop.
+      if (hasRealEmail) {
+        const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
+        email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
+          .catch(e => console.error('[email] staff-cancel notification failed:', e.message));
+      }
+      triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
+        .catch(e => console.error('[waitlist] trigger (staff cancel) failed:', e.message));
     }
 
     res.json({ ok: true });
@@ -980,7 +1113,7 @@ app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
   const { to } = req.body;
   if (!to) return res.status(400).json({ error: '"to" email address is required.' });
   try {
-    const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
     await email.sendBookingConfirmation({
       userName:        'Test User',
       userEmail:       to,
@@ -1056,7 +1189,7 @@ app.post('/api/waitlist/batch', requireUser, waitlistLimiter, async (req, res) =
     }
 
     if (created.length) {
-      const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+      const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
       email.sendWaitlistBatchConfirmation(u, created, cfg.businessName, emailCfg)
         .catch(e => console.error('[email] waitlist batch confirm failed:', e.message));
     }
@@ -1095,7 +1228,7 @@ app.post('/api/waitlist', requireUser, waitlistLimiter, async (req, res) => {
       throw e;
     }
 
-    const [cfg, emailCfg] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
     email.sendWaitlistConfirmation(entry, entry, cfg.businessName, emailCfg)
       .catch(e => console.error('[email] waitlist confirmation failed:', e.message));
 
@@ -1183,6 +1316,66 @@ app.get('/api/staff/:staffId/reviews', async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// IN-APP REVIEW FLOW (logged-in customer reviewing their own past booking)
+// Differs from the token-based public flow: no email link needed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// GET /api/bookings/mine/:id/review-status
+// Returns: { canReview: bool, alreadySubmitted: bool, review?: {rating, comment} }
+app.get('/api/bookings/mine/:id/review-status', requireUser, async (req, res) => {
+  try {
+    const booking = await db.getBookingById(req.shopId, req.params.id);
+    if (!booking) return res.status(404).json({ error: 'Not found.' });
+    if (booking.userId !== req.currentUser.id) return res.status(403).json({ error: 'Forbidden.' });
+    const canReview = booking.status === 'completed';
+    const existing = await db.getReviewByBookingId(req.shopId, booking.id);
+    res.json({
+      canReview,
+      alreadySubmitted: !!(existing && existing.submittedAt),
+      review: existing && existing.submittedAt
+        ? { rating: existing.rating, comment: existing.comment }
+        : null,
+    });
+  } catch (e) {
+    console.error('Review status error:', e);
+    res.status(500).json({ error: 'Could not load review status' });
+  }
+});
+
+// POST /api/bookings/mine/:id/review  Body: { rating: 1-5, comment? }
+// Get-or-creates the review row for the user's own completed booking, then
+// submits it. Uses the existing submitReview() pipeline (same validation,
+// same uniqueness guarantees).
+app.post('/api/bookings/mine/:id/review', requireUser, reviewSubmitLimiter, async (req, res) => {
+  try {
+    const { rating, comment } = req.body || {};
+    const r = Number(rating);
+    if (!Number.isFinite(r) || r < 1 || r > 5) return res.status(400).json({ error: 'Rating must be 1-5' });
+    const c = String(comment || '').slice(0, 300);
+
+    const booking = await db.getBookingById(req.shopId, req.params.id);
+    if (!booking) return res.status(404).json({ error: 'Not found.' });
+    if (booking.userId !== req.currentUser.id) return res.status(403).json({ error: 'Forbidden.' });
+    if (booking.status !== 'completed') return res.status(400).json({ error: 'You can only review completed bookings.' });
+
+    // Guard against re-submission.
+    const existingReview = await db.getReviewByBookingId(req.shopId, booking.id);
+    if (existingReview && existingReview.submittedAt) {
+      return res.status(409).json({ error: 'Review already submitted.' });
+    }
+
+    // Get-or-create the row, then submit via the same path used by the email link.
+    const review = await db.getOrCreateReviewForBooking(booking);
+    await db.submitReview(review.token, r, c);
+    res.json({ ok: true });
+  } catch (e) {
+    if (e.code === 'BAD_RATING') return res.status(400).json({ error: e.message });
+    console.error('In-app review submit error:', e);
+    res.status(500).json({ error: 'Submit failed' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // REVIEW EMAIL SCHEDULER
 // Polls every REVIEW_EMAIL_POLL_MINUTES (default 5) for bookings flagged
 // review_requested where the request landed ≥ REVIEW_EMAIL_DELAY_MINUTES
@@ -1192,10 +1385,11 @@ app.get('/api/staff/:staffId/reviews', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const REVIEW_EMAIL_DELAY_MINUTES = parseInt(process.env.REVIEW_EMAIL_DELAY_MINUTES) || 60;
 const REVIEW_EMAIL_POLL_MINUTES  = parseInt(process.env.REVIEW_EMAIL_POLL_MINUTES)  || 5;
+const REVIEW_EMAIL_MAX_ATTEMPTS  = parseInt(process.env.REVIEW_EMAIL_MAX_ATTEMPTS)  || 5;
 
 async function runReviewEmailJob() {
   try {
-    const due = await db.getBookingsPendingReviewEmail(REVIEW_EMAIL_DELAY_MINUTES);
+    const due = await db.getBookingsPendingReviewEmail(REVIEW_EMAIL_DELAY_MINUTES, REVIEW_EMAIL_MAX_ATTEMPTS);
     if (!due.length) return;
     console.log('[review-job] Processing', due.length, 'pending review email(s)');
 
@@ -1217,9 +1411,7 @@ async function runReviewEmailJob() {
       }
       for (const booking of bookings) {
         try {
-          // Find the pending review row to get the token. We look it up by
-          // booking-id via the staff reviews helper — but cleaner to query
-          // directly. Use the dedicated getReviewByToken in reverse:
+          // Find the pending review row to get the token.
           const reviewRow = await db.getClient()
             .from('reviews').select('token, submitted_at')
             .eq('shop_id', shopId).eq('booking_id', booking.id).maybeSingle();
@@ -1230,7 +1422,7 @@ async function runReviewEmailJob() {
             continue;
           }
           if (reviewRow.data && reviewRow.data.submitted_at) {
-            // User already submitted (somehow before email) — skip and mark done
+            // User already submitted (e.g. via in-app review) — skip and mark done
             await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
             continue;
           }
@@ -1239,9 +1431,16 @@ async function runReviewEmailJob() {
           await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
           console.log('[review-job] Sent review email for booking', booking.id);
         } catch (e) {
-          console.error('[review-job] Send failed for booking', booking.id, e.message);
-          // No retry stamp — will retry on next poll. After N failures the
-          // operator should investigate (email transport, etc.).
+          // Bump attempts. Once it hits REVIEW_EMAIL_MAX_ATTEMPTS the
+          // getBookingsPendingReviewEmail filter will exclude it from future runs.
+          const nextAttempts = (booking.reviewEmailAttempts || 0) + 1;
+          console.error('[review-job] Send failed for booking', booking.id,
+            '(attempt', nextAttempts, '/', REVIEW_EMAIL_MAX_ATTEMPTS + '):', e.message);
+          try {
+            await db.updateBooking(shopId, { ...booking, reviewEmailAttempts: nextAttempts });
+          } catch (e2) {
+            console.error('[review-job] Could not bump attempts for', booking.id, e2.message);
+          }
         }
       }
     }
