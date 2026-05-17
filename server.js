@@ -495,12 +495,14 @@ app.get('/api/bookings/staff', async (req, res) => {
     let nextAvailMap = {};
     let reviewStatsMap = {};
     if (serviceId && staffList.length) {
-      // Pre-fetch shared cfg+services once; pass into the per-staff scan to
+      // Pre-fetch shared cfg+services+schedules once; pass into the per-staff scan to
       // avoid 14×N redundant DB hits inside findNextAvailable.
-      const [cfg, services] = await Promise.all([req.getConfigCached(), req.getServicesCached()]);
+      const [cfg, services, staffSchedules] = await Promise.all([
+        req.getConfigCached(), req.getServicesCached(), db.getStaffSchedules(req.shopId),
+      ]);
       const [nextResults, statsResults] = await Promise.all([
         Promise.all(staffList.map(s =>
-          findNextAvailable(req.shopId, s.id, serviceId, 14, { cfg, services }).catch(e => {
+          findNextAvailable(req.shopId, s.id, serviceId, 14, { cfg, services, staffSchedules }).catch(e => {
             console.error('[staff] next-avail err for', s.id, e.message);
             return null;
           })
@@ -549,13 +551,18 @@ async function computeSlots(shopId, date, staffId, serviceId, includePast = fals
     requestedSvc = svcs.find(s => s.id === serviceId) || null;
   }
 
+  // Per-staff schedule overrides (if any). Falls back to shop defaults.
+  const staffSchedules = opts.staffSchedules || await db.getStaffSchedules(shopId);
+  const staffSched = staffSchedules[staffId] || {};
+
   const dayOfWeek = new Date(date + 'T12:00').getDay();
   const isoDay    = dayOfWeek === 0 ? 7 : dayOfWeek;
-  const workDays  = cfg.workingDays || [1,2,3,4,5,6];
+  const workDays  = staffSched.workingDays || cfg.workingDays || [1,2,3,4,5,6];
   if (!workDays.includes(isoDay)) return [];
 
-  const [startH, startM] = (cfg.workingHours?.start || '09:00').split(':').map(Number);
-  const [endH,   endM]   = (cfg.workingHours?.end   || '19:00').split(':').map(Number);
+  const staffHours = staffSched.workingHours || cfg.workingHours || {};
+  const [startH, startM] = (staffHours.start || '09:00').split(':').map(Number);
+  const [endH,   endM]   = (staffHours.end   || '19:00').split(':').map(Number);
   const startTotal = startH * 60 + startM;
   const endTotal   = endH   * 60 + endM;
 
@@ -1008,6 +1015,46 @@ app.get('/staff/api/staff-services', requireStaff, async (req, res) => {
 app.put('/staff/api/staff-services', requireAdmin, async (req, res) => {
   try {
     await db.saveStaffServices(req.shopId, req.body);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
+});
+
+// ── Delete staff member (admin only) ─────────────────────────────────────
+app.delete('/staff/api/staff/:id', requireAdmin, async (req, res) => {
+  try {
+    const staffId = req.params.id;
+    // Prevent admin from deleting themselves
+    if (staffId === req.currentStaff.id) {
+      return res.status(400).json({ error: 'Cannot delete yourself.' });
+    }
+    const staff = await db.getStaffById(req.shopId, staffId);
+    if (!staff) return res.status(404).json({ error: 'Staff member not found.' });
+    await db.deleteStaff(req.shopId, staffId);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Delete staff error:', e);
+    res.status(500).json({ error: 'Delete failed.' });
+  }
+});
+
+// ── Staff stats (admin only) ─────────────────────────────────────────────
+app.get('/staff/api/staff-stats', requireAdmin, async (req, res) => {
+  try {
+    res.json(await db.getStaffStats(req.shopId));
+  } catch (e) {
+    console.error('Staff stats error:', e);
+    res.status(500).json({ error: 'Could not load stats.' });
+  }
+});
+
+// ── Per-staff schedules (admin only) ─────────────────────────────────────
+app.get('/staff/api/staff-schedules', requireStaff, async (req, res) => {
+  try { res.json(await db.getStaffSchedules(req.shopId)); }
+  catch (e) { res.status(500).json({ error: 'Error' }); }
+});
+app.put('/staff/api/staff-schedules', requireAdmin, async (req, res) => {
+  try {
+    await db.saveStaffSchedules(req.shopId, req.body);
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
 });
