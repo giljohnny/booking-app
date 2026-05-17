@@ -255,8 +255,8 @@ function _timeAgo(ts) {
   var diff = Math.floor((Date.now() - ts) / 1000);
   if (diff < 60) return LANG === 'el' ? 'Μόλις τώρα' : 'Just now';
   if (diff < 3600) return Math.floor(diff / 60) + (LANG === 'el' ? ' λεπτά πριν' : ' min ago');
-  if (diff < 86400) return Math.floor(diff / 3600) + (LANG === 'el' ? ' ώρες πριν' : 'h ago');
-  return Math.floor(diff / 86400) + (LANG === 'el' ? ' μέρες πριν' : 'd ago');
+  if (diff < 86400) return Math.floor(diff / 3600) + (LANG === 'el' ? ' ώρες πριν' : ' h ago');
+  return Math.floor(diff / 86400) + (LANG === 'el' ? ' μέρες πριν' : ' d ago');
 }
 function _escHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -310,9 +310,6 @@ window.renderTopbar = function (bizName) {
   langBtn.innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
   langBtn.addEventListener('click', function () {
     setLang(LANG === 'en' ? 'el' : 'en');
-    document.querySelectorAll('.topbar .lang-btn').forEach(function (b) {
-      b.innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
-    });
   });
 
   actions.appendChild(bellWrap);

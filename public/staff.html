@@ -878,9 +878,15 @@ function onTabOpen(pane) {
 var dayPick = document.getElementById('dayPick');
 function todayIso() { return new Date().toISOString().split('T')[0]; }
 function shiftDay(delta) {
-  var d = new Date(dayPick.value || todayIso());
-  d.setDate(d.getDate() + delta);
-  dayPick.value = d.toISOString().split('T')[0];
+  var d = new Date((dayPick.value || todayIso()) + 'T12:00');
+  if (bkView === 'month') {
+    d.setMonth(d.getMonth() + delta);
+  } else if (bkView === 'calendar') {
+    d.setDate(d.getDate() + delta * 7);
+  } else {
+    d.setDate(d.getDate() + delta);
+  }
+  dayPick.value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   loadBookings();
 }
 document.getElementById('prevDay').addEventListener('click', function () { shiftDay(-1); });
@@ -979,6 +985,13 @@ function renderWeekCalendar(bks, weekStart) {
   ensureCalCfg().then(function (cfg) {
     var startMin = timeToMinutes(cfg.workingHours.start);
     var endMin = timeToMinutes(cfg.workingHours.end);
+    // Expand window to encompass out-of-hours bookings (late walk-in etc.)
+    bks.forEach(function (b) {
+      var s = timeToMinutes(b.time);
+      var e = s + (b.serviceDuration || 30);
+      if (s < startMin) startMin = Math.max(0, s - 30);
+      if (e > endMin)   endMin   = Math.min(24 * 60, e + 30);
+    });
     var slotMinutes = 60; // hourly rows for week view
     var slotH = 48;
     var totalSlots = Math.ceil((endMin - startMin) / slotMinutes);
@@ -1003,7 +1016,6 @@ function renderWeekCalendar(bks, weekStart) {
       var blocks = dayBks.map(function (b) {
         var bStart = timeToMinutes(b.time);
         var bDur = b.serviceDuration || 30;
-        if (bStart < startMin || bStart >= endMin) return '';
         var topPx = ((bStart - startMin) / (endMin - startMin)) * totalH;
         var heightPx = Math.max(20, (bDur / (endMin - startMin)) * totalH - 2);
         return '<div class="cal-block ' + b.status + '" data-id="' + b.id + '" ' +
@@ -1047,6 +1059,10 @@ function renderWeekCalendar(bks, weekStart) {
 }
 
 // ── Month view: calendar grid with booking counts
+// Helper: build YYYY-MM-DD from a Date using local (not UTC) fields
+function _localIso(dt) {
+  return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
+}
 function loadMonthBookings() {
   if (!dayPick.value) dayPick.value = todayIso();
   var d = new Date(dayPick.value + 'T12:00');
@@ -1061,8 +1077,8 @@ function loadMonthBookings() {
   var gridEnd = new Date(lastDay);
   var endDow = gridEnd.getDay() || 7;
   gridEnd.setDate(gridEnd.getDate() + (7 - endDow));
-  var fromIso = gridStart.toISOString().split('T')[0];
-  var toIso = gridEnd.toISOString().split('T')[0];
+  var fromIso = _localIso(gridStart);
+  var toIso = _localIso(gridEnd);
 
   var monthLabel = firstDay.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'long', year: 'numeric' });
   document.getElementById('dayLbl').textContent = monthLabel;
@@ -1098,7 +1114,7 @@ function renderMonthGrid(box, gridStart, activeMonth, byDate) {
   // Date cells (6 weeks max = 42 cells)
   var cur = new Date(gridStart);
   for (var i = 0; i < 42; i++) {
-    var iso = cur.toISOString().split('T')[0];
+    var iso = _localIso(cur);
     var isCurrentMonth = cur.getMonth() === activeMonth;
     var isToday = iso === today;
     var isSelected = iso === selected;
@@ -1140,8 +1156,6 @@ function renderMonthGrid(box, gridStart, activeMonth, byDate) {
 function renderBookings(bks) {
   bks = bks || [];
   renderBookingsList(bks);
-  // Only render old day-calendar if in day-calendar mode (kept for back-compat)
-  if (bkView === 'list') renderBookingsCalendar(bks);
 }
 
 // ── List view (the original) ────────────────────────────────────────────
@@ -1246,111 +1260,6 @@ function ensureCalCfg() {
 }
 function timeToMinutes(t) { var p = (t || '00:00').split(':'); return (+p[0]) * 60 + (+p[1]); }
 
-function renderBookingsCalendar(bks) {
-  var box = document.getElementById('bookingsCalBox');
-  if (!bks.length) {
-    box.innerHTML = '<div class="cal-empty">' +
-      (LANG === 'el' ? 'Καμία κράτηση αυτή την ημέρα.' : 'No bookings on this day.') + '</div>';
-    return;
-  }
-
-  ensureCalCfg().then(function (cfg) {
-    var startMin = timeToMinutes(cfg.workingHours.start);
-    var endMin   = timeToMinutes(cfg.workingHours.end);
-    // Expand window to encompass out-of-hours bookings (late walk-in etc.)
-    bks.forEach(function (b) {
-      var s = timeToMinutes(b.time);
-      var e = s + (b.serviceDuration || 30);
-      if (s < startMin) startMin = Math.max(0, s - 30);
-      if (e > endMin)   endMin   = Math.min(24 * 60, e + 30);
-    });
-    var totalMin = endMin - startMin;
-    var slotMinutes = cfg.slotDuration || 30;
-    var slotH = 36;
-    var totalH = Math.ceil(totalMin / slotMinutes) * slotH;
-
-    // Unique staff columns (sorted by name for stable ordering)
-    var staffMap = {};
-    bks.forEach(function (b) {
-      if (!staffMap[b.staffId]) staffMap[b.staffId] = { id: b.staffId, name: b.staffName, bookings: [] };
-      staffMap[b.staffId].bookings.push(b);
-    });
-    var staffCols = Object.keys(staffMap).map(function (k) { return staffMap[k]; })
-      .sort(function (a, b) { return a.name.localeCompare(b.name); });
-
-    var timeRows = [];
-    for (var t = startMin; t < endMin; t += slotMinutes) {
-      var h = String(Math.floor(t / 60)).padStart(2, '0');
-      var m = String(t % 60).padStart(2, '0');
-      var isHour = (t % 60 === 0);
-      timeRows.push({ label: isHour ? (h + ':' + m) : '', isHour: isHour });
-    }
-
-    var columnsHtml = staffCols.map(function (col) {
-      var blocks = col.bookings.map(function (b) {
-        var bStart = timeToMinutes(b.time);
-        var bDur = b.serviceDuration || slotMinutes;
-        var topPx = ((bStart - startMin) / totalMin) * totalH;
-        var heightPx = Math.max(24, (bDur / totalMin) * totalH - 2);
-        return '<div class="cal-block ' + b.status + '" data-id="' + b.id + '" ' +
-          'style="top:' + topPx + 'px;height:' + heightPx + 'px">' +
-          '<div class="cb-name">' + escapeHtml(b.userName) + '</div>' +
-          '<div class="cb-svc">' + escapeHtml(b.serviceName) + '</div>' +
-          '<div class="cb-time">' + b.time + ' · ' + bDur + ' min</div>' +
-          '</div>';
-      }).join('');
-      return '<div class="cal-column" style="--cal-slot-h:' + slotH + 'px">' + blocks + '</div>';
-    }).join('');
-
-    // Now-line (only if today)
-    var d = dayPick.value || todayIso();
-    var nowLineHtml = '';
-    if (d === todayIso()) {
-      var now = new Date();
-      var nowMin = now.getHours() * 60 + now.getMinutes();
-      if (nowMin >= startMin && nowMin <= endMin) {
-        var topNow = ((nowMin - startMin) / totalMin) * totalH;
-        nowLineHtml = '<div class="cal-now-line" style="top:' + topNow + 'px"></div>';
-      }
-    }
-
-    var headerCells = staffCols.map(function (c) {
-      var cnt = c.bookings.filter(function (b) { return b.status !== 'cancelled'; }).length;
-      return '<div class="cal-staff-cell" title="' + escapeHtml(c.name) + '">' +
-        '<span>' + escapeHtml(c.name) + '</span>' +
-        '<small>' + cnt + ' ' + (LANG === 'el' ? 'ραντεβού' : 'bookings') + '</small></div>';
-    }).join('');
-
-    var timesHtml = timeRows.map(function (r) {
-      return '<div class="cal-time-cell ' + (r.isHour ? 'full-hour' : '') +
-        '" style="height:' + slotH + 'px">' + r.label + '</div>';
-    }).join('');
-
-    box.innerHTML =
-      '<div class="cal-wrap">' +
-        '<div class="cal-header" style="grid-template-columns:60px 1fr">' +
-          '<div class="cal-corner"></div>' +
-          '<div class="cal-staff-row" style="grid-template-columns:repeat(' + staffCols.length + ',1fr)">' + headerCells + '</div>' +
-        '</div>' +
-        '<div class="cal-body">' +
-          '<div class="cal-times" style="grid-template-rows:repeat(' + timeRows.length + ',' + slotH + 'px)">' + timesHtml + '</div>' +
-          '<div class="cal-grid" style="grid-template-columns:repeat(' + staffCols.length + ',1fr);position:relative;height:' + totalH + 'px">' +
-            columnsHtml + nowLineHtml +
-          '</div>' +
-        '</div>' +
-      '</div>';
-
-    // Wire block clicks → modal
-    box.querySelectorAll('.cal-block').forEach(function (el) {
-      el.addEventListener('click', function () {
-        var id = el.getAttribute('data-id');
-        var b = lastBookings.find(function (x) { return x.id === id; });
-        if (b) openCalModal(b);
-      });
-    });
-  });
-}
-
 function openCalModal(b) {
   var bg = document.getElementById('calModalBg');
   document.getElementById('calModalTitle').textContent = b.userName;
@@ -1453,15 +1362,15 @@ var _mbCustomers = [];
 var _mbSuggestDebounce = null;
 
 function initManual() {
-  if (mbInited) return;
-  mbInited = true;
   document.getElementById('mb_date').value = todayIso();
   reloadManualOptions();
-  // Preload customer list for autocomplete
+  // Reload customer list for autocomplete each time tab is opened
   api('GET', '/staff/api/customers').then(function (r) {
     if (r.ok) _mbCustomers = r.data || [];
   });
-  // Wire up name input for suggestions
+  if (mbInited) return;
+  mbInited = true;
+  // Wire up name input for suggestions (only once)
   var nameInp = document.getElementById('mb_name');
   var suggestBox = document.getElementById('mb_name_suggest');
   nameInp.addEventListener('input', function () {
