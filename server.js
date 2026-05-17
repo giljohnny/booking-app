@@ -1502,3 +1502,29 @@ app.listen(PORT, () => {
   console.log(`   Default shop: ${process.env.SHOP_ID || 'demo-shop'}`);
   console.log(`   Mode: ${IS_PROD ? 'PRODUCTION' : 'development'}`);
 });
+// In server.js, add:
+app.get('/debug/bookings', async (req, res) => {
+  try {
+    const shopId = req.shopId;
+    const userId = req.session.user?.id;
+    
+    const bookings = await db.getBookingsByUser(shopId, userId);
+    const rawQuery = await db.getClient()
+      .from('bookings')
+      .select('*')
+      .eq('shop_id', shopId)
+      .eq('user_id', userId);
+      
+    res.json({
+      hasUser: !!userId,
+      userId: userId,
+      shopId: shopId,
+      bookingCount: bookings.length,
+      rawData: rawQuery.data,
+      rawError: rawQuery.error,
+      session: req.session.user ? 'present' : 'missing'
+    });
+  } catch(e) {
+    res.json({ error: e.message, stack: e.stack });
+  }
+});
