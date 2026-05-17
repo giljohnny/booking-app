@@ -393,8 +393,12 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
     const { key } = req.body;
     if (!key || key.length > 200) return res.status(400).json({ error: 'Key required.' });
 
-    // Load all staff for this shop; bcrypt.compare against each
-    // (acceptable for typical shop sizes <50 staff; for larger, add an index column)
+    // Load all staff for this shop; bcrypt.compare against each.
+    // NOTE: This is O(N) bcrypt operations per login attempt. With 12 rounds
+    // and many staff, the worst-case latency adds up and increases DoS
+    // amplification. Future improvement: store a short lookup prefix or KDF
+    // hash on each staff row so we can short-circuit to a single candidate
+    // before running bcrypt.compare.
     const allStaff = await db.getAllStaffForAuth(req.shopId);
 
     let matched = null;
@@ -555,7 +559,22 @@ async function computeSlots(shopId, date, staffId, serviceId, includePast = fals
   const staffSchedules = opts.staffSchedules || await db.getStaffSchedules(shopId);
   const staffSched = staffSchedules[staffId] || {};
 
-  const dayOfWeek = new Date(date + 'T12:00').getDay();
+  // Determine the day-of-week in the SHOP's timezone, not the server's local
+  // time. Otherwise a server in UTC asked about a date "2025-05-18" might
+  // return a different weekday than the shop in Europe/Athens would see at
+  // the same instant (especially near midnight).
+  const tz = cfg.timezone || 'UTC';
+  let dayOfWeek;
+  try {
+    const wd = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      weekday: 'short',
+    }).format(new Date(date + 'T12:00:00Z'));
+    const map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    dayOfWeek = map[wd] != null ? map[wd] : new Date(date + 'T12:00').getDay();
+  } catch (e) {
+    dayOfWeek = new Date(date + 'T12:00').getDay();
+  }
   const isoDay    = dayOfWeek === 0 ? 7 : dayOfWeek;
   const workDays  = staffSched.workingDays || cfg.workingDays || [1,2,3,4,5,6];
   if (!workDays.includes(isoDay)) return [];
@@ -571,7 +590,6 @@ async function computeSlots(shopId, date, staffId, serviceId, includePast = fals
   const slots = [];
   // Use shop timezone for "is today" rather than UTC, otherwise late-evening
   // requests near midnight can mis-mark the day.
-  const tz = cfg.timezone || 'UTC';
   const todayIso = todayInTz(tz);
   const isToday = date === todayIso;
   // For "is this slot in the past?" we also need the current local time-of-day.
@@ -852,9 +870,15 @@ async function triggerWaitlistForSlot(shopId, staffId, date, time, baseSlot, hos
     const waiters = await db.claimWaitersForSlot(shopId, staffId, date, time);
     const appUrl  = process.env.APP_URL || 'https://' + hostname;
     const bookUrl = appUrl + '/book';
-    for (const waiter of waiters) {
-      email.sendWaitlistAvailable(waiter, baseSlot, bookUrl, cfg.businessName, emailCfg)
-        .catch(e => console.error('[email] waitlist available failed:', e.message));
+    // Throttle: send in batches of WAITLIST_EMAIL_CONCURRENCY so we don't
+    // open 50 simultaneous SMTP connections when a popular slot frees up.
+    const concurrency = Math.max(1, parseInt(process.env.WAITLIST_EMAIL_CONCURRENCY, 10) || 5);
+    for (let i = 0; i < waiters.length; i += concurrency) {
+      const batch = waiters.slice(i, i + concurrency);
+      await Promise.all(batch.map(waiter =>
+        email.sendWaitlistAvailable(waiter, baseSlot, bookUrl, cfg.businessName, emailCfg)
+          .catch(e => console.error('[email] waitlist available failed for', waiter.userEmail || waiter.id, ':', e.message))
+      ));
     }
     if (waiters.length) console.log('[waitlist] Notified', waiters.length, 'waiter(s) for', date, time);
   } catch (e) {
@@ -1548,30 +1572,4 @@ app.listen(PORT, () => {
   console.log(`🚀 Booking SaaS running on port ${PORT}`);
   console.log(`   Default shop: ${process.env.SHOP_ID || 'demo-shop'}`);
   console.log(`   Mode: ${IS_PROD ? 'PRODUCTION' : 'development'}`);
-});
-// In server.js, add:
-app.get('/debug/bookings', async (req, res) => {
-  try {
-    const shopId = req.shopId;
-    const userId = req.session.user?.id;
-    
-    const bookings = await db.getBookingsByUser(shopId, userId);
-    const rawQuery = await db.getClient()
-      .from('bookings')
-      .select('*')
-      .eq('shop_id', shopId)
-      .eq('user_id', userId);
-      
-    res.json({
-      hasUser: !!userId,
-      userId: userId,
-      shopId: shopId,
-      bookingCount: bookings.length,
-      rawData: rawQuery.data,
-      rawError: rawQuery.error,
-      session: req.session.user ? 'present' : 'missing'
-    });
-  } catch(e) {
-    res.json({ error: e.message, stack: e.stack });
-  }
 });
