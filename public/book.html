@@ -7,7 +7,7 @@
 <title>Book</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;1,300;1,400&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
 /* ── Pane entries ─────────────────────────────────────────────────────── */
@@ -29,147 +29,137 @@
 .svc-card:nth-child(5) { animation-delay: .16s; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .svc-card.on {
-  border-color: var(--gold);
-  background:
-    linear-gradient(90deg, rgba(184,137,61,0.14) 0%, var(--cardBg) 70%);
-  box-shadow: inset 3px 0 0 var(--gold);
+  border-color: var(--purple);
+  background: var(--purpleSoft);
+  box-shadow: inset 3px 0 0 var(--purple);
 }
-.svc-card .card-title { font-size: 1.3rem; }
+.svc-card .card-title { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.012em; }
 .svc-card .card-sub { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 0.3rem; color: var(--mu); }
-.svc-card .card-price { font-style: italic; color: var(--purple); }
-.svc-card.on .card-price { color: var(--gold); }
+.svc-card .card-price { font-family: var(--mono); font-weight: 500; font-style: normal; color: var(--ink); font-size: 1.05rem; letter-spacing: 0.02em; }
+.svc-card.on .card-price { color: var(--purple); }
 
-/* ── Yu-Gi-Oh stylist carousel — Byzantine portrait re-style ──────────── */
+/* ── Stylist carousel — minimal info plaques ──────────────────────────── */
+/* Absolute-positioned children so the prev/next cards don't take layout
+   space (which used to clip them at the phone edges). */
 .carousel-wrap {
-  position: relative; width: 100%; overflow: hidden;
-  padding: 1.4rem 0 1.6rem; touch-action: pan-y;
-  perspective: 900px;
+  position: relative; width: 100%;
+  padding: 1.2rem 0 1.2rem; touch-action: pan-y;
+  perspective: 1000px;
+  overflow: hidden;
 }
 .carousel-track {
-  display: flex; align-items: center; justify-content: center; gap: 0;
+  position: relative;
+  height: 430px;
   user-select: none;
 }
 .staff-card-3d {
-  flex-shrink: 0; width: 220px;
-  transition: transform .42s cubic-bezier(.22,.68,0,1.3), opacity .3s ease, filter .3s ease;
-  cursor: pointer; position: relative;
+  position: absolute; top: 0; left: 50%;
+  width: 220px;
+  margin-left: -110px;
+  transition: transform .42s cubic-bezier(.22,.68,0,1.3), opacity .3s ease;
+  cursor: pointer;
 }
 .staff-card-3d .card-inner {
-  /* Marble panel with antique gold double frame */
-  background:
-    linear-gradient(155deg, #fafaf6 0%, #ebe7df 30%, #f4f1ea 55%, #e2ddd4 78%, #f5f2eb 100%);
-  border: 1.5px solid var(--gold);
-  box-shadow: 0 6px 18px rgba(28,20,50,0.14);
-  padding: 6px 6px 12px;
-  transition: box-shadow .3s, border-color .3s, transform .3s;
+  background: var(--cardBg);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 12px rgba(10,10,13,0.08);
+  transition: box-shadow .3s, border-color .3s;
   position: relative;
 }
-.staff-card-3d .card-inner::before,
-.staff-card-3d .card-inner::after {
-  content: ''; display: block; height: 8px;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'><path fill='none' stroke='%237e5d24' stroke-width='1.2' stroke-linejoin='miter' stroke-linecap='butt' d='M0 11 H14 M2 11 V3 H10 V9 H4 V5 H8 V7 H6'/></svg>");
-  background-repeat: repeat-x; background-size: auto 100%;
-  opacity: 0.9; margin: 4px 6px;
-}
 .staff-card-3d.center .card-inner {
-  box-shadow: 0 1px 0 var(--goldHi) inset, 0 18px 38px rgba(28,20,50,0.28);
+  box-shadow: 0 16px 32px rgba(10,10,13,0.18);
 }
 .staff-card-3d .card-photo {
-  width: 100%; height: 170px;
-  background:
-    repeating-linear-gradient(40deg, #beb1d1 0 5px, #a796c0 5px 11px);
+  width: 100%; height: 186px;
+  background: #1a1a1f;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1.4px);
+  background-size: 10px 10px;
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--serif); font-size: 3rem; font-style: italic;
-  color: rgba(28,20,50,0.55);
+  font-family: var(--sans); font-size: 2.6rem; font-weight: 300;
+  color: rgba(255,255,255,0.32);
   overflow: hidden; position: relative;
-  margin: 0 6px;
 }
 .staff-card-3d .card-photo::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(28,20,50,0) 55%, rgba(28,20,50,0.25));
+  background: linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.3));
 }
 .staff-card-3d .card-photo img {
   width: 100%; height: 100%; object-fit: cover;
   position: absolute; top: 0; left: 0;
 }
-.staff-card-3d .card-body { padding: .9rem 1rem 0; text-align: center; }
+.staff-card-3d .card-body { padding: 12px 14px 6px; text-align: left; }
 .staff-card-3d .c-name {
-  font-family: var(--serif); font-weight: 400; font-size: 1.15rem; line-height: 1.1;
-  letter-spacing: -0.005em; color: var(--ink);
+  font-family: var(--sans); font-weight: 500; font-size: 1.05rem;
+  line-height: 1.15; letter-spacing: -0.012em; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .staff-card-3d .c-title {
-  font-family: var(--serif); font-style: italic; font-size: 0.78rem;
-  color: var(--mu); margin-top: 2px;
+  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--mu); margin-top: 5px;
 }
 .staff-card-3d .c-specs {
   display: flex; flex-wrap: wrap; gap: 4px;
-  justify-content: center; margin-top: 0.5rem; padding: 0 0.4rem;
+  margin-top: 0.5rem; padding: 0 14px;
 }
 .spec-chip {
   font-family: var(--mono); font-size: 0.6rem;
-  letter-spacing: 0.14em; text-transform: uppercase;
-  padding: 2px 6px;
-  color: var(--goldShd);
-  border: 0.8px solid var(--gold);
-  background: rgba(184,137,61,0.07);
+  letter-spacing: 0.04em;
+  color: var(--mu);
 }
+.spec-chip + .spec-chip::before { content: '/ '; color: var(--mu2); margin-right: 2px; }
 .rating-row {
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
-  color: var(--goldShd); font-weight: 500; margin-top: 0.5rem;
+  display: none; /* moved into the foot row, but JS still emits it — hidden */
 }
-.rating-row .rating-count { color: var(--mu); font-weight: 400; }
 .fast-badge {
-  position: absolute; top: 12px; left: 12px;
-  background: var(--purpleDk); color: var(--goldHi);
+  position: absolute; top: 10px; left: 10px;
+  background: var(--ink); color: var(--paper);
   padding: 3px 8px; font-family: var(--mono);
-  font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase;
-  border: 1px solid var(--gold);
+  font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase;
   display: inline-flex; align-items: center; gap: 4px;
   z-index: 2;
 }
-.staff-card-3d.is-fastest .card-inner { border-color: var(--gold); }
+.staff-card-3d.is-fastest .card-inner { border-color: var(--purple); }
 .sel-tick {
-  display: none; position: absolute; top: 12px; right: 12px;
-  background: var(--gold); color: var(--paper);
-  width: 24px; height: 24px;
-  font-size: 0.8rem; font-weight: 700;
+  display: none; position: absolute; top: 10px; right: 10px;
+  background: var(--purple); color: var(--paper);
+  width: 22px; height: 22px;
+  font-size: 0.78rem; font-weight: 700;
   align-items: center; justify-content: center; z-index: 2;
 }
-.staff-card-3d.prev   { transform: translateX(52%) scale(.76) rotateY(24deg); opacity: .65; filter: brightness(.95); z-index: 1; }
-.staff-card-3d.center { transform: translateX(0) scale(1) rotateY(0deg); opacity: 1; filter: none; z-index: 10; }
-.staff-card-3d.next   { transform: translateX(-52%) scale(.76) rotateY(-24deg); opacity: .65; filter: brightness(.95); z-index: 1; }
-.staff-card-3d.far    { opacity: 0; transform: scale(.5); pointer-events: none; z-index: 0; }
+.staff-card-3d.prev   { transform: translateX(-50%) translateX(70%)  scale(.78) rotateY(18deg);  opacity: .45; z-index: 1; }
+.staff-card-3d.center { transform: translateX(-50%) scale(1) rotateY(0deg);                       opacity: 1;   z-index: 10; }
+.staff-card-3d.next   { transform: translateX(-50%) translateX(-70%) scale(.78) rotateY(-18deg); opacity: .45; z-index: 1; }
+.staff-card-3d.far    { opacity: 0; transform: translateX(-50%) scale(.5); pointer-events: none; z-index: 0; }
 .staff-card-3d.selected-center .card-inner {
-  border-color: var(--purple); box-shadow: 0 1px 0 var(--gold) inset, 0 20px 44px rgba(74,58,134,0.32);
+  border-color: var(--purple);
+  box-shadow: 0 16px 32px rgba(58,27,177,0.22);
 }
-.staff-card-3d.selected-center .sel-tick {
-  display: flex; background: var(--purple);
-}
+.staff-card-3d.selected-center .sel-tick { display: flex; }
 
 .carousel-dots { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
-.carousel-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--line); transition: all .2s; cursor: pointer; }
-.carousel-dot.on { background: var(--gold); width: 20px; border-radius: 2px; }
+.carousel-dot { width: 6px; height: 2px; background: var(--line); transition: all .2s; cursor: pointer; }
+.carousel-dot.on { background: var(--purple); width: 22px; }
 
 .carousel-hint {
-  text-align: center; margin-top: 8px;
-  font-family: var(--mono); font-size: 0.65rem;
-  letter-spacing: 0.18em; text-transform: uppercase; color: var(--mu);
+  text-align: center; margin-top: 10px;
+  font-family: var(--mono); font-size: 0.62rem;
+  letter-spacing: 0.22em; text-transform: uppercase; color: var(--mu);
   display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-.carousel-hint svg { width: 12px; height: 12px; stroke: var(--mu); }
+.carousel-hint svg { width: 11px; height: 11px; stroke: var(--mu); }
 
 .select-btn {
-  display: block; margin: 0.8rem auto 0;
-  padding: 0.55rem 1.4rem;
-  background: var(--purpleDp); color: var(--paper);
-  border: 1px solid var(--gold);
-  font-family: var(--serif); font-style: italic; font-size: 0.98rem;
+  display: block; margin: 0.9rem auto 0;
+  padding: 0.7rem 1.4rem;
+  background: var(--ink); color: var(--paper);
+  border: none;
+  font-family: var(--mono); font-size: 0.78rem;
+  letter-spacing: 0.22em; text-transform: uppercase;
   cursor: pointer;
-  transition: background .15s, color .15s;
+  transition: background .15s;
 }
-.select-btn:hover { background: var(--purpleDk); color: var(--goldHi); }
-.selected-center .select-btn { background: var(--purple); border-color: var(--gold); }
+.select-btn:hover { background: var(--purpleDk); }
+.selected-center .select-btn { background: var(--purple); }
 
 /* ── Date strip ───────────────────────────────────────────────────────── */
 .date-strip {
@@ -187,16 +177,15 @@
   position: relative;
 }
 .date-chip .dow { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mu); }
-.date-chip .day { font-family: var(--serif); font-size: 1.55rem; line-height: 1.05; margin: 2px 0; color: var(--ink); }
+.date-chip .day { font-family: var(--sans); font-weight: 500; font-size: 1.55rem; line-height: 1.05; margin: 2px 0; color: var(--ink); letter-spacing: -0.012em; }
 .date-chip .mon { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mu); }
 .date-chip.on {
-  background: var(--purple); color: var(--paper); border-color: var(--purple);
-  box-shadow: inset 0 2px 0 var(--gold);
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
 }
-.date-chip.on .dow, .date-chip.on .mon { color: rgba(243,234,212,0.75); }
-.date-chip.on .day { color: var(--paper); font-style: italic; }
+.date-chip.on .dow, .date-chip.on .mon { color: rgba(255,255,255,0.55); }
+.date-chip.on .day { color: var(--paper); }
 .date-chip.closed { opacity: .4; cursor: not-allowed; }
-.date-chip:hover:not(.closed):not(.on) { border-color: var(--gold); }
+.date-chip:hover:not(.closed):not(.on) { border-color: var(--ink); }
 
 .legend {
   display: flex; gap: 1rem; flex-wrap: wrap;
@@ -219,14 +208,12 @@
 
 /* Confirm card */
 #confirmCard {
-  background:
-    linear-gradient(155deg, #fafaf6 0%, #ebe7df 30%, #f4f1ea 55%, #e2ddd4 78%, #f5f2eb 100%);
-  border: 1.5px solid var(--gold);
-  padding: 6px;
+  background: var(--cardBg);
+  border: 1px solid var(--lineHard);
+  padding: 0;
   margin-top: 1rem;
 }
 #confirmCard .confirm-inner {
-  border: 1px solid var(--goldShd);
   padding: 1rem 1.1rem 1.1rem;
 }
 </style>

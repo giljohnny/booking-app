@@ -172,7 +172,7 @@ function _buildNotifPanel() {
 
   var hdr = document.createElement('div');
   hdr.style.cssText = 'padding:0.9rem 1rem 0.7rem;border-bottom:1px solid rgba(184,137,61,0.4);display:flex;justify-content:space-between;align-items:center;background:#2c2156;color:#f3f1ec';
-  hdr.innerHTML = '<span style="font-family:\'Spectral\', serif;font-size:1.15rem;letter-spacing:.14em">' +
+  hdr.innerHTML = '<span style="font-family:\'Geist\', sans-serif;font-size:1.15rem;letter-spacing:.14em">' +
     (LANG === 'el' ? 'Ειδοποιήσεις' : 'Notifications') + '</span>' +
     '<button id="_notifClose" style="color:rgba(243,234,212,0.7);font-size:1.1rem;background:none;border:none;cursor:pointer;padding:0 0.2rem">✕</button>';
 
@@ -192,7 +192,7 @@ function _buildNotifPanel() {
       item.innerHTML = '<div style="display:flex;gap:0.6rem;align-items:flex-start">' +
         '<div style="width:8px;height:8px;border-radius:50%;background:' + color + ';margin-top:5px;flex-shrink:0"></div>' +
         '<div style="flex:1;min-width:0">' +
-        '<div style="font-family:\'Spectral\', serif;font-size:1.05rem;color:#1c1432">' + _escHtml(n.title) + '</div>' +
+        '<div style="font-family:\'Geist\', sans-serif;font-size:1.05rem;color:#1c1432">' + _escHtml(n.title) + '</div>' +
         (n.body ? '<div style="font-size:0.8rem;color:#7b6e8a;margin-top:2px">' + _escHtml(n.body) + '</div>' : '') +
         '<div style="font-family:\'Geist Mono\',monospace;font-size:0.65rem;color:#a89cb4;margin-top:4px;letter-spacing:0.08em">' + ago + '</div>' +
         '</div></div>';
