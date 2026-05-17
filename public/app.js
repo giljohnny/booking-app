@@ -1,364 +1,533 @@
 /* =============================================================================
-   app.js — Shared utilities for the booking app shell
-   v2: toast queue, in-app notification bell, modern animations, desktop fix
+   app.css — After Dark theme (v04)
+   Off-white + near-black + one sharp deep purple. No gold, no meander, no
+   italic serif. Geist sans does everything; Geist Mono for the technical bits.
+   Drop-in over existing markup: every legacy class still resolves.
    ============================================================================= */
 
-// ── Language ──────────────────────────────────────────────────────────────────
-var LANG = localStorage.getItem('lang') || 'en';
+:root {
+  /* Core palette */
+  --paper:    #fafaf7;          /* true off-white, slightly warm */
+  --paperDp:  #ececea;          /* soft section divider */
+  --cardBg:   #ffffff;          /* raised */
+  --ink:      #0a0a0d;          /* cool near-black */
+  --inkSoft:  #2a2a32;
+  --mu:       #6a6a76;
+  --mu2:      #aeaeb8;
+  --line:     rgba(10,10,13,0.08);
+  --lineHard: rgba(10,10,13,0.18);
 
-var FLAG_GB = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">' +
-  '<clipPath id="t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath>' +
-  '<path d="M0 0v30h60V0z" fill="#012169"/>' +
-  '<path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/>' +
-  '<path d="M0 0l60 30m0-30L0 30" clip-path="url(#t)" stroke="#C8102E" stroke-width="4"/>' +
-  '<path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>' +
-  '<path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/>' +
-  '</svg>';
+  /* Sole accent — sharp deep purple */
+  --purple:   #3a1bb1;
+  --purpleSoft: rgba(58,27,177,0.08);
+  --purpleDk: #1c0d5e;
+  --purpleDp: #120840;
 
-var FLAG_GR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 18">' +
-  '<rect width="27" height="18" fill="#0D5EAF"/>' +
-  '<rect width="27" height="2" y="2" fill="#fff"/>' +
-  '<rect width="27" height="2" y="6" fill="#fff"/>' +
-  '<rect width="27" height="2" y="10" fill="#fff"/>' +
-  '<rect width="27" height="2" y="14" fill="#fff"/>' +
-  '<rect width="10" height="10" fill="#0D5EAF"/>' +
-  '<rect width="10" height="2" y="4" fill="#fff"/>' +
-  '<rect x="4" width="2" height="10" fill="#fff"/>' +
-  '</svg>';
+  --ok:       #1d7f3e;
+  --er:       #b3261e;
+  --warn:     #6a6a76;   /* warn folds into mu */
 
-function setLang(lang) {
-  LANG = lang;
-  localStorage.setItem('lang', lang);
-  document.querySelectorAll('[data-en]').forEach(function (el) {
-    var val = lang === 'el' ? el.getAttribute('data-el') : el.getAttribute('data-en');
-    if (val !== null) el.textContent = val;
-  });
-  document.querySelectorAll('[data-en-html]').forEach(function (el) {
-    var val = lang === 'el' ? el.getAttribute('data-el-html') : el.getAttribute('data-en-html');
-    if (val !== null) el.innerHTML = val;
-  });
-  document.querySelectorAll('.lang-btn').forEach(function (btn) {
-    btn.innerHTML = lang === 'en' ? FLAG_GR : FLAG_GB;
-  });
-  document.dispatchEvent(new Event('langchanged'));
-}
-(function () { if (LANG === 'el') setLang('el'); })();
+  /* Legacy aliases — old class names + inline styles still resolve */
+  --blue: var(--purple);
+  --bd:   var(--purpleDk);
+  --bdp:  var(--ink);          /* deepest dark is now ink, not navy */
+  --w:    var(--cardBg);
+  --cr:   var(--paperDp);
+  --bo:   var(--line);
+  --tx:   var(--ink);
+  --gold: var(--purple);       /* gold→purple anywhere it leaked through */
+  --goldHi:#7c5af7;            /* slightly lighter for "highlight" needs */
+  --goldShd: var(--purpleDk);
 
-// ── i18n helper ───────────────────────────────────────────────────────────
-// t(en, el) — returns the right string for the current language. Use this
-// anywhere we used to write `LANG === 'el' ? '…' : '…'`.
-function t(en, el) { return LANG === 'el' ? el : en; }
+  --tab-h: 76px;
+  --top-h: 56px;
 
-// setLangText(el, en, el_) — set both textContent AND data-en/data-el so
-// the global DOM walker in setLang() can re-translate this element on
-// future language toggles without the page needing its own listener.
-function setLangText(el, en, el_) {
-  if (!el) return;
-  el.setAttribute('data-en', en);
-  el.setAttribute('data-el', el_);
-  el.textContent = LANG === 'el' ? el_ : en;
-}
-window.t = t;
-window.setLangText = setLangText;
-
-// ── API helper ─────────────────────────────────────────────────────────────
-// 15-second timeout so the UI never spins forever on a hung request.
-function api(method, url, body) {
-  var opts = { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } };
-  if (body !== undefined) opts.body = JSON.stringify(body);
-
-  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  if (ctrl) opts.signal = ctrl.signal;
-  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
-
-  return fetch(url, opts).then(function (res) {
-    if (timer) clearTimeout(timer);
-    return res.text().then(function (txt) {
-      var data;
-      try { data = txt ? JSON.parse(txt) : {}; }
-      catch (e) { data = { error: 'Server error (invalid response).' }; }
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  }).catch(function (err) {
-    if (timer) clearTimeout(timer);
-    console.error('api error:', method, url, err);
-    var msg = (err && err.name === 'AbortError')
-      ? 'Request timed out. Please try again.'
-      : 'Network error. Please check your connection.';
-    return { ok: false, status: 0, data: { error: msg } };
-  });
+  /* Type — Geist does everything */
+  --serif: 'Geist', 'Inter', system-ui, sans-serif;       /* legacy alias kept */
+  --sans:  'Geist', 'Inter', system-ui, -apple-system, sans-serif;
+  --mono:  'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
 }
 
-// ── Toast queue (prevents stacking) ───────────────────────────────────────
-var _toastQueue = [];
-var _toastActive = false;
-function toast(msg, kind) {
-  _toastQueue.push({ msg: msg, kind: kind || 'ok' });
-  if (!_toastActive) _nextToast();
+/* ── Reset / base ──────────────────────────────────────────────────────── */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-x: hidden;
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom));
+  -webkit-font-smoothing: antialiased;
 }
-function _nextToast() {
-  if (!_toastQueue.length) { _toastActive = false; return; }
-  _toastActive = true;
-  var item = _toastQueue.shift();
-  var el = document.createElement('div');
-  el.className = 'banner banner-' + item.kind;
-  el.style.cssText = [
-    'position:fixed',
-    'bottom:calc(64px + env(safe-area-inset-bottom) + 14px)',
-    'left:50%',
-    'transform:translateX(-50%) translateY(8px)',
-    'z-index:9999',
-    'min-width:220px',
-    'max-width:calc(100vw - 2rem)',
-    'text-align:center',
-    'pointer-events:none',
-    'opacity:0',
-    'transition:opacity 0.22s ease, transform 0.22s ease',
-    'margin:0',
-    'box-shadow:0 4px 20px rgba(0,0,0,0.12)',
-  ].join(';');
-  el.textContent = item.msg;
-  document.body.appendChild(el);
-  requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      el.style.opacity = '1';
-      el.style.transform = 'translateX(-50%) translateY(0)';
-    });
-  });
-  setTimeout(function () {
-    el.style.opacity = '0';
-    el.style.transform = 'translateX(-50%) translateY(8px)';
-    setTimeout(function () {
-      if (el.parentNode) el.parentNode.removeChild(el);
-      _nextToast();
-    }, 260);
-  }, 2400);
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input, select, textarea { font-family: inherit; font-size: 16px; }
+
+/* ── Legacy ornament — hidden in v4 (kept as classes for backward compat) ─ */
+.meander, .meander-on-dark, .wave-line,
+.hero-sun, .auth-top-sun, .stop-sun { display: none; }
+
+/* ── Top bar ───────────────────────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--ink);
+  height: var(--top-h);
+  padding: 0 1rem;
+  padding-top: env(safe-area-inset-top);
+  display: flex; align-items: center; justify-content: space-between;
+  color: var(--paper);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
 }
-
-// ── In-app notification system ─────────────────────────────────────────────
-var _notifStore = JSON.parse(localStorage.getItem('app_notifs') || '[]');
-var _notifListeners = [];
-
-function _saveNotifs() { localStorage.setItem('app_notifs', JSON.stringify(_notifStore.slice(-40))); }
-
-function pushNotif(opts) {
-  // opts: { title, body, kind:'ok'|'info'|'warn'|'err', url? }
-  var n = { id: Date.now() + Math.random(), ts: Date.now(), read: false,
-    title: opts.title || '', body: opts.body || '', kind: opts.kind || 'info', url: opts.url || null };
-  _notifStore.unshift(n);
-  _saveNotifs();
-  _notifListeners.forEach(function (fn) { fn(); });
-  _updateBell();
+.topbar-title {
+  font-family: var(--sans);
+  font-size: 0.78rem; letter-spacing: 0.32em; font-weight: 600;
+  text-transform: uppercase;
 }
-window.pushNotif = pushNotif;
-
-function _unreadCount() { return _notifStore.filter(function (n) { return !n.read; }).length; }
-
-function _updateBell() {
-  var badge = document.getElementById('_notifBadge');
-  if (!badge) return;
-  var count = _unreadCount();
-  badge.textContent = count > 9 ? '9+' : count;
-  badge.style.display = count > 0 ? 'flex' : 'none';
+.topbar-actions { display: flex; align-items: center; gap: 0.6rem; }
+.lang-btn {
+  width: 32px; height: 22px;
+  border-radius: 0;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: transparent;
+  overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0;
+  transition: transform 0.15s, border-color 0.15s;
 }
+.lang-btn:active { transform: scale(0.92); }
+.lang-btn svg { width: 100%; height: 100%; display: block; }
 
-function _buildNotifPanel() {
-  var existing = document.getElementById('_notifPanel');
-  if (existing) { existing.remove(); return; }
+/* ── Page container ────────────────────────────────────────────────────── */
+.screen { padding: 1.2rem; max-width: 720px; margin: 0 auto; }
+.screen-pad-bottom { padding-bottom: 6rem; }
 
-  // Mark all read
-  _notifStore.forEach(function (n) { n.read = true; });
-  _saveNotifs();
-  _updateBell();
+.h1 {
+  font-family: var(--sans);
+  font-size: 2.8rem; font-weight: 300; line-height: 0.94;
+  letter-spacing: -0.022em;
+  margin-bottom: 0.3rem;
+}
+.h2 {
+  font-family: var(--sans);
+  font-size: 1.6rem; font-weight: 400; letter-spacing: -0.014em;
+}
+.h1 em, .h2 em { font-style: normal; color: var(--purple); }
 
-  var panel = document.createElement('div');
-  panel.id = '_notifPanel';
-  panel.style.cssText = [
-    'position:fixed', 'top:calc(var(--top-h, 60px) + env(safe-area-inset-top) + 4px)',
-    'right:8px', 'width:min(340px, calc(100vw - 16px))',
-    'background:#f3f1ec', 'border-radius:0',
-    'border:1px solid #b8893d',
-    'box-shadow:0 12px 40px rgba(28,20,50,0.25)',
-    'z-index:200', 'overflow:hidden',
-    'animation:_notifSlide 0.2s ease-out',
-  ].join(';');
+.section-label, .eyebrow {
+  font-family: var(--mono);
+  font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--mu);
+  margin-bottom: 0.45rem;
+  display: block;
+}
+.muted { color: var(--mu); font-size: 0.85rem; }
+.mono { font-family: var(--mono); }
 
-  var style = document.createElement('style');
-  style.textContent = '@keyframes _notifSlide{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}';
-  document.head.appendChild(style);
+.bilingual-en {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.7rem; color: var(--mu);
+  margin-top: 0.6em; letter-spacing: 0.22em; text-transform: uppercase;
+}
+.bilingual-en::before { content: '— '; }
 
-  var hdr = document.createElement('div');
-  hdr.style.cssText = 'padding:0.9rem 1rem 0.7rem;border-bottom:1px solid rgba(184,137,61,0.4);display:flex;justify-content:space-between;align-items:center;background:#2c2156;color:#f3f1ec';
-  hdr.innerHTML = '<span style="font-family:\'Geist\', sans-serif;font-size:1.15rem;letter-spacing:.14em">' +
-    (LANG === 'el' ? 'Ειδοποιήσεις' : 'Notifications') + '</span>' +
-    '<button id="_notifClose" style="color:rgba(243,234,212,0.7);font-size:1.1rem;background:none;border:none;cursor:pointer;padding:0 0.2rem">✕</button>';
-
-  var body = document.createElement('div');
-  body.style.cssText = 'max-height:380px;overflow-y:auto;overscroll-behavior:contain';
-
-  if (!_notifStore.length) {
-    body.innerHTML = '<p style="padding:1.4rem;text-align:center;color:#7b6e8a;font-size:0.85rem">' +
-      (LANG === 'el' ? 'Δεν υπάρχουν ειδοποιήσεις.' : 'No notifications yet.') + '</p>';
-  } else {
-    _notifStore.forEach(function (n) {
-      var item = document.createElement('div');
-      var kindColors = { ok: '#5b7a3e', info: '#4a3a86', warn: '#b8893d', err: '#a83232' };
-      var color = kindColors[n.kind] || '#4a3a86';
-      var ago = _timeAgo(n.ts);
-      item.style.cssText = 'padding:0.8rem 1rem;border-bottom:1px solid rgba(28,20,50,0.08);cursor:' + (n.url ? 'pointer' : 'default') + ';background:#fafaf6';
-      item.innerHTML = '<div style="display:flex;gap:0.6rem;align-items:flex-start">' +
-        '<div style="width:8px;height:8px;border-radius:50%;background:' + color + ';margin-top:5px;flex-shrink:0"></div>' +
-        '<div style="flex:1;min-width:0">' +
-        '<div style="font-family:\'Geist\', sans-serif;font-size:1.05rem;color:#1c1432">' + _escHtml(n.title) + '</div>' +
-        (n.body ? '<div style="font-size:0.8rem;color:#7b6e8a;margin-top:2px">' + _escHtml(n.body) + '</div>' : '') +
-        '<div style="font-family:\'Geist Mono\',monospace;font-size:0.65rem;color:#a89cb4;margin-top:4px;letter-spacing:0.08em">' + ago + '</div>' +
-        '</div></div>';
-      if (n.url) item.addEventListener('click', function () { location.href = n.url; });
-      body.appendChild(item);
-    });
-
-    var clearBtn = document.createElement('button');
-    clearBtn.style.cssText = 'width:100%;padding:0.7rem;text-align:center;font-family:\'Geist Mono\',monospace;font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:#7b6e8a;border:none;background:#f3f1ec;cursor:pointer;border-top:1px solid rgba(28,20,50,0.08)';
-    clearBtn.textContent = LANG === 'el' ? 'Εκκαθάριση' : 'Clear all';
-    clearBtn.addEventListener('click', function () {
-      _notifStore.length = 0; _saveNotifs(); panel.remove(); _updateBell();
-    });
-    body.appendChild(clearBtn);
-  }
-
-  panel.appendChild(hdr);
-  panel.appendChild(body);
-  document.body.appendChild(panel);
-
-  document.getElementById('_notifClose').addEventListener('click', function () { panel.remove(); });
-  // If the user toggles language while the panel is open, rebuild it.
-  var _panelLangHandler = function () {
-    if (document.getElementById('_notifPanel')) {
-      panel.remove();
-      _buildNotifPanel();
-    }
-    document.removeEventListener('langchanged', _panelLangHandler);
-  };
-  document.addEventListener('langchanged', _panelLangHandler);
-  setTimeout(function () {
-    document.addEventListener('click', function _outside(e) {
-      if (!panel.contains(e.target) && e.target.id !== '_notifBell') {
-        panel.remove();
-        document.removeEventListener('click', _outside);
-        document.removeEventListener('langchanged', _panelLangHandler);
-      }
-    });
-  }, 100);
+/* ── Cards ─────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--cardBg);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.7rem;
+}
+.card-action { cursor: pointer; transition: border-color 0.15s, transform 0.1s, background 0.15s; }
+.card-action:active { transform: scale(0.99); }
+.card-action:hover { border-color: var(--purple); }
+.card-row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
+.card-title {
+  font-family: var(--sans); font-weight: 500; font-size: 1.1rem;
+  letter-spacing: -0.012em; line-height: 1.15;
+}
+.card-sub { color: var(--mu); font-size: 0.82rem; margin-top: 0.2rem; }
+.card-price {
+  font-family: var(--mono); font-weight: 500;
+  font-size: 1rem; color: var(--ink); letter-spacing: 0.02em;
 }
 
-function _timeAgo(ts) {
-  var diff = Math.floor((Date.now() - ts) / 1000);
-  if (diff < 60) return LANG === 'el' ? 'Μόλις τώρα' : 'Just now';
-  if (diff < 3600) return Math.floor(diff / 60) + (LANG === 'el' ? ' λεπτά πριν' : ' min ago');
-  if (diff < 86400) return Math.floor(diff / 3600) + (LANG === 'el' ? ' ώρες πριν' : ' h ago');
-  return Math.floor(diff / 86400) + (LANG === 'el' ? ' μέρες πριν' : ' d ago');
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  background: var(--ink); color: var(--paper);
+  border: none;
+  border-radius: 0;
+  padding: 0.95rem 1.2rem;
+  font-family: var(--sans); font-size: 0.98rem; font-weight: 500;
+  letter-spacing: -0.005em;
+  min-height: 50px;
+  transition: transform 0.1s, background 0.15s, color 0.15s;
+  width: 100%;
 }
-function _escHtml(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
+.btn:active { transform: translateY(1px); }
+.btn:hover:not([disabled]) { background: var(--purpleDk); }
+.btn[disabled] { opacity: 0.42; cursor: not-allowed; }
+.btn-ghost {
+  background: transparent; color: var(--ink);
+  border: 1px solid var(--lineHard);
+}
+.btn-ghost:hover:not([disabled]) { border-color: var(--ink); background: var(--paperDp); }
+.btn-sm {
+  padding: 0.5rem 0.9rem; font-size: 0.88rem; min-height: 38px; width: auto;
+  font-weight: 500;
+}
+.btn-danger { background: transparent; color: var(--er); border: 1px solid rgba(179,38,30,0.35); }
+.btn-danger:hover:not([disabled]) { background: rgba(179,38,30,0.06); }
+
+.btn-link {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px;
+  background: none; cursor: pointer;
+}
+.btn-link.btn-link-gold { color: var(--purple); border-bottom-color: var(--purple); }
+.btn-link.btn-link-danger { color: var(--er); border-bottom-color: var(--er); }
+
+/* ── Form ──────────────────────────────────────────────────────────────── */
+.field { margin-bottom: 1.1rem; }
+.field label {
+  display: block;
+  font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--mu); margin-bottom: 0.4rem;
+}
+.field input, .field select, .field textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--lineHard);
+  border-radius: 0;
+  padding: 0.55rem 0;
+  color: var(--ink);
+  outline: none;
+  font-family: var(--mono);
+  font-size: 1rem;
+  transition: border-color 0.15s;
+}
+.field input::placeholder, .field textarea::placeholder { color: var(--mu2); }
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-bottom-color: var(--ink);
+}
+.field textarea {
+  resize: vertical; min-height: 80px;
+  font-family: var(--sans); font-size: 0.95rem;
+  border: 1px solid var(--lineHard); padding: 0.7rem 0.85rem;
 }
 
-// ── Top bar ───────────────────────────────────────────────────────────────────
-window.renderTopbar = function (bizName) {
-  var bar = document.createElement('nav');
-  bar.className = 'topbar';
+/* ── Banner / alerts ───────────────────────────────────────────────────── */
+.banner {
+  padding: 0.8rem 1rem;
+  border-radius: 0;
+  font-size: 0.88rem;
+  margin-bottom: 1rem;
+  display: flex; align-items: flex-start; gap: 0.6rem;
+  border: 1px solid var(--line);
+  background: var(--cardBg);
+}
+.banner-ok   { background: rgba(29,127,62,0.06); color: var(--ok); border-color: rgba(29,127,62,0.28); }
+.banner-err  { background: rgba(179,38,30,0.06); color: var(--er); border-color: rgba(179,38,30,0.3); }
+.banner-info { background: var(--purpleSoft);     color: var(--purple); border-color: rgba(58,27,177,0.25); }
+.banner-warn { background: var(--paperDp);        color: var(--mu); border-color: var(--line); }
 
-  var titleEl = document.createElement('span');
-  titleEl.className = 'topbar-title';
-  titleEl.textContent = (bizName || 'YOUR BUSINESS').toUpperCase();
+/* ── Bottom tab nav ────────────────────────────────────────────────────── */
+.tabnav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  display: flex;
+  height: calc(var(--tab-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tab {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px;
+  color: var(--mu);
+  padding: 0.5rem 0;
+  position: relative;
+}
+.tab svg { width: 22px; height: 22px; stroke-width: 1.4; }
+.tab span:not(.tab-dot) {
+  font-family: var(--sans);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  margin-top: 1px;
+  font-weight: 500;
+}
+.tab.on { color: var(--ink); }
+.tab.on svg { stroke: var(--ink); }
+.tab.on .tab-dot { opacity: 1; transform: scale(1); }
+.tab-dot {
+  width: 16px; height: 1.5px; border-radius: 0;
+  background: var(--purple);
+  opacity: 0; transform: scale(0);
+  transition: all 0.2s;
+  position: absolute; top: 5px;
+}
+.tab-icon-wrap { position: relative; }
 
-  var actions = document.createElement('div');
-  actions.className = 'topbar-actions';
+/* ── Floating cart pill ────────────────────────────────────────────────── */
+.cart-fab {
+  position: fixed;
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);
+  left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: var(--paper);
+  border: none;
+  border-radius: 0;
+  padding: 0.8rem 1.4rem;
+  display: none;
+  align-items: center; gap: 0.6rem;
+  box-shadow: 0 6px 24px rgba(10,10,13,0.3);
+  z-index: 55;
+  font-family: var(--sans); font-size: 0.95rem; font-weight: 500; letter-spacing: -0.005em;
+  transition: transform 0.15s;
+}
+.cart-fab:active { transform: translateX(-50%) translateY(1px); }
+.cart-fab.on { display: inline-flex; }
+.cart-badge {
+  background: var(--purple); color: var(--paper);
+  border-radius: 0;
+  min-width: 22px; height: 22px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-weight: 600; font-size: 0.74rem;
+}
 
-  // Notification bell
-  var bellWrap = document.createElement('div');
-  bellWrap.style.cssText = 'position:relative;display:flex;align-items:center';
-  var bell = document.createElement('button');
-  bell.id = '_notifBell';
-  bell.setAttribute('aria-label', 'Notifications');
-  bell.style.cssText = 'background:none;border:none;color:rgba(255,255,255,0.75);cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:color 0.15s';
-  bell.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>';
+/* ── Modal ─────────────────────────────────────────────────────────────── */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(10,10,13,0.65);
+  z-index: 100;
+  display: none; align-items: flex-end; justify-content: center;
+  padding: 0;
+}
+.modal-bg.on { display: flex; }
+.modal {
+  background: var(--paper);
+  width: 100%; max-width: 540px;
+  border-top: 2px solid var(--ink);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 1.2rem 1.1rem calc(1.6rem + env(safe-area-inset-bottom));
+  animation: slide-up 0.22s ease-out;
+}
+@keyframes slide-up { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-grip {
+  width: 36px; height: 2px;
+  background: var(--ink);
+  margin: 0 auto 0.9rem;
+}
+.modal-title {
+  font-family: var(--sans);
+  font-size: 1.65rem; font-weight: 400;
+  letter-spacing: -0.018em; margin-bottom: 0.7rem;
+}
 
-  var badge = document.createElement('span');
-  badge.id = '_notifBadge';
-  badge.style.cssText = [
-    'position:absolute', 'top:-4px', 'right:-4px',
-    'background:#b8893d', 'color:#1c1432',
-    'border-radius:99px', 'min-width:16px', 'height:16px',
-    'font-family:"Geist Mono", monospace',
-    'font-size:0.6rem', 'font-weight:700',
-    'display:none', 'align-items:center', 'justify-content:center',
-    'pointer-events:none', 'padding:0 3px',
-  ].join(';');
-  badge.textContent = '0';
-  bellWrap.appendChild(bell);
-  bellWrap.appendChild(badge);
-  bell.addEventListener('click', function (e) { e.stopPropagation(); _buildNotifPanel(); });
-  _notifListeners.push(_updateBell);
-  _updateBell();
+/* ── Spinner ───────────────────────────────────────────────────────────── */
+.spinner {
+  width: 24px; height: 24px;
+  border: 1.5px solid var(--line);
+  border-top-color: var(--purple);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 1.4rem auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
-  // Language toggle
-  var langBtn = document.createElement('button');
-  langBtn.className = 'lang-btn';
-  langBtn.setAttribute('aria-label', 'Switch language');
-  langBtn.innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
-  langBtn.addEventListener('click', function () {
-    setLang(LANG === 'en' ? 'el' : 'en');
-  });
+/* ── Slot grid ─────────────────────────────────────────────────────────── */
+.slot-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 0.35rem;
+}
+.slot {
+  background: var(--cardBg); border: 1px solid var(--line);
+  padding: 0.7rem 0.4rem;
+  border-radius: 0;
+  text-align: center;
+  font-family: var(--mono); font-size: 0.95rem; letter-spacing: 0.02em;
+  transition: all 0.15s;
+  min-height: 44px;
+  display: flex; align-items: center; justify-content: center;
+}
+.slot.avail { cursor: pointer; color: var(--ink); }
+.slot.avail:hover { border-color: var(--ink); }
+.slot.on {
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
+}
+.slot.taken {
+  color: var(--mu2); background: transparent; cursor: not-allowed;
+  border-style: dashed;
+  text-decoration: line-through;
+}
+.slot.waitlist {
+  cursor: pointer; color: var(--purple);
+  background: transparent;
+  border: 1px dashed var(--purple);
+  position: relative;
+}
+.slot.waitlist::after {
+  content: ''; position: absolute; top: 4px; right: 4px;
+  width: 3px; height: 3px; background: var(--purple);
+}
+.slot.waitlist.on {
+  background: var(--purple); color: var(--paper); border-color: var(--purple);
+  border-style: solid;
+}
 
-  actions.appendChild(bellWrap);
-  actions.appendChild(langBtn);
-  bar.appendChild(titleEl);
-  bar.appendChild(actions);
+/* ── Step indicator ────────────────────────────────────────────────────── */
+.steps {
+  display: flex; gap: 0;
+  margin-bottom: 1.6rem;
+  background: transparent;
+  padding: 0;
+  border: none;
+}
+.step {
+  flex: 1; text-align: left;
+  padding: 0.7rem 0 0.4rem;
+  border-top: 2px solid var(--line);
+  border-radius: 0;
+  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.18em;
+  color: var(--mu); text-transform: uppercase;
+  transition: all 0.2s;
+}
+.step.on {
+  border-top-color: var(--ink); color: var(--ink);
+  font-family: var(--sans); font-size: 0.86rem; font-weight: 500;
+  letter-spacing: -0.005em; text-transform: capitalize;
+}
+.step.done { border-top-color: var(--purple); color: var(--purple); }
 
-  var firstChild = document.body.firstChild;
-  document.body.insertBefore(bar, firstChild);
+/* ── Hero — flat ink panel, single big action ──────────────────────────── */
+.hero {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 2.4rem 1.4rem 2rem;
+  margin: -1.2rem -1.2rem 1.4rem;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+.hero h1 {
+  font-family: var(--sans);
+  font-size: 3rem; font-weight: 300; line-height: 0.94; letter-spacing: -0.024em;
+  margin-bottom: 0.4rem;
+}
+.hero h1 em { font-style: normal; color: var(--purple); }
+.hero p {
+  color: rgba(255,255,255,0.55);
+  font-family: var(--mono); font-size: 0.68rem;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  max-width: 320px; margin: 0.9rem 0 1.4rem;
+}
+.hero p::before { content: '— '; }
 
-  if (!bizName || bizName === 'YOUR BUSINESS') {
-    api('GET', '/api/config/public').then(function (r) {
-      if (r.ok && r.data && r.data.businessName) {
-        titleEl.textContent = r.data.businessName.toUpperCase();
-        document.title = r.data.businessName;
-      }
-    });
-  }
-};
+.hero-next {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 1.2rem 0 0;
+  margin-top: 1.2rem;
+  border-top: 1px solid rgba(255,255,255,0.18);
+  color: var(--paper);
+  background: transparent;
+}
+.hero-next .hn-label {
+  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.22em;
+  text-transform: uppercase; color: rgba(255,255,255,0.55);
+}
+.hero-next .hn-when {
+  font-family: var(--mono); font-weight: 500; font-size: 1.8rem;
+  margin-top: 6px; line-height: 1; letter-spacing: -0.01em;
+}
+.hero-next .hn-when em { font-style: normal; color: #7c5af7; }
+.hero-next .hn-meta {
+  font-family: var(--mono); font-size: 0.66rem; color: rgba(255,255,255,0.55);
+  margin-top: 6px; letter-spacing: 0.12em;
+}
+.hero-next .hn-arrow {
+  width: 44px; height: 44px;
+  border: 1px solid rgba(255,255,255,0.4); color: var(--paper);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: transparent;
+}
 
-// ── Bottom tab nav ────────────────────────────────────────────────────────────
-window.renderTabnav = function (active) {
-  var tabs = [
-    { id: 'home', href: '/', en: 'Home', el: 'Αρχική',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12L12 3l9 9"/><path d="M9 21V12h6v9"/></svg>' },
-    { id: 'book', href: '/book', en: 'Book', el: 'Κράτηση',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>' },
-    { id: 'mine', href: '/my-bookings', en: 'Bookings', el: 'Κρατήσεις',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>' },
-    { id: 'account', href: '/account', en: 'Account', el: 'Λογαριασμός',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>' },
-  ];
+/* ── Auth screens ──────────────────────────────────────────────────────── */
+.auth-wrap {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  background: var(--ink);
+}
+.auth-top {
+  padding: 2.5rem 1.5rem 2rem;
+  text-align: left;
+  color: var(--paper);
+  position: relative;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.auth-top h1 {
+  font-family: var(--sans);
+  font-size: 2.6rem; font-weight: 300; line-height: 0.94; letter-spacing: -0.022em;
+  margin-bottom: 0.4rem;
+}
+.auth-top h1 em { font-style: normal; color: #7c5af7; }
+.auth-top p {
+  color: rgba(255,255,255,0.55);
+  font-family: var(--mono); font-size: 0.68rem;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  margin-top: 0.6rem;
+}
+.auth-top p::before { content: '— '; }
 
-  var nav = document.createElement('nav');
-  nav.className = 'tabnav';
-  tabs.forEach(function (t) {
-    var a = document.createElement('a');
-    a.href = t.href;
-    a.className = 'tab' + (t.id === active ? ' on' : '');
-    var iconWrap = document.createElement('span');
-    iconWrap.className = 'tab-icon-wrap';
-    iconWrap.innerHTML = t.icon + '<span class="tab-dot"></span>';
-    var label = document.createElement('span');
-    label.setAttribute('data-en', t.en);
-    label.setAttribute('data-el', t.el);
-    label.textContent = LANG === 'el' ? t.el : t.en;
-    a.appendChild(iconWrap);
-    a.appendChild(label);
-    nav.appendChild(a);
-  });
-  document.body.appendChild(nav);
-};
+.auth-card {
+  flex: 1;
+  background: var(--paper);
+  padding: 2rem 1.4rem 2rem;
+}
+.auth-tabs { display: flex; margin-bottom: 1.6rem; gap: 1.4rem; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.auth-tab {
+  padding: 0 0 10px;
+  margin-bottom: -11px;
+  font-family: var(--sans); font-size: 1rem; font-weight: 500;
+  color: var(--mu); transition: all 0.15s;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  letter-spacing: -0.005em;
+}
+.auth-tab.on { color: var(--ink); border-bottom-color: var(--ink); }
+
+.divider {
+  display: flex; align-items: center; gap: 0.8rem; margin: 1.4rem 0;
+  color: var(--mu);
+  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.22em; text-transform: uppercase;
+}
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+.btn-google {
+  background: var(--cardBg); color: var(--ink);
+  border: 1px solid var(--lineHard);
+  font-family: var(--sans); font-size: 0.92rem; font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.btn-google:hover:not([disabled]) { background: var(--paperDp); border-color: var(--ink); }
+
+@media (min-width: 600px) {
+  .auth-wrap { width: 100%; max-width: 440px; margin: 0 auto; min-height: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.45); }
+  body.auth-body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #050507; }
+}
+
+/* ── Responsive: desktop ───────────────────────────────────────────────── */
+@media (min-width: 720px) {
+  body { background: var(--paperDp); }
+  .screen { padding: 1.6rem; max-width: 560px; background: var(--paper); }
+  .hero { margin: -1.6rem -1.6rem 1.4rem; padding: 3rem 2rem 2.5rem; }
+  .hero h1 { font-size: 3.4rem; }
+  .tabnav { max-width: 560px; left: 50%; transform: translateX(-50%); }
+  .cart-fab { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 18px); }
+  .modal { max-width: 480px; }
+  .topbar { max-width: 560px; margin: 0 auto; position: sticky; }
+}
