@@ -10,6 +10,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
+/* ── Back button ─────────────────────────────────────────────────────── */
+.btn-back {
+  background: none; border: none; cursor: pointer;
+  font-family: var(--mono); font-size: 0.76rem;
+  letter-spacing: 0.08em; color: var(--mu);
+  padding: 0.3rem 0; margin-bottom: 0.6rem; display: inline-block;
+}
+.btn-back:hover { color: var(--purple); }
 /* ── Pane entries ─────────────────────────────────────────────────────── */
 .pane { animation: paneIn .28s ease both; }
 @keyframes paneIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
@@ -235,27 +243,27 @@
   <section id="pane-svc" class="pane">
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Choose a service" data-el="Διαλέξτε υπηρεσία">Διαλέξτε υπηρεσία</h2>
     <span class="bilingual-en" data-en="Choose a service" data-el="Choose a service">Choose a service</span>
-    <div class="meander" style="margin: 0.8rem 0 1rem"></div>
     <div id="svcGrid"><div class="spinner"></div></div>
   </section>
 
   <section id="pane-stf" class="pane" style="display:none">
+    <button class="btn-back" onclick="show(1)" data-en="← Back" data-el="← Πίσω">← Πίσω</button>
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Choose your stylist" data-el="Διαλέξτε στυλίστα">Διαλέξτε στυλίστα</h2>
     <span class="bilingual-en" data-en="Choose your stylist" data-el="Choose your stylist">Choose your stylist</span>
     <div id="stfCarousel"><div class="spinner" style="margin:2rem auto"></div></div>
   </section>
 
   <section id="pane-date" class="pane" style="display:none">
+    <button class="btn-back" onclick="show(2)" data-en="← Back" data-el="← Πίσω">← Πίσω</button>
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Pick a date" data-el="Πότε σας βολεύει;">Πότε σας βολεύει;</h2>
     <span class="bilingual-en" data-en="Pick a date" data-el="When works best?">When works best?</span>
-    <div class="meander" style="margin: 0.8rem 0 0.8rem"></div>
     <div class="date-strip" id="dateStrip"></div>
   </section>
 
   <section id="pane-time" class="pane" style="display:none">
+    <button class="btn-back" onclick="show(3)" data-en="← Back" data-el="← Πίσω">← Πίσω</button>
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Pick a time" data-el="Επιλέξτε ώρα">Επιλέξτε ώρα</h2>
     <span class="bilingual-en" data-en="Pick a time" data-el="Pick a time">Pick a time</span>
-    <div class="meander" style="margin: 0.8rem 0 0.8rem"></div>
     <div id="slotsBox"><div class="spinner"></div></div>
     <div class="legend">
       <span><span class="legend-dot" style="background:var(--cardBg);border:1px solid var(--line)"></span><span data-en="Available" data-el="Διαθέσιμο">Διαθέσιμο</span></span>
@@ -265,7 +273,6 @@
 
     <div id="confirmCard" style="display:none">
       <div class="confirm-inner">
-        <div class="meander meander-strong" style="margin-bottom:0.7rem"></div>
         <span class="eyebrow" data-en="Confirm Booking · Επιβεβαίωση" data-el="Επιβεβαίωση · Confirm">Επιβεβαίωση · Confirm</span>
         <div id="confirmSummary" style="margin: 0.7rem 0 0.9rem"></div>
         <div class="field">
@@ -273,7 +280,6 @@
           <textarea id="notesInp" maxlength="500" placeholder="…"></textarea>
         </div>
         <button class="btn" id="confirmBtn" data-en="Confirm Booking" data-el="Επιβεβαίωση Κράτησης">Επιβεβαίωση Κράτησης</button>
-        <div class="meander meander-strong" style="margin-top:0.9rem"></div>
       </div>
     </div>
   </section>

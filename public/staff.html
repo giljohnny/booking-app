@@ -23,14 +23,6 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   padding-top: calc(0.8rem + env(safe-area-inset-top));
   border-bottom: 1px solid var(--gold);
 }
-.staff-top::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; z-index: 31;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'><path fill='none' stroke='%23b8893d' stroke-width='1.2' stroke-linejoin='miter' stroke-linecap='butt' d='M0 11 H14 M2 11 V3 H10 V9 H4 V5 H8 V7 H6'/></svg>");
-  background-repeat: repeat-x; background-size: auto 100%;
-  background-color: var(--paper);
-  opacity: 0.85;
-  pointer-events: none;
-}
 .staff-top-name {
   font-family: var(--serif); font-size: 1.15rem;
   letter-spacing: 0.18em;
@@ -346,6 +338,51 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   background: var(--cardBg); border: 1px solid var(--line);
 }
 
+/* ── Month grid view ──────────────────────────────────────────────── */
+.month-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 1px; background: var(--line);
+  border: 1px solid var(--line);
+}
+.month-grid .month-hdr {
+  background: var(--paperDp); padding: 0.5rem 0.3rem;
+  text-align: center; font-family: var(--mono);
+  font-size: 0.66rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--mu);
+}
+.month-grid .month-cell {
+  background: var(--paper); min-height: 72px;
+  padding: 0.35rem 0.4rem; position: relative;
+  cursor: pointer; transition: background 0.15s;
+}
+.month-cell:hover { background: var(--cardBg); }
+.month-cell.today { background: rgba(184,137,61,0.08); }
+.month-cell.other-month { background: var(--paperDp); opacity: 0.5; }
+.month-cell.selected { outline: 2px solid var(--gold); outline-offset: -2px; }
+.month-cell .day-num {
+  font-family: var(--serif); font-size: 1.05rem; font-weight: 400;
+  color: var(--ink); margin-bottom: 0.2rem;
+}
+.month-cell.today .day-num {
+  background: var(--gold); color: var(--paper);
+  width: 24px; height: 24px; display: inline-flex;
+  align-items: center; justify-content: center; border-radius: 50%;
+  font-size: 0.82rem;
+}
+.month-cell .bk-count {
+  font-family: var(--mono); font-size: 0.62rem;
+  color: var(--purple); letter-spacing: 0.04em;
+}
+.month-cell .bk-dots {
+  display: flex; gap: 2px; flex-wrap: wrap; margin-top: 2px;
+}
+.month-cell .bk-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--purple);
+}
+.month-cell .bk-dot.completed { background: var(--ok); }
+.month-cell .bk-dot.cancelled { background: var(--er); opacity: 0.5; }
+
 /* Modal for booking details (calendar click) */
 .cal-modal-bg {
   position: fixed; inset: 0; background: rgba(28,20,50,0.6);
@@ -494,16 +531,21 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
       <div class="view-toggle" role="tablist" aria-label="View mode">
         <button id="vt_list" class="on" data-view="list" aria-pressed="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
-          <span data-en="List" data-el="Λίστα">List</span>
+          <span data-en="Day" data-el="Ημέρα">Day</span>
         </button>
         <button id="vt_cal" data-view="calendar" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span data-en="Calendar" data-el="Ημερολόγιο">Calendar</span>
+          <span data-en="Week" data-el="Εβδομάδα">Week</span>
+        </button>
+        <button id="vt_month" data-view="month" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="22"/><line x1="15" y1="4" x2="15" y2="22"/><line x1="3" y1="16" x2="21" y2="16"/></svg>
+          <span data-en="Month" data-el="Μήνας">Month</span>
         </button>
       </div>
     </div>
     <div id="bookingsBox"><div class="spinner"></div></div>
     <div id="bookingsCalBox" style="display:none"><div class="spinner"></div></div>
+    <div id="bookingsMonthBox" style="display:none"></div>
 
     <!-- Modal for calendar block click -->
     <div class="cal-modal-bg" id="calModalBg">
@@ -528,9 +570,10 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
          data-el="Κρατήστε ραντεβού για πελάτη που τηλεφώνησε ή ήρθε στο μαγαζί.">
          Book on behalf of a phone-in or walk-in customer.</p>
 
-      <div class="field">
+      <div class="field" style="position:relative">
         <label data-en="Customer Name *" data-el="Όνομα Πελάτη *">Customer Name *</label>
-        <input type="text" id="mb_name" maxlength="100">
+        <input type="text" id="mb_name" maxlength="100" autocomplete="off">
+        <div id="mb_name_suggest" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--paper);border:1px solid var(--gold);max-height:180px;overflow-y:auto;box-shadow:0 8px 24px rgba(28,20,50,0.15)"></div>
       </div>
       <div class="field">
         <label data-en="Customer Email (optional)" data-el="Email Πελάτη (προαιρετικό)">Customer Email (optional)</label>
@@ -583,6 +626,13 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem">
       <h3 class="h2" data-en="Services" data-el="Υπηρεσίες">Services</h3>
       <button class="btn btn-sm" id="addSvcBtn" style="width:auto" data-en="+ Add Service" data-el="+ Νέα">+ Add Service</button>
+    </div>
+    <div class="svc-row" style="background:transparent;border:none;font-family:var(--mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--mu);padding:0 0.8rem 0.4rem;margin-bottom:0">
+      <span data-en="Service (EN)" data-el="Υπηρεσία (EN)">Service (EN)</span>
+      <span data-en="Service (EL)" data-el="Υπηρεσία (EL)">Service (EL)</span>
+      <span data-en="Minutes" data-el="Λεπτά">Minutes</span>
+      <span data-en="Price €" data-el="Τιμή €">Price €</span>
+      <span></span>
     </div>
     <div id="svcList"></div>
     <button class="btn" id="saveSvcBtn" style="margin-top:1rem;max-width:280px" data-en="Save Changes" data-el="Αποθήκευση">Save Changes</button>
@@ -847,10 +897,13 @@ var lastBookings = [];   // cache so a view-toggle doesn't re-fetch
 function applyViewToggleUI() {
   document.getElementById('vt_list').classList.toggle('on', bkView === 'list');
   document.getElementById('vt_cal').classList.toggle('on', bkView === 'calendar');
+  document.getElementById('vt_month').classList.toggle('on', bkView === 'month');
   document.getElementById('vt_list').setAttribute('aria-pressed', bkView === 'list');
   document.getElementById('vt_cal').setAttribute('aria-pressed', bkView === 'calendar');
+  document.getElementById('vt_month').setAttribute('aria-pressed', bkView === 'month');
   document.getElementById('bookingsBox').style.display = bkView === 'list' ? '' : 'none';
   document.getElementById('bookingsCalBox').style.display = bkView === 'calendar' ? '' : 'none';
+  document.getElementById('bookingsMonthBox').style.display = bkView === 'month' ? '' : 'none';
 }
 document.getElementById('vt_list').addEventListener('click', function () {
   bkView = 'list'; localStorage.setItem(BK_VIEW_KEY, bkView);
@@ -858,17 +911,22 @@ document.getElementById('vt_list').addEventListener('click', function () {
 });
 document.getElementById('vt_cal').addEventListener('click', function () {
   bkView = 'calendar'; localStorage.setItem(BK_VIEW_KEY, bkView);
-  applyViewToggleUI(); renderBookings(lastBookings);
+  applyViewToggleUI(); loadWeekBookings();
+});
+document.getElementById('vt_month').addEventListener('click', function () {
+  bkView = 'month'; localStorage.setItem(BK_VIEW_KEY, bkView);
+  applyViewToggleUI(); loadMonthBookings();
 });
 applyViewToggleUI();
 
 function loadBookings() {
   if (!dayPick.value) dayPick.value = todayIso();
+  if (bkView === 'calendar') { loadWeekBookings(); return; }
+  if (bkView === 'month')    { loadMonthBookings(); return; }
   var d = dayPick.value;
   var dt = new Date(d + 'T12:00');
   document.getElementById('dayLbl').textContent = dt.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   document.getElementById('bookingsBox').innerHTML = '<div class="spinner"></div>';
-  document.getElementById('bookingsCalBox').innerHTML = '<div class="spinner"></div>';
 
   api('GET', '/staff/api/bookings?date=' + d).then(function (r) {
     if (r.status === 401) { location.href = '/staff/login'; return; }
@@ -878,7 +936,6 @@ function loadBookings() {
         (r.data && r.data.error ? r.data.error : 'Failed to load.') +
         '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">Try again</button></div>';
       document.getElementById('bookingsBox').innerHTML = errHtml;
-      document.getElementById('bookingsCalBox').innerHTML = errHtml;
       return;
     }
     lastBookings = (r.data || []).slice().sort(function (a, b) { return a.time.localeCompare(b.time); });
@@ -886,11 +943,205 @@ function loadBookings() {
   });
 }
 
+// ── Week view: fetches 7 days starting from Monday of the selected day's week
+function _weekStartOf(dateStr) {
+  var d = new Date(dateStr + 'T12:00');
+  var dow = d.getDay(); // 0=Sun
+  var diff = dow === 0 ? -6 : 1 - dow;
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().split('T')[0];
+}
+function _addDays(dateStr, n) {
+  var d = new Date(dateStr + 'T12:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().split('T')[0];
+}
+function loadWeekBookings() {
+  if (!dayPick.value) dayPick.value = todayIso();
+  var weekStart = _weekStartOf(dayPick.value);
+  var weekEnd = _addDays(weekStart, 6);
+  var dt = new Date(weekStart + 'T12:00');
+  document.getElementById('dayLbl').textContent =
+    dt.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'short', day: 'numeric' }) +
+    ' – ' + new Date(weekEnd + 'T12:00').toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  var box = document.getElementById('bookingsCalBox');
+  box.innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/bookings?from=' + weekStart + '&to=' + weekEnd).then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) { box.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
+    var bks = (r.data || []).sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+    renderWeekCalendar(bks, weekStart);
+  });
+}
+
+function renderWeekCalendar(bks, weekStart) {
+  var box = document.getElementById('bookingsCalBox');
+  ensureCalCfg().then(function (cfg) {
+    var startMin = timeToMinutes(cfg.workingHours.start);
+    var endMin = timeToMinutes(cfg.workingHours.end);
+    var slotMinutes = 60; // hourly rows for week view
+    var slotH = 48;
+    var totalSlots = Math.ceil((endMin - startMin) / slotMinutes);
+    var totalH = totalSlots * slotH;
+    var dayNames_en = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    var dayNames_el = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
+    var dayNames = LANG === 'el' ? dayNames_el : dayNames_en;
+    var today = todayIso();
+
+    // Build 7 columns
+    var headerCells = '';
+    var columnsHtml = '';
+    for (var di = 0; di < 7; di++) {
+      var dayIso = _addDays(weekStart, di);
+      var dayDate = new Date(dayIso + 'T12:00');
+      var isToday = dayIso === today;
+      headerCells += '<div class="cal-staff-cell" style="' + (isToday ? 'background:rgba(184,137,61,0.15)' : '') + '">' +
+        '<span>' + dayNames[di] + '</span>' +
+        '<small>' + dayDate.getDate() + '</small></div>';
+
+      var dayBks = bks.filter(function (b) { return b.date === dayIso; });
+      var blocks = dayBks.map(function (b) {
+        var bStart = timeToMinutes(b.time);
+        var bDur = b.serviceDuration || 30;
+        if (bStart < startMin || bStart >= endMin) return '';
+        var topPx = ((bStart - startMin) / (endMin - startMin)) * totalH;
+        var heightPx = Math.max(20, (bDur / (endMin - startMin)) * totalH - 2);
+        return '<div class="cal-block ' + b.status + '" data-id="' + b.id + '" ' +
+          'style="top:' + topPx + 'px;height:' + heightPx + 'px">' +
+          '<div class="cb-name">' + escapeHtml(b.userName) + '</div>' +
+          '<div class="cb-time">' + b.time + '</div>' +
+          '</div>';
+      }).join('');
+      columnsHtml += '<div class="cal-column" style="--cal-slot-h:' + slotH + 'px;' + (isToday ? 'background:rgba(184,137,61,0.04)' : '') + '">' + blocks + '</div>';
+    }
+
+    // Time labels (hourly)
+    var timesHtml = '';
+    for (var t = startMin; t < endMin; t += slotMinutes) {
+      var h = String(Math.floor(t / 60)).padStart(2, '0') + ':00';
+      timesHtml += '<div class="cal-time-cell full-hour" style="height:' + slotH + 'px">' + h + '</div>';
+    }
+
+    box.innerHTML =
+      '<div class="cal-wrap">' +
+        '<div class="cal-header" style="grid-template-columns:60px 1fr">' +
+          '<div class="cal-corner"></div>' +
+          '<div class="cal-staff-row" style="grid-template-columns:repeat(7,1fr)">' + headerCells + '</div>' +
+        '</div>' +
+        '<div class="cal-body">' +
+          '<div class="cal-times" style="grid-template-rows:repeat(' + totalSlots + ',' + slotH + 'px)">' + timesHtml + '</div>' +
+          '<div class="cal-grid" style="grid-template-columns:repeat(7,1fr);position:relative;height:' + totalH + 'px">' +
+            columnsHtml +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    box.querySelectorAll('.cal-block').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var id = el.getAttribute('data-id');
+        var b = bks.find(function (x) { return x.id === id; });
+        if (b) openCalModal(b);
+      });
+    });
+  });
+}
+
+// ── Month view: calendar grid with booking counts
+function loadMonthBookings() {
+  if (!dayPick.value) dayPick.value = todayIso();
+  var d = new Date(dayPick.value + 'T12:00');
+  var year = d.getFullYear();
+  var month = d.getMonth();
+  var firstDay = new Date(year, month, 1);
+  var lastDay = new Date(year, month + 1, 0);
+  // pad to include prev/next month days
+  var startDow = firstDay.getDay() || 7; // Mon=1
+  var gridStart = new Date(firstDay);
+  gridStart.setDate(gridStart.getDate() - (startDow - 1));
+  var gridEnd = new Date(lastDay);
+  var endDow = gridEnd.getDay() || 7;
+  gridEnd.setDate(gridEnd.getDate() + (7 - endDow));
+  var fromIso = gridStart.toISOString().split('T')[0];
+  var toIso = gridEnd.toISOString().split('T')[0];
+
+  var monthLabel = firstDay.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'long', year: 'numeric' });
+  document.getElementById('dayLbl').textContent = monthLabel;
+
+  var box = document.getElementById('bookingsMonthBox');
+  box.innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/bookings?from=' + fromIso + '&to=' + toIso).then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) { box.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
+    var bks = r.data || [];
+    // Group by date
+    var byDate = {};
+    bks.forEach(function (b) {
+      if (!byDate[b.date]) byDate[b.date] = [];
+      byDate[b.date].push(b);
+    });
+    renderMonthGrid(box, gridStart, month, byDate);
+  });
+}
+
+function renderMonthGrid(box, gridStart, activeMonth, byDate) {
+  var dayNames_en = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var dayNames_el = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
+  var dayNames = LANG === 'el' ? dayNames_el : dayNames_en;
+  var today = todayIso();
+  var selected = dayPick.value;
+
+  var html = '<div class="month-grid">';
+  // Header row
+  dayNames.forEach(function (n) {
+    html += '<div class="month-hdr">' + n + '</div>';
+  });
+  // Date cells (6 weeks max = 42 cells)
+  var cur = new Date(gridStart);
+  for (var i = 0; i < 42; i++) {
+    var iso = cur.toISOString().split('T')[0];
+    var isCurrentMonth = cur.getMonth() === activeMonth;
+    var isToday = iso === today;
+    var isSelected = iso === selected;
+    var cls = 'month-cell';
+    if (!isCurrentMonth) cls += ' other-month';
+    if (isToday) cls += ' today';
+    if (isSelected) cls += ' selected';
+    var dayBks = byDate[iso] || [];
+    var active = dayBks.filter(function (b) { return b.status !== 'cancelled'; });
+    html += '<div class="' + cls + '" data-date="' + iso + '">';
+    html += '<div class="day-num">' + cur.getDate() + '</div>';
+    if (active.length) {
+      html += '<div class="bk-count">' + active.length + ' ' + (LANG === 'el' ? 'ραντ.' : 'bk') + '</div>';
+      html += '<div class="bk-dots">';
+      active.slice(0, 6).forEach(function (b) {
+        html += '<span class="bk-dot ' + b.status + '"></span>';
+      });
+      if (active.length > 6) html += '<span style="font-size:0.55rem;color:var(--mu)">+' + (active.length - 6) + '</span>';
+      html += '</div>';
+    }
+    html += '</div>';
+    cur.setDate(cur.getDate() + 1);
+  }
+  html += '</div>';
+  box.innerHTML = html;
+
+  // Click a day → switch to day view for that date
+  box.querySelectorAll('.month-cell').forEach(function (cell) {
+    cell.addEventListener('click', function () {
+      dayPick.value = cell.getAttribute('data-date');
+      bkView = 'list';
+      localStorage.setItem(BK_VIEW_KEY, bkView);
+      applyViewToggleUI();
+      loadBookings();
+    });
+  });
+}
+
 function renderBookings(bks) {
   bks = bks || [];
-  // Always paint both panes so a view-toggle is instant.
   renderBookingsList(bks);
-  renderBookingsCalendar(bks);
+  // Only render old day-calendar if in day-calendar mode (kept for back-compat)
+  if (bkView === 'list') renderBookingsCalendar(bks);
 }
 
 // ── List view (the original) ────────────────────────────────────────────
@@ -1198,11 +1449,52 @@ function askReviewConfirm(cb) {
 //  MANUAL BOOKING
 // ─────────────────────────────────────────────────────────────────────────
 var mbInited = false;
+var _mbCustomers = [];
+var _mbSuggestDebounce = null;
+
 function initManual() {
   if (mbInited) return;
   mbInited = true;
   document.getElementById('mb_date').value = todayIso();
   reloadManualOptions();
+  // Preload customer list for autocomplete
+  api('GET', '/staff/api/customers').then(function (r) {
+    if (r.ok) _mbCustomers = r.data || [];
+  });
+  // Wire up name input for suggestions
+  var nameInp = document.getElementById('mb_name');
+  var suggestBox = document.getElementById('mb_name_suggest');
+  nameInp.addEventListener('input', function () {
+    clearTimeout(_mbSuggestDebounce);
+    var q = nameInp.value.trim().toLowerCase();
+    if (q.length < 2) { suggestBox.style.display = 'none'; return; }
+    _mbSuggestDebounce = setTimeout(function () {
+      var matches = _mbCustomers.filter(function (c) {
+        return (c.name && c.name.toLowerCase().indexOf(q) !== -1) ||
+               (c.email && c.email.toLowerCase().indexOf(q) !== -1);
+      }).slice(0, 8);
+      if (!matches.length) { suggestBox.style.display = 'none'; return; }
+      suggestBox.innerHTML = matches.map(function (c) {
+        return '<div class="mb-suggest-item" style="padding:0.55rem 0.8rem;cursor:pointer;border-bottom:1px solid var(--line);font-size:0.88rem" ' +
+          'data-name="' + escapeAttr(c.name) + '" data-email="' + escapeAttr(c.email || '') + '" data-phone="' + escapeAttr(c.phone || '') + '">' +
+          '<div style="font-family:var(--serif)">' + escapeHtml(c.name) + '</div>' +
+          '<div style="font-family:var(--mono);font-size:0.72rem;color:var(--mu)">' + escapeHtml(c.email || '') + (c.phone ? ' · ' + escapeHtml(c.phone) : '') + '</div>' +
+          '</div>';
+      }).join('');
+      suggestBox.style.display = 'block';
+      suggestBox.querySelectorAll('.mb-suggest-item').forEach(function (item) {
+        item.addEventListener('click', function () {
+          document.getElementById('mb_name').value = item.getAttribute('data-name');
+          document.getElementById('mb_email').value = item.getAttribute('data-email');
+          document.getElementById('mb_phone').value = item.getAttribute('data-phone');
+          suggestBox.style.display = 'none';
+        });
+      });
+    }, 150);
+  });
+  nameInp.addEventListener('blur', function () {
+    setTimeout(function () { suggestBox.style.display = 'none'; }, 200);
+  });
 }
 
 function reloadManualOptions() {
