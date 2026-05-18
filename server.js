@@ -785,9 +785,8 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
     if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
 
-    // Non-admins can only book for themselves
-    if (req.currentStaff.role !== 'admin' && staffId !== req.currentStaff.id)
-      return res.status(403).json({ error: 'You can only book for yourself.' });
+    // Any staff can book for any other staff in the same shop.
+    // The audit trail is preserved via booked_by_staff_id/name.
 
     let user;
     try {
@@ -897,8 +896,10 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
     await db.updateBooking(req.shopId, { ...booking, status: 'cancelled' });
 
     const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
-    email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
-      .catch(e => console.error('[email] cancellation failed:', e.message));
+    if (booking.userEmail && !db.isPlaceholderEmail(booking.userEmail)) {
+      email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
+        .catch(e => console.error('[email] cancellation failed:', e.message));
+    }
 
     // Fire waitlist notifications (atomic claim). Fire-and-forget on purpose,
     // but always attach a .catch so an unhandled rejection can't escape if
