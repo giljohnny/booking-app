@@ -1003,8 +1003,15 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // STAFF API – CUSTOMERS, SERVICES, CONFIG, EMAIL
 // ─────────────────────────────────────────────────────────────────────────────
-app.get('/staff/api/customers', requireAdmin, async (req, res) => {
-  try { res.json(await db.getCustomers(req.shopId)); }
+app.get('/staff/api/customers', requireStaff, async (req, res) => {
+  try {
+    // Admin sees all customers; regular staff sees only their own bookings' customers
+    if (req.currentStaff.role === 'admin') {
+      res.json(await db.getCustomers(req.shopId));
+    } else {
+      res.json(await db.getCustomersByStaff(req.shopId, req.currentStaff.id));
+    }
+  }
   catch (e) {
     console.error('Customers error:', e);
     res.status(500).json({ error: 'Could not load customers' });
