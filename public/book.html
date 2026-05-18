@@ -70,10 +70,15 @@
 }
 .staff-card-3d {
   position: absolute; top: 0; left: 50%;
-  width: min(220px, 60vw);
-  margin-left: calc(min(220px, 60vw) / -2);
+  width: 210px;
+  transform: translateX(-50%);
   transition: transform .42s cubic-bezier(.22,.68,0,1.3), opacity .3s ease;
   cursor: pointer;
+}
+@media (max-width: 400px) {
+  .staff-card-3d { width: 185px; }
+  .carousel-track { height: 400px; }
+  .staff-card-3d .card-photo { height: 160px; }
 }
 .staff-card-3d .card-inner {
   background: var(--cardBg);
@@ -147,9 +152,9 @@
   font-size: 0.78rem; font-weight: 700;
   align-items: center; justify-content: center; z-index: 2;
 }
-.staff-card-3d.prev   { transform: translateX(-50%) translateX(65%)  scale(.78) rotateY(18deg);  opacity: .45; z-index: 1; }
-.staff-card-3d.center { transform: translateX(-50%) scale(1) rotateY(0deg);                       opacity: 1;   z-index: 10; }
-.staff-card-3d.next   { transform: translateX(-50%) translateX(-65%) scale(.78) rotateY(-18deg); opacity: .45; z-index: 1; }
+.staff-card-3d.prev   { transform: translateX(-50%) translateX(-70%) scale(.78) rotateY(-15deg); opacity: .45; z-index: 1; }
+.staff-card-3d.center { transform: translateX(-50%) scale(1) rotateY(0deg);                      opacity: 1;   z-index: 10; }
+.staff-card-3d.next   { transform: translateX(-50%) translateX(70%)  scale(.78) rotateY(15deg);  opacity: .45; z-index: 1; }
 .staff-card-3d.far    { opacity: 0; transform: translateX(-50%) scale(.5); pointer-events: none; z-index: 0; }
 .staff-card-3d.selected-center .card-inner {
   border-color: var(--purple);
