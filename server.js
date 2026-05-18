@@ -8,7 +8,6 @@ const bcrypt         = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 const path           = require('path');
 
-// passport is optional — only loaded when GOOGLE_CLIENT_ID is set
 let passport, GoogleStrategy;
 try {
   passport       = require('passport');
@@ -22,32 +21,22 @@ const app  = express();
 const PORT = process.env.PORT || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-// Trust proxy for secure cookies behind Render/Heroku/etc
 if (IS_PROD) app.set('trust proxy', 1);
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SMALL UTILITIES
-// ─────────────────────────────────────────────────────────────────────────────
-// Return YYYY-MM-DD for "today" in the given IANA timezone. Falls back to
-// UTC-based split if Intl.DateTimeFormat misfires (shouldn't on Node ≥18).
 function todayInTz(timezone) {
   try {
     const fmt = new Intl.DateTimeFormat('en-CA', {
       timeZone: timezone || 'UTC',
       year: 'numeric', month: '2-digit', day: '2-digit',
     });
-    return fmt.format(new Date()); // 'YYYY-MM-DD'
+    return fmt.format(new Date());
   } catch (e) {
     return new Date().toISOString().split('T')[0];
   }
 }
 
-// Add N days (YYYY-MM-DD arithmetic in the given timezone, NOT in UTC).
-// We do this by stepping through real Date objects relative to UTC noon — that
-// avoids the 23:30-local-vs-tomorrow-UTC bug for all reasonable TZ offsets.
 function addDaysInTz(isoDate, days, timezone) {
   const [y, m, d] = isoDate.split('-').map(Number);
-  // Anchor at noon UTC to avoid DST edges flipping the date.
   const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
   dt.setUTCDate(dt.getUTCDate() + days);
   try {
@@ -61,8 +50,6 @@ function addDaysInTz(isoDate, days, timezone) {
   }
 }
 
-// Per-request memo to avoid repeated DB hits for the same shop config/services.
-// `req.cache.config` and `req.cache.services` are populated lazily.
 function attachReqCache(req, _res, next) {
   req.cache = {};
   req.getConfigCached = async () => {
@@ -76,10 +63,6 @@ function attachReqCache(req, _res, next) {
   next();
 }
 
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SHOP RESOLVER
-// ─────────────────────────────────────────────────────────────────────────────
 app.use(async (req, res, next) => {
   req.shopId =
     req.headers['x-shop-id'] ||
@@ -90,11 +73,7 @@ app.use(async (req, res, next) => {
 });
 app.use(attachReqCache);
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CORE MIDDLEWARE
-// ─────────────────────────────────────────────────────────────────────────────
 app.use(helmet({ contentSecurityPolicy: false }));
-// CORS: in production, restrict to APP_URL only
 app.use(cors({
   origin: IS_PROD ? (process.env.APP_URL || true) : true,
   credentials: true,
@@ -120,10 +99,6 @@ app.use(session({
 if (passport) { app.use(passport.initialize()); app.use(passport.session()); }
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// IN-MEMORY RATE LIMITER (per IP per route bucket)
-// For multi-instance production, swap for Redis. Single-instance is fine.
-// ─────────────────────────────────────────────────────────────────────────────
 const rlBuckets = new Map();
 function rateLimit({ bucket, max, windowMs }) {
   return (req, res, next) => {
@@ -139,15 +114,11 @@ function rateLimit({ bucket, max, windowMs }) {
     next();
   };
 }
-// Cleanup once an hour
 setInterval(() => {
   const now = Date.now();
   for (const [k, v] of rlBuckets) if (v.resetAt < now) rlBuckets.delete(k);
 }, 60 * 60 * 1000).unref();
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PASSPORT – Google OAuth
-// ─────────────────────────────────────────────────────────────────────────────
 if (passport) {
   passport.serializeUser((user, done) => done(null, user.id));
   passport.deserializeUser(async (id, done) => {
@@ -202,7 +173,6 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
       req.session.user = req.user;
       const redirect = req.session.authRedirect || '/book';
       delete req.session.authRedirect;
-      // If Google user is missing phone, force them through profile completion first
       if (!req.user.phone) {
         return res.redirect('/complete-profile?next=' + encodeURIComponent(redirect));
       }
@@ -210,9 +180,6 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
     });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// AUTH HELPERS
-// ─────────────────────────────────────────────────────────────────────────────
 function requireUser(req, res, next) {
   const u = req.session.user || req.user;
   if (!u) return res.status(401).json({ error: 'Unauthorized' });
@@ -221,7 +188,6 @@ function requireUser(req, res, next) {
 }
 function requireStaff(req, res, next) {
   if (!req.session.staff) return res.status(401).json({ error: 'Staff auth required' });
-  // Verify staff still belongs to this shop (defense against shop-id manipulation)
   if (req.session.staff.shopId !== req.shopId) return res.status(403).json({ error: 'Wrong shop' });
   req.currentStaff = req.session.staff;
   next();
@@ -234,14 +200,11 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// USER AUTH ROUTES
-// ─────────────────────────────────────────────────────────────────────────────
 const authLimiter = rateLimit({ bucket: 'auth', max: 10, windowMs: 15 * 60 * 1000 });
 
 app.post('/auth/register', authLimiter, async (req, res) => {
   try {
-    const { name, email: rawEmail, password } = req.body;
+    const { name, email: rawEmail, password, phone, marketingConsent } = req.body;
     if (!name || !rawEmail || !password) return res.status(400).json({ error: 'All fields required.' });
     if (password.length < 8) return res.status(400).json({ error: 'Password must be 8+ characters.' });
     if (password.length > 200) return res.status(400).json({ error: 'Password too long.' });
@@ -253,7 +216,7 @@ app.post('/auth/register', authLimiter, async (req, res) => {
     const existing = await db.getUserByEmail(email_lc);
     if (existing) return res.status(409).json({ error: 'Email already registered.' });
 
-    const phone_clean = (req.body.phone || '').trim().slice(0, 30) || null;
+    const phone_clean = (phone || '').trim().slice(0, 30) || null;
     const user = {
       id:        uuidv4(),
       name:      name.trim().slice(0, 100),
@@ -263,6 +226,7 @@ app.post('/auth/register', authLimiter, async (req, res) => {
       googleId:  null,
       avatar:    null,
       provider:  'local',
+      marketingConsent: !!marketingConsent,
       createdAt: new Date().toISOString(),
     };
     await db.saveUser(user);
@@ -285,7 +249,6 @@ app.post('/auth/login', authLimiter, async (req, res) => {
 
     const user = await db.getUserByEmail(email_lc);
     if (!user) {
-      // Don't reveal whether email exists
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
     if (!user.password) return res.status(401).json({ error: 'This account uses Google Sign-In.' });
@@ -317,15 +280,14 @@ app.get('/auth/logout', (req, res) => {
 app.get('/api/me', async (req, res) => {
   const u = req.session.user || req.user;
   if (!u) return res.status(401).json({ error: 'Not logged in' });
-  // Re-fetch from DB so we always have current phone (session can be stale)
   try {
     const fresh = await db.getUserById(u.id);
     if (fresh) {
-      // Update session for next time
       req.session.user = fresh;
       return res.json({
         id: fresh.id, name: fresh.name, email: fresh.email,
         phone: fresh.phone, avatar: fresh.avatar, provider: fresh.provider,
+        marketingConsent: fresh.marketingConsent || false,
       });
     }
   } catch (e) { console.error('/api/me fetch error:', e); }
@@ -333,7 +295,6 @@ app.get('/api/me', async (req, res) => {
              phone: u.phone || null, avatar: u.avatar, provider: u.provider });
 });
 
-// Update profile (name + phone)
 app.put('/api/me', requireUser, async (req, res) => {
   try {
     const { name, phone } = req.body;
@@ -351,7 +312,6 @@ app.put('/api/me', requireUser, async (req, res) => {
       update.phone = trimmed || null;
     }
     await db.updateUserFields(req.currentUser.id, update);
-    // Refresh session
     const fresh = await db.getUserById(req.currentUser.id);
     if (fresh) req.session.user = fresh;
     res.json({ ok: true });
@@ -361,10 +321,8 @@ app.put('/api/me', requireUser, async (req, res) => {
   }
 });
 
-// Health check — useful for debugging from browser
 app.get('/api/health', async (req, res) => {
   try {
-    // Try a simple query to verify DB connection + schema
     await db.getConfig(req.shopId);
     res.json({
       ok: true,
@@ -383,9 +341,6 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF AUTH ROUTES
-// ─────────────────────────────────────────────────────────────────────────────
 const staffLoginLimiter = rateLimit({ bucket: 'staff-login', max: 6, windowMs: 15 * 60 * 1000 });
 
 app.post('/staff/login', staffLoginLimiter, async (req, res) => {
@@ -393,23 +348,15 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
     const { key } = req.body;
     if (!key || key.length > 200) return res.status(400).json({ error: 'Key required.' });
 
-    // Load all staff for this shop; bcrypt.compare against each.
-    // NOTE: This is O(N) bcrypt operations per login attempt. With 12 rounds
-    // and many staff, the worst-case latency adds up and increases DoS
-    // amplification. Future improvement: store a short lookup prefix or KDF
-    // hash on each staff row so we can short-circuit to a single candidate
-    // before running bcrypt.compare.
     const allStaff = await db.getAllStaffForAuth(req.shopId);
 
     let matched = null;
     for (const s of allStaff) {
       if (s.locked_until && new Date(s.locked_until) > new Date()) continue;
-      // Prefer bcrypt hash; fall back to plaintext during migration window
       if (s.auth_key_hash) {
         const ok = await bcrypt.compare(key, s.auth_key_hash);
         if (ok) { matched = s; break; }
       } else if (s.auth_key && s.auth_key === key) {
-        // Auto-migrate: hash and save
         const hash = await bcrypt.hash(key, 12);
         await db.updateStaffAuthHash(s.id, hash);
         matched = s; break;
@@ -417,8 +364,6 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
     }
 
     if (!matched) {
-      // Bump fail counter on all matching (best-effort — we can't know which)
-      // In practice this means we can't selectively bump; rate-limit middleware covers this.
       return res.status(401).json({ error: 'Invalid staff key.' });
     }
 
@@ -446,9 +391,6 @@ app.get('/staff/api/me', requireStaff, (req, res) => {
   res.json({ id: s.id, name: s.name, role: s.role });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PUBLIC CONFIG
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/config/public', async (req, res) => {
   try {
     const cfg = await req.getConfigCached();
@@ -469,9 +411,6 @@ app.get('/api/config/public', async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – SERVICES (public)
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/bookings/services', async (req, res) => {
   try { res.json(await db.getServices(req.shopId)); }
   catch (e) {
@@ -480,27 +419,19 @@ app.get('/api/bookings/services', async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – STAFF (public)
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/bookings/staff', async (req, res) => {
   try {
     const { serviceId } = req.query;
-    let staffList = await db.getStaffList(req.shopId);
+    let staffList = await db.getStaffWithLocations(req.shopId);
 
     if (serviceId) {
       const assignments = await db.getStaffServices(req.shopId);
       staffList = staffList.filter(s => (assignments[s.id] || []).includes(serviceId));
     }
 
-    // When a service is selected, compute next-available + review stats per
-    // staff in parallel so the client can offer "Fastest Available" and show
-    // star ratings during selection.
     let nextAvailMap = {};
     let reviewStatsMap = {};
     if (serviceId && staffList.length) {
-      // Pre-fetch shared cfg+services+schedules once; pass into the per-staff scan to
-      // avoid 14×N redundant DB hits inside findNextAvailable.
       const [cfg, services, staffSchedules] = await Promise.all([
         req.getConfigCached(), req.getServicesCached(), db.getStaffSchedules(req.shopId),
       ]);
@@ -529,6 +460,9 @@ app.get('/api/bookings/staff', async (req, res) => {
       title_el:    s.title_el || null,
       photo:       s.photo    || null,
       specialties: s.specialties || [],
+      email:       s.email    || null,
+      locationId:  s.locationId || null,
+      location:    s.location || null,
       nextAvailable: nextAvailMap[s.id] || null,
       rating:        reviewStatsMap[s.id] ? reviewStatsMap[s.id].avg : null,
       reviewCount:   reviewStatsMap[s.id] ? reviewStatsMap[s.id].count : 0,
@@ -540,11 +474,6 @@ app.get('/api/bookings/staff', async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – SLOTS (shared helper used by public + staff)
-// Optionally pass a pre-loaded `opts.cfg` and `opts.services` to skip
-// redundant DB reads inside loops (findNextAvailable scans 14 days).
-// ─────────────────────────────────────────────────────────────────────────────
 async function computeSlots(shopId, date, staffId, serviceId, includePast = false, opts = {}) {
   const cfg         = opts.cfg      || await db.getConfig(shopId);
   const bookings    = await db.getBookingsByDate(shopId, date);
@@ -556,14 +485,9 @@ async function computeSlots(shopId, date, staffId, serviceId, includePast = fals
     requestedSvc = svcs.find(s => s.id === serviceId) || null;
   }
 
-  // Per-staff schedule overrides (if any). Falls back to shop defaults.
   const staffSchedules = opts.staffSchedules || await db.getStaffSchedules(shopId);
   const staffSched = staffSchedules[staffId] || {};
 
-  // Determine the day-of-week in the SHOP's timezone, not the server's local
-  // time. Otherwise a server in UTC asked about a date "2025-05-18" might
-  // return a different weekday than the shop in Europe/Athens would see at
-  // the same instant (especially near midnight).
   const tz = cfg.timezone || 'UTC';
   let dayOfWeek;
   try {
@@ -589,11 +513,8 @@ async function computeSlots(shopId, date, staffId, serviceId, includePast = fals
   const staffBookings = bookings.filter(b => b.staffId === staffId && b.status !== 'cancelled');
 
   const slots = [];
-  // Use shop timezone for "is today" rather than UTC, otherwise late-evening
-  // requests near midnight can mis-mark the day.
   const todayIso = todayInTz(tz);
   const isToday = date === todayIso;
-  // For "is this slot in the past?" we also need the current local time-of-day.
   let nowMinutesOfDay = 0;
   if (isToday) {
     try {
@@ -646,11 +567,6 @@ app.get('/api/bookings/slots', async (req, res) => {
   }
 });
 
-// Find the earliest future available slot for a staff member, scanning forward
-// up to `daysAhead` days. Returns { date, time } or null. Used by the
-// "Fastest Available" feature on the booking page.
-// Accepts pre-fetched cfg/services so a parallel scan across many staff does
-// not re-hammer the DB.
 async function findNextAvailable(shopId, staffId, serviceId, daysAhead = 14, opts = {}) {
   const cfg = opts.cfg || await db.getConfig(shopId);
   const services = opts.services || await db.getServices(shopId);
@@ -665,7 +581,6 @@ async function findNextAvailable(shopId, staffId, serviceId, daysAhead = 14, opt
   return null;
 }
 
-// Staff version — includes past times so they can log late walk-ins
 app.get('/staff/api/slots', requireStaff, async (req, res) => {
   try {
     const { date, staffId, serviceId } = req.query;
@@ -679,9 +594,6 @@ app.get('/staff/api/slots', requireStaff, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BOOKING CREATE — shared helper (used by user + staff manual)
-// ─────────────────────────────────────────────────────────────────────────────
 const bookingLimiter = rateLimit({ bucket: 'booking', max: 20, windowMs: 5 * 60 * 1000 });
 
 async function createBookingForUser({ shopId, user, serviceId, staffId, date, time, notes, source, bookedBy }) {
@@ -694,7 +606,6 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
   if (!svc) { const e = new Error('Service not found.'); e.code = 'NOT_FOUND'; throw e; }
   if (!stf) { const e = new Error('Staff not found.');   e.code = 'NOT_FOUND'; throw e; }
 
-  // Application-level overlap check (better error message than the DB unique violation)
   const existing = await db.getBookingsByDate(shopId, date);
   const [nh, nm] = time.split(':').map(Number);
   const newStart = nh * 60 + nm;
@@ -731,13 +642,22 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
     bookedByStaffName: bookedBy?.name || null,
     createdAt:       new Date().toISOString(),
   };
-  await db.saveBooking(booking); // DB unique index is the final guarantee
+  await db.saveBooking(booking);
+  
+  // Create notification for staff
+  try {
+    await db.createNotification(shopId, booking.staffId, 'new_booking', {
+      bookingId: booking.id,
+      customerName: booking.userName,
+      service: booking.serviceName,
+      date: booking.date,
+      time: booking.time,
+    });
+  } catch (e) { console.error('[notification] Failed to create:', e.message); }
+  
   return { booking, svc, stf };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – CREATE (user)
-// ─────────────────────────────────────────────────────────────────────────────
 app.post('/api/bookings', requireUser, bookingLimiter, async (req, res) => {
   try {
     const { serviceId, staffId, date, time, notes } = req.body;
@@ -764,19 +684,6 @@ app.post('/api/bookings', requireUser, bookingLimiter, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF API — MANUAL BOOKING (phone-in / walk-in / staff booking on behalf)
-// Body: {
-//   serviceId, staffId, date, time,
-//   customerName, customerEmail?, customerPhone?,
-//   notes?, sendEmail?,
-//   source?            : 'walkin' | 'phone' | 'staff'  (optional explicit source;
-//                                                       falls back to inference)
-//   matchRealCustomer? : boolean — when the email matches an existing
-//                                  registered customer, set this to confirm
-//                                  the booking should be attached to them.
-// }
-// ─────────────────────────────────────────────────────────────────────────────
 app.post('/staff/api/bookings', requireStaff, async (req, res) => {
   try {
     const { serviceId, staffId, date, time, customerName, customerEmail, notes, sendEmail } = req.body;
@@ -784,9 +691,6 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
       return res.status(400).json({ error: 'serviceId, staffId, date, time, customerName required' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
     if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
-
-    // Any staff can book for any other staff in the same shop.
-    // The audit trail is preserved via booked_by_staff_id/name.
 
     let user;
     try {
@@ -797,7 +701,6 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
       }, !!req.body.matchRealCustomer);
     } catch (e) {
       if (e.code === 'EMAIL_OWNED_BY_REAL_USER') {
-        // UI can re-submit with matchRealCustomer:true to confirm.
         return res.status(409).json({
           error: e.message,
           code: 'EMAIL_OWNED_BY_REAL_USER',
@@ -806,7 +709,6 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
       throw e;
     }
 
-    // Source: explicit > inferred. Whitelist what we accept from the client.
     const allowedSources = ['walkin', 'phone', 'staff'];
     const explicitSource = allowedSources.includes(req.body.source) ? req.body.source : null;
     const inferredSource = customerEmail ? 'phone' : 'walkin';
@@ -819,7 +721,6 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
       bookedBy: { id: req.currentStaff.id, name: req.currentStaff.name },
     });
 
-    // Only email if explicitly requested AND we have a real (non-placeholder) email
     if (sendEmail && customerEmail && !db.isPlaceholderEmail(user.email)) {
       const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
       email.sendBookingConfirmation(booking, cfg.businessName, emailCfg)
@@ -835,16 +736,12 @@ app.post('/staff/api/bookings', requireStaff, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BOOKING – MY BOOKINGS / CANCEL
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/api/bookings/mine', requireUser, async (req, res) => {
   try {
     const [bookings, reviews] = await Promise.all([
       db.getBookingsByUser(req.shopId, req.currentUser.id),
       db.getReviewsByUser(req.shopId, req.currentUser.id),
     ]);
-    // Build a lookup: booking_id → review state.
     const byBooking = new Map();
     for (const r of reviews) byBooking.set(r.booking_id, r);
     const enriched = bookings.map(b => {
@@ -866,12 +763,9 @@ app.get('/api/bookings/mine', requireUser, async (req, res) => {
 async function triggerWaitlistForSlot(shopId, staffId, date, time, baseSlot, hostname) {
   try {
     const [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
-    // ATOMIC: claim returns rows that are now marked notified=true
     const waiters = await db.claimWaitersForSlot(shopId, staffId, date, time);
     const appUrl  = process.env.APP_URL || 'https://' + hostname;
     const bookUrl = appUrl + '/book';
-    // Throttle: send in batches of WAITLIST_EMAIL_CONCURRENCY so we don't
-    // open 50 simultaneous SMTP connections when a popular slot frees up.
     const concurrency = Math.max(1, parseInt(process.env.WAITLIST_EMAIL_CONCURRENCY, 10) || 5);
     for (let i = 0; i < waiters.length; i += concurrency) {
       const batch = waiters.slice(i, i + concurrency);
@@ -901,9 +795,6 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
         .catch(e => console.error('[email] cancellation failed:', e.message));
     }
 
-    // Fire waitlist notifications (atomic claim). Fire-and-forget on purpose,
-    // but always attach a .catch so an unhandled rejection can't escape if
-    // anything inside throws outside its internal try/catch.
     triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
       .catch(e => console.error('[waitlist] trigger (user cancel) failed:', e.message));
 
@@ -914,9 +805,6 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – BOOKINGS
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   try {
     const { date, from, to } = req.query;
@@ -935,6 +823,20 @@ app.get('/staff/api/bookings', requireStaff, async (req, res) => {
   }
 });
 
+app.get('/staff/api/waitlist', requireStaff, async (req, res) => {
+  try {
+    const waitlist = await db.getWaitlistByShop(req.shopId);
+    if (req.currentStaff.role !== 'admin') {
+      res.json(waitlist.filter(w => w.staffId === req.currentStaff.id));
+    } else {
+      res.json(waitlist);
+    }
+  } catch (e) {
+    console.error('Waitlist fetch error:', e);
+    res.status(500).json({ error: 'Could not load waitlist' });
+  }
+});
+
 app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
   try {
     const booking = await db.getBookingById(req.shopId, req.params.id);
@@ -943,16 +845,11 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
     if (req.currentStaff.role !== 'admin' && booking.staffId !== req.currentStaff.id)
       return res.status(403).json({ error: 'Forbidden.' });
 
-    // Whitelist allowed status values
     const allowedStatuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
     const newStatus = req.body.status && allowedStatuses.includes(req.body.status)
       ? req.body.status
       : booking.status;
 
-    // Review-request workflow: when a booking transitions to "completed" AND
-    // the staff explicitly opted in via the confirmation popup, mark it so
-    // the background scheduler will send the review email ~1h later.
-    // Skipped silently for walk-ins with no real email address.
     const transitioningToCompleted = newStatus === 'completed' && booking.status !== 'completed';
     const wantsReview = !!req.body.requestReview;
     const hasRealEmail = booking.userEmail && !db.isPlaceholderEmail(booking.userEmail);
@@ -964,8 +861,6 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
     if (transitioningToCompleted && wantsReview && hasRealEmail) {
       patch.reviewRequested = true;
       patch.reviewRequestedAt = new Date().toISOString();
-      // Create the pending review row up front so the token exists; if the
-      // unique constraint trips (re-mark), we just log and continue.
       try {
         await db.createPendingReview({
           id:         uuidv4(),
@@ -983,8 +878,22 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
 
     await db.updateBooking(req.shopId, patch);
 
+    // Create notification for status change
+    if (newStatus !== booking.status) {
+      try {
+        await db.createNotification(req.shopId, booking.staffId, 'booking_updated', {
+          bookingId: booking.id,
+          customerName: booking.userName,
+          service: booking.serviceName,
+          date: booking.date,
+          time: booking.time,
+          oldStatus: booking.status,
+          newStatus: newStatus,
+        });
+      } catch (e) { console.error('[notification] status change failed:', e.message); }
+    }
+
     if (newStatus === 'cancelled' && booking.status !== 'cancelled') {
-      // Notify the customer their booking was cancelled by the shop.
       if (hasRealEmail) {
         const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
         email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
@@ -1001,12 +910,8 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STAFF API – CUSTOMERS, SERVICES, CONFIG, EMAIL
-// ─────────────────────────────────────────────────────────────────────────────
 app.get('/staff/api/customers', requireStaff, async (req, res) => {
   try {
-    // Admin sees all customers; regular staff sees only their own bookings' customers
     if (req.currentStaff.role === 'admin') {
       res.json(await db.getCustomers(req.shopId));
     } else {
@@ -1019,9 +924,6 @@ app.get('/staff/api/customers', requireStaff, async (req, res) => {
   }
 });
 
-// Lightweight customer lookup for autocomplete — any staff can search all
-// shop customers but only gets name/email/phone (no visit stats).
-// Without ?q returns the full contact list; with ?q filters server-side.
 app.get('/staff/api/customers/search', requireStaff, async (req, res) => {
   try {
     const all = await db.getCustomers(req.shopId);
@@ -1058,9 +960,15 @@ app.put('/staff/api/services', requireAdmin, async (req, res) => {
 
 app.get('/staff/api/staff-list', requireStaff, async (req, res) => {
   try {
-    const list = await db.getStaffList(req.shopId);
-    res.json(list.map(s => ({ id: s.id, name: s.name, role: s.role })));
-  } catch (e) { res.status(500).json({ error: 'Error' }); }
+    const list = await db.getStaffWithLocations(req.shopId);
+    res.json(list.map(s => ({ 
+      id: s.id, name: s.name, role: s.role, photo: s.photo,
+      email: s.email, locationId: s.locationId, location: s.location 
+    })));
+  } catch (e) { 
+    console.error('Staff list error:', e);
+    res.status(500).json({ error: 'Error' }); 
+  }
 });
 
 app.get('/staff/api/staff-services', requireStaff, async (req, res) => {
@@ -1074,11 +982,9 @@ app.put('/staff/api/staff-services', requireAdmin, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
 });
 
-// ── Delete staff member (admin only) ─────────────────────────────────────
 app.delete('/staff/api/staff/:id', requireAdmin, async (req, res) => {
   try {
     const staffId = req.params.id;
-    // Prevent admin from deleting themselves
     if (staffId === req.currentStaff.id) {
       return res.status(400).json({ error: 'Cannot delete yourself.' });
     }
@@ -1092,7 +998,6 @@ app.delete('/staff/api/staff/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// ── Staff stats (admin only) ─────────────────────────────────────────────
 app.get('/staff/api/staff-stats', requireAdmin, async (req, res) => {
   try {
     res.json(await db.getStaffStats(req.shopId));
@@ -1102,16 +1007,38 @@ app.get('/staff/api/staff-stats', requireAdmin, async (req, res) => {
   }
 });
 
-// ── Per-staff schedules (admin only) ─────────────────────────────────────
 app.get('/staff/api/staff-schedules', requireStaff, async (req, res) => {
-  try { res.json(await db.getStaffSchedules(req.shopId)); }
+  try {
+    const allSchedules = await db.getStaffSchedules(req.shopId);
+    if (req.currentStaff.role === 'admin') {
+      res.json(allSchedules);
+    } else {
+      const ownSchedule = allSchedules[req.currentStaff.id] || {};
+      res.json({ [req.currentStaff.id]: ownSchedule });
+    }
+  }
   catch (e) { res.status(500).json({ error: 'Error' }); }
 });
-app.put('/staff/api/staff-schedules', requireAdmin, async (req, res) => {
+
+app.put('/staff/api/staff-schedules', requireStaff, async (req, res) => {
   try {
-    await db.saveStaffSchedules(req.shopId, req.body);
+    const allSchedules = await db.getStaffSchedules(req.shopId);
+    if (req.currentStaff.role === 'admin') {
+      await db.saveStaffSchedules(req.shopId, req.body);
+    } else {
+      const staffId = req.currentStaff.id;
+      const newSchedule = req.body[staffId];
+      if (!newSchedule) {
+        return res.status(400).json({ error: 'Invalid schedule data' });
+      }
+      const updated = { ...allSchedules, [staffId]: newSchedule };
+      await db.saveStaffSchedules(req.shopId, updated);
+    }
     res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
+  } catch (e) { 
+    console.error('Save schedule error:', e);
+    res.status(500).json({ error: 'Save failed.' }); 
+  }
 });
 
 app.get('/staff/api/config', requireStaff, async (req, res) => {
@@ -1119,10 +1046,6 @@ app.get('/staff/api/config', requireStaff, async (req, res) => {
   catch (e) { res.status(500).json({ error: 'Error' }); }
 });
 
-// Geocode a free-text address via OpenStreetMap Nominatim. Returns
-// {lat, lng} or null. Nominatim's usage policy requires a descriptive
-// User-Agent; the 1-req-per-second rate limit is irrelevant here since this
-// runs once per admin save, not per visitor.
 async function geocodeAddress(address) {
   if (!address || !address.trim()) return null;
   try {
@@ -1150,10 +1073,6 @@ app.put('/staff/api/config', requireAdmin, async (req, res) => {
     const newAddr = (incoming.address || '').trim();
     const oldAddr = (existing.address || '').trim();
 
-    // Resolve lat/lng with explicit precedence:
-    //   1. Admin sent manual coords this save (override; persist as-is)
-    //   2. Address unchanged → keep prior lat/lng (no geocoder call)
-    //   3. Address changed → re-geocode; null on failure (map hides itself)
     let lat = existing.lat || null;
     let lng = existing.lng || null;
     const manualLat = parseFloat(incoming.lat);
@@ -1164,13 +1083,12 @@ app.put('/staff/api/config', requireAdmin, async (req, res) => {
     } else if (newAddr && newAddr !== oldAddr) {
       const coords = await geocodeAddress(newAddr);
       if (coords) { lat = coords.lat; lng = coords.lng; }
-      else        { lat = null;       lng = null;       } // failed geocode → clear stale
+      else        { lat = null;       lng = null;       }
     } else if (!newAddr) {
       lat = null; lng = null;
     }
 
     await db.saveConfig(req.shopId, { ...incoming, lat, lng });
-    // Echo coords back so the staff UI can show whether geocoding succeeded.
     res.json({ ok: true, lat, lng });
   } catch (e) {
     console.error('Save config error:', e);
@@ -1178,12 +1096,10 @@ app.put('/staff/api/config', requireAdmin, async (req, res) => {
   }
 });
 
-// Per-shop email config (Gmail / SMTP per tenant)
 app.get('/staff/api/email-config', requireAdmin, async (req, res) => {
   try {
     const cfg = await db.getEmailConfig(req.shopId);
     if (!cfg) return res.json(null);
-    // Don't leak the password back
     const { pass, resendKey, ...safe } = cfg;
     res.json({ ...safe, hasPass: !!pass, hasResendKey: !!resendKey });
   } catch (e) { res.status(500).json({ error: 'Error' }); }
@@ -1192,7 +1108,6 @@ app.put('/staff/api/email-config', requireAdmin, async (req, res) => {
   try {
     const incoming = req.body || {};
     const existing = (await db.getEmailConfig(req.shopId)) || {};
-    // Preserve existing secrets if not re-supplied
     const merged = {
       provider: incoming.provider || existing.provider,
       host:     incoming.host     || existing.host,
@@ -1234,10 +1149,172 @@ app.post('/staff/api/email-test', requireAdmin, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// WAITLIST – CART-STYLE BATCH JOIN
-// Body: { items: [{ serviceId, staffId, date, time }, ...] }
-// ─────────────────────────────────────────────────────────────────────────────
+app.get('/staff/api/locations', requireStaff, async (req, res) => {
+  try {
+    const locations = await db.getLocations(req.shopId);
+    res.json(locations);
+  } catch (err) {
+    if (err.message?.includes('relation "locations" does not exist')) {
+      return res.status(501).json({ error: 'Locations feature not available' });
+    }
+    console.error('[locations GET]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/staff/api/locations', requireAdmin, async (req, res) => {
+  try {
+    await db.saveLocations(req.shopId, req.body);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[locations PUT]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/staff/api/staff/:staffId/profile', requireStaff, async (req, res) => {
+  try {
+    const { staffId } = req.params;
+    const { photo, email, locationId } = req.body;
+    
+    if (req.currentStaff.role !== 'admin' && staffId !== req.currentStaff.id) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    
+    await db.updateStaffProfile(req.shopId, staffId, { photo, email, locationId });
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[profile update]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/staff/api/notifications', requireStaff, async (req, res) => {
+  try {
+    const notifications = await db.getNotifications(req.shopId, req.currentStaff.id);
+    res.json(notifications);
+  } catch (err) {
+    console.error('[notifications GET]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/staff/api/notifications/read', requireStaff, async (req, res) => {
+  try {
+    await db.markNotificationsRead(req.shopId, req.currentStaff.id);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[notifications read]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/staff/api/notifications/unread-count', requireStaff, async (req, res) => {
+  try {
+    const count = await db.getUnreadNotificationCount(req.shopId, req.currentStaff.id);
+    res.json({ count });
+  } catch (err) {
+    console.error('[notifications count]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/staff/api/analytics', requireAdmin, async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    if (!from || !to) return res.status(400).json({ error: 'from and to dates required' });
+    
+    const bookings = await db.getAllBookingsInRange(req.shopId, from, to);
+    const staffList = await db.getStaffList(req.shopId);
+    const services = await db.getServices(req.shopId);
+    
+    let totalRevenue = 0;
+    let totalBookings = 0;
+    let confirmed = 0;
+    let completed = 0;
+    let cancelled = 0;
+    let noShow = 0;
+    const bySource = {};
+    const byStaff = {};
+    const byService = {};
+    const byDow = [0,0,0,0,0,0,0];
+    const byHour = {};
+    const uniqueCustomers = new Set();
+    const weeklyData = {};
+    
+    bookings.forEach(b => {
+      if (b.status !== 'cancelled') {
+        totalRevenue += Number(b.servicePrice) || 0;
+      }
+      totalBookings++;
+      uniqueCustomers.add(b.userId);
+      
+      if (b.status === 'confirmed') confirmed++;
+      if (b.status === 'completed') completed++;
+      if (b.status === 'cancelled') cancelled++;
+      if (b.status === 'no-show') noShow++;
+      
+      const source = b.source || 'online';
+      bySource[source] = (bySource[source] || 0) + 1;
+      
+      if (!byStaff[b.staffId]) {
+        const staff = staffList.find(s => s.id === b.staffId);
+        byStaff[b.staffId] = { name: staff?.name || b.staffName, bookings: 0, revenue: 0, completed: 0, cancelled: 0 };
+      }
+      byStaff[b.staffId].bookings++;
+      byStaff[b.staffId].revenue += Number(b.servicePrice) || 0;
+      if (b.status === 'completed') byStaff[b.staffId].completed++;
+      if (b.status === 'cancelled') byStaff[b.staffId].cancelled++;
+      
+      if (!byService[b.serviceId]) {
+        const svc = services.find(s => s.id === b.serviceId);
+        byService[b.serviceId] = { name: svc?.name_en || b.serviceName, count: 0, revenue: 0 };
+      }
+      byService[b.serviceId].count++;
+      byService[b.serviceId].revenue += Number(b.servicePrice) || 0;
+      
+      const dow = new Date(b.date + 'T12:00').getDay();
+      const dowIndex = dow === 0 ? 6 : dow - 1;
+      byDow[dowIndex]++;
+      
+      const hour = b.time.split(':')[0];
+      byHour[hour] = (byHour[hour] || 0) + 1;
+      
+      const weekKey = b.date;
+      if (!weeklyData[weekKey]) {
+        weeklyData[weekKey] = { date: b.date, rev: 0, count: 0 };
+      }
+      weeklyData[weekKey].rev += Number(b.servicePrice) || 0;
+      weeklyData[weekKey].count++;
+    });
+    
+    const weeks = Object.values(weeklyData).slice(-12).map(w => ({
+      label: w.date.slice(5),
+      rev: w.rev,
+      count: w.count
+    }));
+    
+    res.json({
+      revenue: totalRevenue,
+      total: totalBookings,
+      confirmed,
+      completed,
+      cancelled,
+      noShow,
+      newCustomers: uniqueCustomers.size,
+      bySource,
+      byStaff,
+      byService,
+      byDow,
+      byHour,
+      weeks
+    });
+  } catch (e) {
+    console.error('Analytics error:', e);
+    res.status(500).json({ error: 'Could not load analytics' });
+  }
+});
+
 const waitlistLimiter = rateLimit({ bucket: 'waitlist', max: 30, windowMs: 10 * 60 * 1000 });
 
 app.post('/api/waitlist/batch', requireUser, waitlistLimiter, async (req, res) => {
@@ -1303,7 +1380,6 @@ app.post('/api/waitlist/batch', requireUser, waitlistLimiter, async (req, res) =
   }
 });
 
-// Legacy single-add endpoint (kept for back-compat)
 app.post('/api/waitlist', requireUser, waitlistLimiter, async (req, res) => {
   try {
     const { serviceId, staffId, date, time } = req.body;
@@ -1355,13 +1431,8 @@ app.delete('/api/waitlist/:id', requireUser, async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// REVIEWS — public submission (token-based, no auth) + staff-side listing
-// ─────────────────────────────────────────────────────────────────────────────
 const reviewSubmitLimiter = rateLimit({ bucket: 'review-submit', max: 30, windowMs: 10 * 60 * 1000 });
 
-// Fetch the pending review by token so the form can prefill (staff + service).
-// Returns minimal info so the token doesn't leak booking details.
 app.get('/api/reviews/by-token/:token', async (req, res) => {
   try {
     const token = String(req.params.token || '').slice(0, 100);
@@ -1403,7 +1474,6 @@ app.post('/api/reviews/submit', reviewSubmitLimiter, async (req, res) => {
   }
 });
 
-// Public listing of submitted reviews for a staff member (used by booking flow + staff profile)
 app.get('/api/staff/:staffId/reviews', async (req, res) => {
   try {
     const [reviews, stats] = await Promise.all([
@@ -1417,13 +1487,6 @@ app.get('/api/staff/:staffId/reviews', async (req, res) => {
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// IN-APP REVIEW FLOW (logged-in customer reviewing their own past booking)
-// Differs from the token-based public flow: no email link needed.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// GET /api/bookings/mine/:id/review-status
-// Returns: { canReview: bool, alreadySubmitted: bool, review?: {rating, comment} }
 app.get('/api/bookings/mine/:id/review-status', requireUser, async (req, res) => {
   try {
     const booking = await db.getBookingById(req.shopId, req.params.id);
@@ -1444,10 +1507,6 @@ app.get('/api/bookings/mine/:id/review-status', requireUser, async (req, res) =>
   }
 });
 
-// POST /api/bookings/mine/:id/review  Body: { rating: 1-5, comment? }
-// Get-or-creates the review row for the user's own completed booking, then
-// submits it. Uses the existing submitReview() pipeline (same validation,
-// same uniqueness guarantees).
 app.post('/api/bookings/mine/:id/review', requireUser, reviewSubmitLimiter, async (req, res) => {
   try {
     const { rating, comment } = req.body || {};
@@ -1460,13 +1519,11 @@ app.post('/api/bookings/mine/:id/review', requireUser, reviewSubmitLimiter, asyn
     if (booking.userId !== req.currentUser.id) return res.status(403).json({ error: 'Forbidden.' });
     if (booking.status !== 'completed') return res.status(400).json({ error: 'You can only review completed bookings.' });
 
-    // Guard against re-submission.
     const existingReview = await db.getReviewByBookingId(req.shopId, booking.id);
     if (existingReview && existingReview.submittedAt) {
       return res.status(409).json({ error: 'Review already submitted.' });
     }
 
-    // Get-or-create the row, then submit via the same path used by the email link.
     const review = await db.getOrCreateReviewForBooking(booking);
     await db.submitReview(review.token, r, c);
     res.json({ ok: true });
@@ -1477,14 +1534,6 @@ app.post('/api/bookings/mine/:id/review', requireUser, reviewSubmitLimiter, asyn
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// REVIEW EMAIL SCHEDULER
-// Polls every REVIEW_EMAIL_POLL_MINUTES (default 5) for bookings flagged
-// review_requested where the request landed ≥ REVIEW_EMAIL_DELAY_MINUTES
-// (default 60) ago and no review email has been sent yet. Sends one email per
-// distinct shop+booking. Idempotent: marks review_email_sent_at after send.
-// Per-shop email config is honoured (multi-tenant).
-// ─────────────────────────────────────────────────────────────────────────────
 const REVIEW_EMAIL_DELAY_MINUTES = parseInt(process.env.REVIEW_EMAIL_DELAY_MINUTES) || 60;
 const REVIEW_EMAIL_POLL_MINUTES  = parseInt(process.env.REVIEW_EMAIL_POLL_MINUTES)  || 5;
 const REVIEW_EMAIL_MAX_ATTEMPTS  = parseInt(process.env.REVIEW_EMAIL_MAX_ATTEMPTS)  || 5;
@@ -1495,7 +1544,6 @@ async function runReviewEmailJob() {
     if (!due.length) return;
     console.log('[review-job] Processing', due.length, 'pending review email(s)');
 
-    // Group by shop so we resolve config once per shop.
     const byShop = new Map();
     for (const b of due) {
       if (!byShop.has(b.shopId)) byShop.set(b.shopId, []);
@@ -1513,18 +1561,15 @@ async function runReviewEmailJob() {
       }
       for (const booking of bookings) {
         try {
-          // Find the pending review row to get the token.
           const reviewRow = await db.getClient()
             .from('reviews').select('token, submitted_at')
             .eq('shop_id', shopId).eq('booking_id', booking.id).maybeSingle();
           const token = reviewRow.data ? reviewRow.data.token : null;
           if (!token) {
-            // No pending review row — mark email-sent so we don't retry forever
             await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
             continue;
           }
           if (reviewRow.data && reviewRow.data.submitted_at) {
-            // User already submitted (e.g. via in-app review) — skip and mark done
             await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
             continue;
           }
@@ -1533,8 +1578,6 @@ async function runReviewEmailJob() {
           await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
           console.log('[review-job] Sent review email for booking', booking.id);
         } catch (e) {
-          // Bump attempts. Once it hits REVIEW_EMAIL_MAX_ATTEMPTS the
-          // getBookingsPendingReviewEmail filter will exclude it from future runs.
           const nextAttempts = (booking.reviewEmailAttempts || 0) + 1;
           console.error('[review-job] Send failed for booking', booking.id,
             '(attempt', nextAttempts, '/', REVIEW_EMAIL_MAX_ATTEMPTS + '):', e.message);
@@ -1551,16 +1594,11 @@ async function runReviewEmailJob() {
   }
 }
 
-// Kick off the scheduler. Use unref so it doesn't block process exit during tests.
 if (process.env.NODE_ENV !== 'test') {
   setInterval(runReviewEmailJob, REVIEW_EMAIL_POLL_MINUTES * 60 * 1000).unref();
-  // Also run once at startup (delayed) so newly-deployed instances catch up.
   setTimeout(runReviewEmailJob, 30 * 1000).unref();
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PAGE ROUTES
-// ─────────────────────────────────────────────────────────────────────────────
 function servePublic(file) {
   return (req, res) => res.sendFile(path.join(__dirname, 'public', file));
 }
@@ -1588,11 +1626,8 @@ app.get('/account',     serveProtected('account.html'));
 app.get('/complete-profile', serveProtected('complete-profile.html'));
 app.get('/staff/login', servePublic('staff-login.html'));
 app.get('/staff',       serveStaff('staff.html'));
-app.get('/review',      servePublic('review.html')); // public review submission page (token-based)
+app.get('/review',      servePublic('review.html'));
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 404 + ERROR
-// ─────────────────────────────────────────────────────────────────────────────
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => {
   console.error('Unhandled error:', err);
