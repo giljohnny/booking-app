@@ -1375,7 +1375,7 @@ function initManual() {
   document.getElementById('mb_date').value = todayIso();
   reloadManualOptions();
   // Reload customer list for autocomplete each time tab is opened
-  api('GET', '/staff/api/customers').then(function (r) {
+api('GET', '/staff/api/customers/search').then(function (r) {
     if (r.ok) _mbCustomers = r.data || [];
   });
   if (mbInited) return;
