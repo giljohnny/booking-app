@@ -712,6 +712,20 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
       </div>
       <button class="btn" id="saveCfgBtn" data-en="Save Settings" data-el="Αποθήκευση">Save Settings</button>
     </div>
+
+    <!-- ── Locations (multi-branch) ─────────────────────────────────────── -->
+    <div class="card" id="locationsCard" style="max-width:600px;margin-top:1rem;display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem">
+        <h4 style="margin:0;font-size:1rem" data-en="Locations" data-el="Τοποθεσίες">Locations</h4>
+        <button class="btn btn-ghost" id="addLocBtn" style="width:auto;padding:0.4rem 0.8rem;font-size:0.85rem" data-en="+ Add" data-el="+ Προσθήκη">+ Add</button>
+      </div>
+      <p class="muted" style="font-size:0.78rem;margin-bottom:0.7rem"
+         data-en="For shops with multiple branches. Staff can be assigned to a location in the Staff tab."
+         data-el="Για επιχειρήσεις με πολλά υποκαταστήματα. Αναθέστε προσωπικό σε τοποθεσία από την καρτέλα Προσωπικό.">
+         For shops with multiple branches. Staff can be assigned to a location in the Staff tab.</p>
+      <div id="locList"></div>
+      <button class="btn" id="saveLocBtn" style="margin-top:0.6rem" data-en="Save Locations" data-el="Αποθήκευση Τοποθεσιών">Save Locations</button>
+    </div>
   </section>
 
   <!-- ── EMAIL CONFIG PANE ─────────────────────────────────────────────── -->
@@ -902,7 +916,7 @@ function onTabOpen(pane) {
   if (pane === 'customers') loadCustomers();
   if (pane === 'settings')  loadSettings();
   if (pane === 'email')     loadEmailConfig();
-  if (pane === 'analytics') loadAnalytics();
+  if (pane === 'analytics') loadAnalyticsV2();
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1623,7 +1637,9 @@ function loadStaffPane() {
     api('GET', '/staff/api/locations'),
   ]).then(function (rs) {
     if (rs[0].status === 401) { location.href = '/staff/login'; return; }
-    var failed = rs.find(function (r) { return !r.ok; });
+    // Only the first 6 calls are required — locations is optional (backend
+    // may not implement it yet; 404/501 should not break the staff pane).
+    var failed = rs.slice(0, 6).find(function (r) { return !r.ok; });
     if (failed) {
       document.getElementById('stfList').innerHTML = '<p class="muted" style="color:var(--er)">' + (failed.data && failed.data.error ? failed.data.error : 'Failed to load.') + '</p>';
       return;
@@ -2068,8 +2084,18 @@ function loadWaitlistView() {
 
 // ── Locations management ─────────────────────────────────────────────────
 var _locations = [];
+var _locationsSupported = true;
 function loadLocations() {
+  var card = document.getElementById('locationsCard');
   api('GET', '/staff/api/locations').then(function (r) {
+    if (r.status === 404 || r.status === 501) {
+      // Backend doesn't implement locations yet — hide the UI silently.
+      _locationsSupported = false;
+      if (card) card.style.display = 'none';
+      return;
+    }
+    _locationsSupported = true;
+    if (card) card.style.display = '';
     _locations = (r.ok && Array.isArray(r.data)) ? r.data : [];
     renderLocations();
   });
@@ -2089,16 +2115,18 @@ function renderLocations() {
     inp.addEventListener('input', function () { _locations[parseInt(this.getAttribute('data-li'))][this.getAttribute('data-f')] = this.value; });
   });
 }
-document.getElementById('addLocBtn').addEventListener('click', function () {
+var _addLocBtn = document.getElementById('addLocBtn');
+if (_addLocBtn) _addLocBtn.addEventListener('click', function () {
   _locations.push({ id: 'new_' + Date.now(), name: '', address: '', phone: '' });
   renderLocations();
 });
-document.getElementById('saveLocBtn').addEventListener('click', function () {
+var _saveLocBtn = document.getElementById('saveLocBtn');
+if (_saveLocBtn) _saveLocBtn.addEventListener('click', function () {
   var btn = this; btn.disabled = true;
   api('PUT', '/staff/api/locations', _locations).then(function (r) {
     btn.disabled = false;
     if (r.ok) toast(LANG === 'el' ? 'Τοποθεσίες αποθηκεύτηκαν' : 'Locations saved', 'ok');
-    else toast(r.data.error || 'Failed', 'err');
+    else toast((r.data && r.data.error) || 'Failed', 'err');
   });
 });
 
