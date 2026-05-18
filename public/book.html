@@ -56,136 +56,126 @@
 .svc-card .card-price { font-family: var(--mono); font-weight: 500; font-style: normal; color: var(--ink); font-size: 1.05rem; letter-spacing: 0.02em; }
 .svc-card.on .card-price { color: var(--purple); }
 
-/* ── Stylist carousel — minimal info plaques ──────────────────────────── */
-.carousel-wrap {
-  position: relative; width: 100%;
-  padding: 1.2rem 0 1.2rem; touch-action: pan-y;
-  perspective: 1000px;
-  overflow: hidden;
+/* ── Stylist list — big, prominent cards. One per row on mobile so a
+   barber takes the full focus; 2-up grid on tablet+. NO 3D carousel —
+   the previous version cut off content on phones. ─────────────────────── */
+.staff-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+  margin-top: 0.4rem;
 }
-.carousel-track {
-  position: relative;
-  height: 430px;
-  user-select: none;
+@media (min-width: 640px) {
+  .staff-list { grid-template-columns: repeat(2, 1fr); gap: 0.9rem; }
 }
-.staff-card-3d {
-  position: absolute; top: 0; left: 50%;
-  width: 210px;
-  transform: translateX(-50%);
-  transition: transform .42s cubic-bezier(.22,.68,0,1.3), opacity .3s ease;
-  cursor: pointer;
+@media (min-width: 960px) {
+  .staff-list { grid-template-columns: repeat(3, 1fr); }
 }
-@media (max-width: 400px) {
-  .staff-card-3d { width: 185px; }
-  .carousel-track { height: 400px; }
-  .staff-card-3d .card-photo { height: 160px; }
-}
-.staff-card-3d .card-inner {
+.staff-card {
   background: var(--cardBg);
   border: 1px solid var(--line);
-  box-shadow: 0 4px 12px rgba(10,10,13,0.08);
-  transition: box-shadow .3s, border-color .3s;
+  cursor: pointer;
+  overflow: hidden;
   position: relative;
+  display: flex;
+  text-align: left;
+  transition: border-color .15s, box-shadow .15s, transform .08s;
+  animation: fadeUp .3s ease both;
 }
-.staff-card-3d.center .card-inner {
-  box-shadow: 0 16px 32px rgba(10,10,13,0.18);
+.staff-card:nth-child(2) { animation-delay: .04s; }
+.staff-card:nth-child(3) { animation-delay: .08s; }
+.staff-card:nth-child(4) { animation-delay: .12s; }
+.staff-card:nth-child(5) { animation-delay: .16s; }
+.staff-card:hover { border-color: var(--ink); }
+.staff-card:active { transform: scale(0.997); }
+.staff-card.on {
+  border-color: var(--purple);
+  box-shadow: 0 10px 28px rgba(58,27,177,0.18);
 }
-.staff-card-3d .card-photo {
-  width: 100%; height: 186px;
+.staff-card.is-fastest { border-color: var(--purple); }
+
+/* Mobile: horizontal layout — large square photo on left, info on right.
+   Desktop: vertical layout — large photo on top, info below. */
+.staff-card .sc-photo {
+  position: relative;
+  flex-shrink: 0;
+  width: 132px;
   background: #1a1a1f;
-  background-image: radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1.4px);
-  background-size: 10px 10px;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1.4px);
+  background-size: 12px 12px;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--sans); font-size: 2.6rem; font-weight: 300;
-  color: rgba(255,255,255,0.32);
-  overflow: hidden; position: relative;
+  color: rgba(255,255,255,0.4);
+  overflow: hidden;
 }
-.staff-card-3d .card-photo::after {
+@media (min-width: 640px) {
+  .staff-card { flex-direction: column; }
+  .staff-card .sc-photo { width: 100%; aspect-ratio: 4 / 3; }
+}
+@media (max-width: 639px) {
+  .staff-card .sc-photo { aspect-ratio: 1; min-height: 140px; }
+}
+.staff-card .sc-photo::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.3));
+  background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,0.35));
 }
-.staff-card-3d .card-photo img {
+.staff-card .sc-photo img {
+  position: absolute; inset: 0;
   width: 100%; height: 100%; object-fit: cover;
-  position: absolute; top: 0; left: 0;
 }
-.staff-card-3d .card-body { padding: 12px 14px 6px; text-align: left; }
-.staff-card-3d .c-name {
-  font-family: var(--sans); font-weight: 500; font-size: 1.05rem;
-  line-height: 1.15; letter-spacing: -0.012em; color: var(--ink);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.staff-card-3d .c-title {
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.18em;
-  text-transform: uppercase; color: var(--mu); margin-top: 5px;
-}
-.staff-card-3d .c-specs {
-  display: flex; flex-wrap: wrap; gap: 4px;
-  margin-top: 0.5rem; padding: 0 14px;
-}
-.spec-chip {
-  font-family: var(--mono); font-size: 0.6rem;
-  letter-spacing: 0.04em;
-  color: var(--mu);
-}
-.spec-chip + .spec-chip::before { content: '/ '; color: var(--mu2); margin-right: 2px; }
-.rating-row {
-  display: flex; align-items: center; gap: 4px;
-  font-family: var(--mono); font-size: 0.78rem;
-  color: var(--gold); margin-top: 4px;
-}
-.rating-row .rating-count {
-  color: var(--mu); font-size: 0.68rem;
-}
-.fast-badge {
-  position: absolute; top: 10px; left: 10px;
-  background: var(--ink); color: var(--paper);
-  padding: 3px 8px; font-family: var(--mono);
+.staff-card .sc-photo .fast-badge {
+  position: absolute; top: 8px; left: 8px;
+  background: var(--purple); color: var(--paper);
+  padding: 3px 7px; font-family: var(--mono);
   font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase;
-  display: inline-flex; align-items: center; gap: 4px;
   z-index: 2;
 }
-.staff-card-3d.is-fastest .card-inner { border-color: var(--purple); }
-.sel-tick {
-  display: none; position: absolute; top: 10px; right: 10px;
+.staff-card .sc-tick {
+  position: absolute; top: 8px; right: 8px;
   background: var(--purple); color: var(--paper);
-  width: 22px; height: 22px;
-  font-size: 0.78rem; font-weight: 700;
-  align-items: center; justify-content: center; z-index: 2;
+  width: 26px; height: 26px;
+  display: none; align-items: center; justify-content: center;
+  font-size: 0.85rem; font-weight: 700; z-index: 2;
 }
-.staff-card-3d.prev   { transform: translateX(-50%) translateX(-70%) scale(.78) rotateY(-15deg); opacity: .45; z-index: 1; }
-.staff-card-3d.center { transform: translateX(-50%) scale(1) rotateY(0deg);                      opacity: 1;   z-index: 10; }
-.staff-card-3d.next   { transform: translateX(-50%) translateX(70%)  scale(.78) rotateY(15deg);  opacity: .45; z-index: 1; }
-.staff-card-3d.far    { opacity: 0; transform: translateX(-50%) scale(.5); pointer-events: none; z-index: 0; }
-.staff-card-3d.selected-center .card-inner {
-  border-color: var(--purple);
-  box-shadow: 0 16px 32px rgba(58,27,177,0.22);
+.staff-card.on .sc-tick { display: inline-flex; }
+
+.staff-card .sc-body {
+  flex: 1; min-width: 0;
+  padding: 0.85rem 0.95rem 0.9rem;
+  display: flex; flex-direction: column; gap: 0.35rem;
 }
-.staff-card-3d.selected-center .sel-tick { display: flex; }
-
-.carousel-dots { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
-.carousel-dot { width: 6px; height: 2px; background: var(--line); transition: all .2s; cursor: pointer; }
-.carousel-dot.on { background: var(--purple); width: 22px; }
-
-.carousel-hint {
-  text-align: center; margin-top: 10px;
+.staff-card .sc-name {
+  font-family: var(--sans); font-weight: 500;
+  font-size: 1.12rem; line-height: 1.15;
+  letter-spacing: -0.012em; color: var(--ink);
+}
+.staff-card .sc-title {
+  font-family: var(--mono); font-size: 0.64rem;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--mu);
+}
+.staff-card .sc-rating {
+  display: flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: 0.82rem; color: var(--ink);
+  margin-top: 0.2rem;
+}
+.staff-card .sc-rating .stars { color: var(--purple); }
+.staff-card .sc-rating .count { color: var(--mu); font-size: 0.68rem; }
+.staff-card .sc-next {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-family: var(--mono); font-size: 0.66rem;
+  letter-spacing: 0.04em; color: var(--mu);
+}
+.staff-card .sc-next b { color: var(--ink); font-weight: 500; }
+.staff-card .sc-specs {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  margin-top: 0.2rem;
+}
+.spec-chip {
   font-family: var(--mono); font-size: 0.62rem;
-  letter-spacing: 0.22em; text-transform: uppercase; color: var(--mu);
-  display: flex; align-items: center; justify-content: center; gap: 6px;
+  letter-spacing: 0.04em; color: var(--mu);
 }
-.carousel-hint svg { width: 11px; height: 11px; stroke: var(--mu); }
-
-.select-btn {
-  display: block; margin: 0.9rem auto 0;
-  padding: 0.7rem 1.4rem;
-  background: var(--ink); color: var(--paper);
-  border: none;
-  font-family: var(--mono); font-size: 0.78rem;
-  letter-spacing: 0.22em; text-transform: uppercase;
-  cursor: pointer;
-  transition: background .15s;
-}
-.select-btn:hover { background: var(--purpleDk); }
-.selected-center .select-btn { background: var(--purple); }
+.spec-chip + .spec-chip::before { content: '/ '; color: var(--mu2); margin-right: 2px; }
 
 /* ── Date calendar picker ─────────────────────────────────────────────── */
 .cal-picker { margin: 0.6rem 0 0.4rem; }
@@ -283,20 +273,101 @@
   font-family: var(--mono); font-size: 0.85rem;
 }
 
-/* (Legacy #confirmCard styles removed — the Confirm button now lives in the
-   sticky summary rail. See booking-rail block in app.css.) */
+/* ── Confirm card (minimal, inline at the bottom of the time pane) ───── */
+#confirmCard {
+  background: var(--cardBg);
+  border: 1px solid var(--lineHard);
+  padding: 1.1rem 1.1rem 1.2rem;
+  margin-top: 1.2rem;
+  animation: fadeUp .3s ease both;
+}
+#confirmCard .ccr {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1rem; flex-wrap: wrap;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+#confirmCard .ccr:last-of-type { border-bottom: none; padding-bottom: 0.8rem; }
+#confirmCard .cc-label {
+  font-family: var(--mono); font-size: 0.62rem;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--mu);
+}
+#confirmCard .cc-value {
+  font-family: var(--sans); font-weight: 500; font-size: 1rem;
+  letter-spacing: -0.005em; text-align: right;
+}
+#confirmCard .cc-value em { font-style: normal; color: var(--purple); }
+#confirmCard textarea {
+  width: 100%; background: transparent;
+  border: 1px solid var(--lineHard);
+  padding: 0.6rem 0.75rem;
+  font-family: var(--sans); font-size: 0.92rem;
+  resize: vertical; min-height: 56px;
+  margin: 0.7rem 0 0.8rem;
+}
+#confirmCard textarea:focus { border-color: var(--ink); outline: none; }
+#confirmCard .cc-note-label {
+  font-family: var(--mono); font-size: 0.62rem;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--mu);
+  display: block; margin-top: 0.4rem;
+}
+
+/* ── Sticky confirm bar (desktop fix for "Confirm hidden at 100% zoom"):
+   when the user has reached the time step AND picked a time, a slim bar
+   appears at the bottom of the viewport with the Confirm button. NOT a
+   summary/cart — just the action, always reachable. */
+.confirm-stick {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom));
+  z-index: 40;
+  background: var(--paper);
+  border-top: 1px solid var(--lineHard);
+  padding: 0.75rem 1.2rem calc(0.75rem + env(safe-area-inset-bottom));
+  display: none;
+  align-items: center; gap: 1rem;
+  box-shadow: 0 -10px 28px rgba(10,10,13,0.08);
+  transform: translateY(110%);
+  transition: transform 0.25s cubic-bezier(.2,.6,.2,1);
+}
+.confirm-stick.on {
+  display: flex;
+  transform: none;
+}
+.confirm-stick .cs-info {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.confirm-stick .cs-when {
+  font-family: var(--sans); font-weight: 500; font-size: 0.98rem;
+  letter-spacing: -0.005em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.confirm-stick .cs-when em { font-style: normal; color: var(--purple); }
+.confirm-stick .cs-meta {
+  font-family: var(--mono); font-size: 0.64rem;
+  letter-spacing: 0.04em; color: var(--mu);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.confirm-stick .btn {
+  width: auto; flex-shrink: 0;
+  padding: 0.75rem 1.4rem;
+  min-height: 46px;
+}
+@media (min-width: 720px) {
+  .confirm-stick { left: 50%; transform: translateX(-50%) translateY(110%); max-width: 560px; width: 100%; border: 1px solid var(--lineHard); }
+  .confirm-stick.on { transform: translateX(-50%); }
+}
 </style>
 </head>
-<body class="book-screen">
-<div class="screen screen-pad-bottom book-screen-grid">
+<body>
+<div class="screen screen-pad-bottom">
   <div class="steps">
     <div class="step on" id="s1" data-en="Service" data-el="Υπηρεσία">Service</div>
     <div class="step"    id="s2" data-en="Stylist" data-el="Στυλίστα">Stylist</div>
     <div class="step"    id="s3" data-en="Date"    data-el="Ημερομηνία">Date</div>
     <div class="step"    id="s4" data-en="Time"    data-el="Ώρα">Time</div>
   </div>
-
-  <div class="book-main">
 
   <section id="pane-svc" class="pane">
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Choose a service" data-el="Διαλέξτε υπηρεσία">Choose a service</h2>
@@ -306,6 +377,9 @@
   <section id="pane-stf" class="pane" style="display:none">
     <button class="btn-back" onclick="show(1)" data-en="← Back" data-el="← Πίσω">← Back</button>
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Choose your stylist" data-el="Διαλέξτε στυλίστα">Choose your stylist</h2>
+    <p class="muted" style="margin-bottom:0.4rem;font-size:0.9rem"
+       data-en="Tap a card to choose."
+       data-el="Πατήστε μια κάρτα για επιλογή.">Tap a card to choose.</p>
     <div id="stfCarousel"><div class="spinner" style="margin:2rem auto"></div></div>
   </section>
 
@@ -324,48 +398,43 @@
       <span><span class="legend-dot" style="background:rgba(184,137,61,0.08);border:1px dashed var(--gold)"></span><span data-en="Waitlist" data-el="Αναμονή">Waitlist</span></span>
       <span><span class="legend-dot" style="border:1px dashed var(--line)"></span><span data-en="Taken" data-el="Κατειλημμένο">Taken</span></span>
     </div>
-  </section>
-  </div><!-- /.book-main -->
 
-  <!-- Sticky summary rail: keeps Confirm Booking visible at any zoom -->
-  <aside class="book-rail" id="bookRail" aria-label="Summary">
-    <h3 data-en="Summary" data-el="Σύνοψη">Summary</h3>
-    <div class="rail-card">
-      <div class="rail-row">
-        <span class="rail-label" data-en="Service" data-el="Υπηρεσία">Service</span>
-        <span class="rail-value placeholder" id="rsService"
-              data-en-text="Pick a service →" data-el-text="Διαλέξτε υπηρεσία →">Pick a service →</span>
+    <!-- Minimal inline confirm card. Appears when a time is picked. -->
+    <div id="confirmCard" style="display:none">
+      <span class="eyebrow" data-en="Confirm booking" data-el="Επιβεβαίωση κράτησης">Confirm booking</span>
+      <div class="ccr">
+        <span class="cc-label" data-en="Service" data-el="Υπηρεσία">Service</span>
+        <span class="cc-value" id="ccService"></span>
       </div>
-      <div class="rail-row">
-        <span class="rail-label" data-en="Stylist" data-el="Στυλίστα">Stylist</span>
-        <span class="rail-value placeholder" id="rsStylist"
-              data-en-text="Pick a stylist →" data-el-text="Διαλέξτε στυλίστα →">Pick a stylist →</span>
+      <div class="ccr">
+        <span class="cc-label" data-en="Stylist" data-el="Στυλίστα">Stylist</span>
+        <span class="cc-value" id="ccStylist"></span>
       </div>
-      <div class="rail-row">
-        <span class="rail-label" data-en="When" data-el="Πότε">When</span>
-        <span class="rail-value placeholder" id="rsWhen"
-              data-en-text="Pick a date & time →" data-el-text="Διαλέξτε ημέρα & ώρα →">Pick a date & time →</span>
+      <div class="ccr">
+        <span class="cc-label" data-en="When" data-el="Πότε">When</span>
+        <span class="cc-value" id="ccWhen"></span>
       </div>
-    </div>
-    <div class="rail-total">
-      <span class="lbl" data-en="Total" data-el="Σύνολο">Total</span>
-      <span class="amt" id="rsTotal">€0</span>
-    </div>
-    <div class="rail-note">
-      <label for="notesInp" data-en="Note (optional)" data-el="Σημείωση (προαιρετικό)">Note (optional)</label>
+      <label class="cc-note-label" for="notesInp"
+             data-en="Note (optional)" data-el="Σημείωση (προαιρετικό)">Note (optional)</label>
       <textarea id="notesInp" maxlength="500"
-                data-en-placeholder="Anything we should know? Allergies, requests…"
-                data-el-placeholder="Κάτι να γνωρίζουμε; Αλλεργίες, ειδικές απαιτήσεις…"
-                placeholder="Anything we should know? Allergies, requests…"></textarea>
+                data-en-placeholder="Anything we should know?"
+                data-el-placeholder="Κάτι να γνωρίζουμε;"
+                placeholder="Anything we should know?"></textarea>
+      <button class="btn" id="confirmBtn"
+              data-en="Confirm Booking" data-el="Επιβεβαίωση Κράτησης">Confirm Booking</button>
     </div>
-    <button class="btn" id="confirmBtn" disabled
+  </section>
+
+  <!-- Minimal sticky confirm bar: shown when a time is picked, so the
+       Confirm action is always reachable even on a short desktop window. -->
+  <div class="confirm-stick" id="confirmStick" aria-hidden="true">
+    <div class="cs-info">
+      <span class="cs-when" id="csWhen"></span>
+      <span class="cs-meta" id="csMeta"></span>
+    </div>
+    <button class="btn" id="confirmStickBtn"
             data-en="Confirm Booking" data-el="Επιβεβαίωση Κράτησης">Confirm Booking</button>
-    <p class="rail-help" id="rsHelp"
-       data-en-empty="Complete the steps to confirm"
-       data-el-empty="Συμπληρώστε τα βήματα για επιβεβαίωση"
-       data-en-ready="Free cancellation up to 4 hours before"
-       data-el-ready="Δωρεάν ακύρωση έως 4 ώρες πριν">Complete the steps to confirm</p>
-  </aside>
+  </div>
 
   <button class="cart-fab" id="cartFab">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6 h15 l-2 9 H8 z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M6 6 L4 3 H2"/></svg>
@@ -398,8 +467,8 @@ function saveCart(){sessionStorage.setItem('waitcart',JSON.stringify(state.cart)
   if(p.get('wait')==='1'){toast(LANG==='el'?'Λίστα αναμονής αποθηκεύτηκε ✓':'Waitlist saved ✓','ok');pushNotif({title:LANG==='el'?'Λίστα Αναμονής':'Waitlist Saved',body:LANG==='el'?'Θα σας ειδοποιήσουμε μόλις ανοίξει κάποιο slot.':"We'll notify you when a slot opens.",kind:'info',url:'/my-bookings'});}
 })();
 function show(step){['svc','stf','date','time'].forEach(function(k,i){var pane=document.getElementById('pane-'+k);pane.style.display=(i+1===step)?'block':'none';if(i+1===step){pane.style.animation='none';void pane.offsetWidth;pane.style.animation='';}var s=document.getElementById('s'+(i+1));s.classList.toggle('on',i+1===step);s.classList.toggle('done',i+1<step);});window.scrollTo({top:0,behavior:'smooth'});}
-function renderSvcs(){var box=document.getElementById('svcGrid');if(!state.svcs.length){box.innerHTML='<p class="muted">No services available.</p>';return;}box.innerHTML=state.svcs.map(function(s){var name=(LANG==='el'&&s.name_el)?s.name_el:(s.name_en||s.name);var on=state.selectedSvc&&state.selectedSvc.id===s.id?' on':'';return'<div class="card card-action svc-card'+on+'" data-id="'+s.id+'"><div class="card-row"><div><div class="card-title">'+name+'</div><div class="card-sub">'+s.duration+' min</div></div><div class="card-price">€'+s.price+'</div></div></div>';}).join('');box.querySelectorAll('.svc-card').forEach(function(card){card.addEventListener('click',function(){state.selectedSvc=state.svcs.find(function(s){return s.id===card.getAttribute('data-id');});state.selectedStaff=null;state.selectedDate=null;state.selectedTime=null;renderSvcs();updateRail();loadStaff();show(2);});});}
-function loadStaff(){document.getElementById('stfCarousel').innerHTML='<div class="spinner" style="margin:2rem auto"></div>';api('GET','/api/bookings/staff?serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok)return;var list=Array.isArray(r.data)?r.data:[];state.stafflist=orderStaff(list);state.carouselIdx=0;renderCarousel();});}
+function renderSvcs(){var box=document.getElementById('svcGrid');if(!state.svcs.length){box.innerHTML='<p class="muted">No services available.</p>';return;}box.innerHTML=state.svcs.map(function(s){var name=(LANG==='el'&&s.name_el)?s.name_el:(s.name_en||s.name);var on=state.selectedSvc&&state.selectedSvc.id===s.id?' on':'';return'<div class="card card-action svc-card'+on+'" data-id="'+s.id+'"><div class="card-row"><div><div class="card-title">'+name+'</div><div class="card-sub">'+s.duration+' min</div></div><div class="card-price">€'+s.price+'</div></div></div>';}).join('');box.querySelectorAll('.svc-card').forEach(function(card){card.addEventListener('click',function(){state.selectedSvc=state.svcs.find(function(s){return s.id===card.getAttribute('data-id');});state.selectedStaff=null;state.selectedDate=null;state.selectedTime=null;renderSvcs();loadStaff();show(2);});});}
+function loadStaff(){document.getElementById('stfCarousel').innerHTML='<div class="spinner" style="margin:2rem auto"></div>';api('GET','/api/bookings/staff?serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok)return;var list=Array.isArray(r.data)?r.data:[];state.stafflist=orderStaff(list);renderStaffList();});}
 
 function orderStaff(list){
   if(!list.length)return list;
@@ -441,24 +510,63 @@ function orderStaff(list){
   ordered=ordered.concat(rest);
   return ordered;
 }
-function renderCarousel(){var box=document.getElementById('stfCarousel');var list=state.stafflist;if(!list.length){box.innerHTML='<p class="muted" style="text-align:center;padding:1rem">'+(LANG==='el'?'Δεν υπάρχει διαθέσιμος stylist.':'No stylist available for this service.')+'</p>';return;}
-var cards=list.map(function(s,idx){var initials=(s.name||'?').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();var title=(LANG==='el'&&s.title_el)?s.title_el:(s.title_en||s.title||'');var specs=(s.specialties||[]).slice(0,3).map(function(sp){return'<span class="spec-chip">'+sp+'</span>';}).join('');var photoHtml=s.photo?'<img src="'+s.photo+'" alt="'+s.name+'" onerror="this.style.display=\'none\'">'+initials:initials;var ratingChip=(s.rating!=null&&s.reviewCount>0)?'<div class="rating-row">★ '+Number(s.rating).toFixed(1)+' <span class="rating-count">('+s.reviewCount+')</span></div>':'';var fastBadge=s._isFastest?'<div class="fast-badge"><span style="color:var(--goldHi)">☀</span> '+(LANG==='el'?'Πιο σύντομα':'Fastest')+'</div>':'';return'<div class="staff-card-3d far'+(s._isFastest?' is-fastest':'')+'" data-idx="'+idx+'"><div class="sel-tick">✓</div><div class="card-inner">'+fastBadge+'<div class="card-photo">'+photoHtml+'</div><div class="card-body"><div class="c-name">'+s.name+'</div>'+(title?'<div class="c-title">'+title+'</div>':'')+ratingChip+(specs?'<div class="c-specs">'+specs+'</div>':'')+'</div><button class="select-btn" data-idx="'+idx+'">'+(LANG==='el'?'Επιλογή':'Select')+'</button></div></div>';}).join('');
-var dots=list.map(function(s,idx){return'<div class="carousel-dot'+(idx===0?' on':'')+'" data-idx="'+idx+'"></div>';}).join('');
-box.innerHTML='<div class="carousel-wrap" id="carouselWrap"><div class="carousel-track" id="carouselTrack">'+cards+'</div></div><div class="carousel-dots" id="carouselDots">'+dots+'</div><p class="carousel-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>'+(LANG==='el'?'σύρετε · swipe':'swipe to browse')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></p>';
-updateCarousel();bindCarouselEvents();}
-function updateCarousel(){var idx=state.carouselIdx;var selectedId=state.selectedStaff?state.selectedStaff.id:null;document.querySelectorAll('.staff-card-3d').forEach(function(card,i){var diff=i-idx;card.className='staff-card-3d ';if(diff===0){card.classList.add('center');if(selectedId&&state.stafflist[i]&&state.stafflist[i].id===selectedId)card.classList.add('selected-center');}else if(diff===-1)card.classList.add('prev');else if(diff===1)card.classList.add('next');else card.classList.add('far');});
-document.querySelectorAll('.carousel-dot').forEach(function(dot,i){dot.classList.toggle('on',i===idx);});
-document.querySelectorAll('.select-btn').forEach(function(btn){btn.addEventListener('click',function(e){e.stopPropagation();var cardIdx=parseInt(btn.getAttribute('data-idx'));if(cardIdx!==state.carouselIdx){goTo(cardIdx);return;}var picked=state.stafflist[cardIdx];if(picked&&picked._isFastest){var real=state.stafflist.find(function(s){return !s._isFastest&&s.id===picked.id;});if(real)picked=real;}state.selectedStaff=picked;state.selectedDate=null;state.selectedTime=null;updateCarousel();updateRail();setTimeout(function(){loadDates();show(3);},260);});});}
-function goTo(idx){if(idx<0||idx>=state.stafflist.length)return;state.carouselIdx=idx;updateCarousel();}
-function bindCarouselEvents(){var wrap=document.getElementById('carouselWrap');if(!wrap)return;var startX=0,dragging=false,hasMoved=false,mx=0;
-wrap.addEventListener('touchstart',function(e){startX=e.touches[0].clientX;dragging=true;hasMoved=false;},{passive:true});
-wrap.addEventListener('touchmove',function(e){if(dragging&&Math.abs(e.touches[0].clientX-startX)>8)hasMoved=true;},{passive:true});
-wrap.addEventListener('touchend',function(e){if(!dragging)return;dragging=false;var dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>40){if(dx<0)goTo(state.carouselIdx+1);else goTo(state.carouselIdx-1);}});
-wrap.addEventListener('mousedown',function(e){startX=e.clientX;mx=e.clientX;dragging=true;hasMoved=false;});
-wrap.addEventListener('mousemove',function(e){if(dragging){if(Math.abs(e.clientX-startX)>8)hasMoved=true;mx=e.clientX;}});
-window.addEventListener('mouseup',function(){if(!dragging)return;dragging=false;var dx=mx-startX;if(Math.abs(dx)>40){if(dx<0)goTo(state.carouselIdx+1);else goTo(state.carouselIdx-1);}});
-wrap.addEventListener('click',function(e){if(hasMoved){hasMoved=false;return;}var card=e.target.closest('.staff-card-3d');if(!card)return;var cardIdx=parseInt(card.getAttribute('data-idx'));if(cardIdx!==state.carouselIdx)goTo(cardIdx);});
-document.querySelectorAll('.carousel-dot').forEach(function(dot){dot.addEventListener('click',function(){goTo(parseInt(dot.getAttribute('data-idx')));});});}
+
+// Big, prominent stylist cards — one per row on phones, 2-up on tablets,
+// 3-up on desktop. The whole card is the tap target.
+function renderStaffList(){
+  var box=document.getElementById('stfCarousel');
+  var list=state.stafflist;
+  if(!list.length){
+    box.innerHTML='<p class="muted" style="text-align:center;padding:1rem">'+
+      (LANG==='el'?'Δεν υπάρχει διαθέσιμος stylist.':'No stylist available for this service.')+'</p>';
+    return;
+  }
+  var selectedId=state.selectedStaff?state.selectedStaff.id:null;
+  var html='<div class="staff-list">'+list.map(function(s,idx){
+    var initials=(s.name||'?').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();
+    var title=(LANG==='el'&&s.title_el)?s.title_el:(s.title_en||s.title||'');
+    var specs=(s.specialties||[]).slice(0,3).map(function(sp){return'<span class="spec-chip">'+sp+'</span>';}).join('');
+    var photoHtml=s.photo
+      ? '<img src="'+s.photo+'" alt="'+s.name+'" onerror="this.style.display=\'none\'">'+initials
+      : initials;
+    var ratingChip=(s.rating!=null&&s.reviewCount>0)
+      ? '<div class="sc-rating"><span class="stars">★</span> '+Number(s.rating).toFixed(1)+' <span class="count">· '+s.reviewCount+'</span></div>'
+      : '';
+    var fastBadge=s._isFastest?'<div class="fast-badge">'+(LANG==='el'?'Πιο σύντομα':'Fastest')+'</div>':'';
+    var isOn=selectedId&&s.id===selectedId&&(!s._isFastest);
+    var nextLine='';
+    if(s.nextAvailable&&s.nextAvailable.date){
+      nextLine='<div class="sc-next">'+(LANG==='el'?'Επόμενη ώρα':'Next opening')+': <b>'+s.nextAvailable.date+' '+(s.nextAvailable.time||'')+'</b></div>';
+    }
+    return '<button class="staff-card'+(isOn?' on':'')+(s._isFastest?' is-fastest':'')+'" data-idx="'+idx+'" type="button">'+
+      '<div class="sc-photo">'+fastBadge+'<span class="sc-tick">✓</span>'+photoHtml+'</div>'+
+      '<div class="sc-body">'+
+        '<div class="sc-name">'+s.name+'</div>'+
+        (title?'<div class="sc-title">'+title+'</div>':'')+
+        ratingChip+
+        (specs?'<div class="sc-specs">'+specs+'</div>':'')+
+        nextLine+
+      '</div>'+
+    '</button>';
+  }).join('')+'</div>';
+  box.innerHTML=html;
+  box.querySelectorAll('.staff-card').forEach(function(card){
+    card.addEventListener('click',function(){
+      var idx=parseInt(card.getAttribute('data-idx'));
+      var picked=state.stafflist[idx];
+      // The "Fastest" pseudo-row resolves back to the real stylist record.
+      if(picked&&picked._isFastest){
+        var real=state.stafflist.find(function(s){return !s._isFastest&&s.id===picked.id;});
+        if(real)picked=real;
+      }
+      state.selectedStaff=picked;
+      state.selectedDate=null;
+      state.selectedTime=null;
+      renderStaffList();// re-highlight
+      setTimeout(function(){loadDates();show(3);},180);
+    });
+  });
+}
 var calViewMonth=null;var calViewYear=null;
 function loadDates(){
   var box=document.getElementById('calPicker');
@@ -520,75 +628,85 @@ function loadDates(){
     cell.addEventListener('click',function(){
       state.selectedDate=cell.getAttribute('data-date');
       state.selectedTime=null;
+      hideConfirm();
       loadDates();// re-render to highlight
-      updateRail();
       loadSlots();
       show(4);
     });
   });
 }
-function loadSlots(){var box=document.getElementById('slotsBox');box.innerHTML='<div class="spinner"></div>';state.selectedTime=null;updateRail();api('GET','/api/bookings/slots?date='+state.selectedDate+'&staffId='+encodeURIComponent(state.selectedStaff.id)+'&serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok){box.innerHTML='<p class="muted">Failed to load times.</p>';return;}var slots=Array.isArray(r.data)?r.data:[];if(!slots.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν ώρες αυτή την ημέρα.':'No times available this day.')+'</p>';return;}box.innerHTML='<div class="slot-grid">'+slots.map(function(s){var isPast=isPastSlot(state.selectedDate,s.time);var cls=isPast?'taken':(s.available?'avail':'waitlist');if(inCart(s.time))cls+=' on';return'<div class="slot '+cls+'" data-time="'+s.time+'" data-avail="'+(s.available?'1':'0')+'">'+s.time+'</div>';}).join('')+'</div>';box.querySelectorAll('.slot').forEach(function(el){if(el.classList.contains('taken'))return;el.addEventListener('click',function(){var time=el.getAttribute('data-time');var avail=el.getAttribute('data-avail')==='1';if(avail){box.querySelectorAll('.slot').forEach(function(s){s.classList.remove('on');});el.classList.add('on');state.selectedTime=time;state.selectedAvail=true;updateRail();}else{toggleCart(time);el.classList.toggle('on',inCart(time));}});});});}
+function loadSlots(){var box=document.getElementById('slotsBox');box.innerHTML='<div class="spinner"></div>';state.selectedTime=null;hideConfirm();api('GET','/api/bookings/slots?date='+state.selectedDate+'&staffId='+encodeURIComponent(state.selectedStaff.id)+'&serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok){box.innerHTML='<p class="muted">Failed to load times.</p>';return;}var slots=Array.isArray(r.data)?r.data:[];if(!slots.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν ώρες αυτή την ημέρα.':'No times available this day.')+'</p>';return;}box.innerHTML='<div class="slot-grid">'+slots.map(function(s){var isPast=isPastSlot(state.selectedDate,s.time);var cls=isPast?'taken':(s.available?'avail':'waitlist');if(inCart(s.time))cls+=' on';return'<div class="slot '+cls+'" data-time="'+s.time+'" data-avail="'+(s.available?'1':'0')+'">'+s.time+'</div>';}).join('')+'</div>';box.querySelectorAll('.slot').forEach(function(el){if(el.classList.contains('taken'))return;el.addEventListener('click',function(){var time=el.getAttribute('data-time');var avail=el.getAttribute('data-avail')==='1';if(avail){box.querySelectorAll('.slot').forEach(function(s){s.classList.remove('on');});el.classList.add('on');state.selectedTime=time;state.selectedAvail=true;showConfirm();}else{toggleCart(time);el.classList.toggle('on',inCart(time));}});});});}
 function isPastSlot(date,time){var now=new Date();if(date!==now.toISOString().split('T')[0])return false;var parts=time.split(':');var slot=new Date();slot.setHours(+parts[0],+parts[1],0,0);return slot<=now;}
 
-// ── Summary rail (sticky right column on desktop, sticky bottom on mobile) ──
+// ── Minimal confirm: small inline card + small sticky bottom bar.
+// No cart / totals — just the action and what's being confirmed. ───────
 function fmtDateLong(iso){
   if(!iso)return '';
   var d=new Date(iso+'T12:00');
   var mons_en=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var mons_el=['Ιαν','Φεβ','Μαρ','Απρ','Μαΐ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
+  var dow_en=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var dow_el=['Κυρ','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ'];
   var mon=LANG==='el'?mons_el[d.getMonth()]:mons_en[d.getMonth()];
-  return d.getDate()+' '+mon+' '+d.getFullYear();
+  var dow=LANG==='el'?dow_el[d.getDay()]:dow_en[d.getDay()];
+  return dow+' '+d.getDate()+' '+mon;
 }
-function updateRail(){
-  var rail=document.getElementById('bookRail');
-  if(!rail)return;
-  var rs=document.getElementById('rsService');
-  var rt=document.getElementById('rsStylist');
-  var rw=document.getElementById('rsWhen');
-  var rtot=document.getElementById('rsTotal');
-  var rhelp=document.getElementById('rsHelp');
+
+function showConfirm(){
+  if(!(state.selectedSvc&&state.selectedStaff&&state.selectedDate&&state.selectedTime))return;
+  var s=state.selectedSvc;
+  var svcName=(LANG==='el'&&s.name_el)?s.name_el:(s.name_en||s.name);
+  document.getElementById('ccService').innerHTML=svcName+' <span style="font-family:var(--mono);color:var(--mu);font-weight:400">· '+s.duration+' min · €'+s.price+'</span>';
+  document.getElementById('ccStylist').textContent=state.selectedStaff.name;
+  document.getElementById('ccWhen').innerHTML=fmtDateLong(state.selectedDate)+' · <em>'+state.selectedTime+'</em>';
+
+  var card=document.getElementById('confirmCard');
+  card.style.display='block';
+
+  // Sticky bar — small recap + Confirm. Always reachable.
+  var stick=document.getElementById('confirmStick');
+  document.getElementById('csWhen').innerHTML=fmtDateLong(state.selectedDate)+' · <em>'+state.selectedTime+'</em>';
+  document.getElementById('csMeta').textContent=svcName+' · '+state.selectedStaff.name;
+  stick.classList.add('on');
+  stick.setAttribute('aria-hidden','false');
+
+  // Scroll the inline card into view so user sees the picks (mobile + desktop)
+  setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'nearest'});},50);
+}
+
+function hideConfirm(){
+  var card=document.getElementById('confirmCard');
+  if(card)card.style.display='none';
+  var stick=document.getElementById('confirmStick');
+  if(stick){stick.classList.remove('on');stick.setAttribute('aria-hidden','true');}
+}
+
+function doConfirm(){
   var btn=document.getElementById('confirmBtn');
-
-  // Service
-  if(state.selectedSvc){
-    var s=state.selectedSvc;
-    var name=(LANG==='el'&&s.name_el)?s.name_el:(s.name_en||s.name);
-    rs.classList.remove('placeholder');
-    rs.innerHTML=name+'<span class="sub">'+s.duration+' min · €'+s.price+'</span>';
-  } else {
-    rs.classList.add('placeholder');
-    rs.textContent=rs.getAttribute('data-'+LANG+'-text');
-  }
-
-  // Stylist
-  if(state.selectedStaff){
-    rt.classList.remove('placeholder');
-    rt.textContent=state.selectedStaff.name;
-  } else {
-    rt.classList.add('placeholder');
-    rt.textContent=rt.getAttribute('data-'+LANG+'-text');
-  }
-
-  // When
-  if(state.selectedDate && state.selectedTime){
-    rw.classList.remove('placeholder');
-    rw.innerHTML=fmtDateLong(state.selectedDate)+'<span class="sub">'+state.selectedTime+'</span>';
-  } else {
-    rw.classList.add('placeholder');
-    rw.textContent=rw.getAttribute('data-'+LANG+'-text');
-  }
-
-  // Total + button + help
-  rtot.textContent='€'+(state.selectedSvc?state.selectedSvc.price:0);
-  var ready=!!(state.selectedSvc&&state.selectedStaff&&state.selectedDate&&state.selectedTime);
-  btn.disabled=!ready;
-  rhelp.textContent=rhelp.getAttribute('data-'+LANG+'-'+(ready?'ready':'empty'));
-
-  // Mobile helper class so the rail collapses when empty / expands once we have picks
-  rail.classList.toggle('has-picks',!!(state.selectedSvc||state.selectedStaff||state.selectedDate));
+  var stickBtn=document.getElementById('confirmStickBtn');
+  if(!(state.selectedSvc&&state.selectedStaff&&state.selectedDate&&state.selectedTime))return;
+  btn.disabled=true;stickBtn.disabled=true;
+  var label=LANG==='el'?'Κράτηση…':'Booking…';
+  btn.textContent=label;stickBtn.textContent=label;
+  api('POST','/api/bookings',{
+    serviceId:state.selectedSvc.id,
+    staffId:state.selectedStaff.id,
+    date:state.selectedDate,
+    time:state.selectedTime,
+    notes:document.getElementById('notesInp').value.trim(),
+  }).then(function(r){
+    if(r.ok){location.href='/my-bookings?booked=1';}
+    else{
+      btn.disabled=false;stickBtn.disabled=false;
+      var lbl=LANG==='el'?'Επιβεβαίωση Κράτησης':'Confirm Booking';
+      btn.textContent=lbl;stickBtn.textContent=lbl;
+      toast(r.data.error||(LANG==='el'?'Αποτυχία κράτησης':'Booking failed'),'err');
+      if(r.status===409)loadSlots();
+    }
+  });
 }
-
-document.getElementById('confirmBtn').addEventListener('click',function(){var btn=this;if(btn.disabled)return;btn.disabled=true;btn.textContent=LANG==='el'?'Κράτηση…':'Booking…';api('POST','/api/bookings',{serviceId:state.selectedSvc.id,staffId:state.selectedStaff.id,date:state.selectedDate,time:state.selectedTime,notes:document.getElementById('notesInp').value.trim()}).then(function(r){if(r.ok){location.href='/my-bookings?booked=1';}else{btn.disabled=false;btn.textContent=LANG==='el'?'Επιβεβαίωση Κράτησης':'Confirm Booking';toast(r.data.error||(LANG==='el'?'Αποτυχία κράτησης':'Booking failed'),'err');if(r.status===409)loadSlots();}});});
+document.getElementById('confirmBtn').addEventListener('click',doConfirm);
+document.getElementById('confirmStickBtn').addEventListener('click',doConfirm);
 function inCart(time){return state.cart.some(function(c){return c.serviceId===state.selectedSvc.id&&c.staffId===state.selectedStaff.id&&c.date===state.selectedDate&&c.time===time;});}
 function toggleCart(time){if(!state.selectedSvc||!state.selectedStaff||!state.selectedDate)return;var idx=state.cart.findIndex(function(c){return c.serviceId===state.selectedSvc.id&&c.staffId===state.selectedStaff.id&&c.date===state.selectedDate&&c.time===time;});if(idx>=0){state.cart.splice(idx,1);toast(LANG==='el'?'Αφαιρέθηκε':'Removed');}else{if(state.cart.length>=20){toast(LANG==='el'?'Μέγιστο 20 στη λίστα':'Max 20 in waitlist','err');return;}state.cart.push({serviceId:state.selectedSvc.id,serviceName_en:state.selectedSvc.name_en,serviceName_el:state.selectedSvc.name_el,staffId:state.selectedStaff.id,staffName:state.selectedStaff.name,date:state.selectedDate,time:time});toast(LANG==='el'?'+ Στη λίστα αναμονής':'+ Added to waitlist');}saveCart();updateFab();}
 function updateFab(){document.getElementById('cartBadge').textContent=state.cart.length;document.getElementById('cartFab').classList.toggle('on',state.cart.length>0);}
@@ -608,7 +726,7 @@ document.addEventListener('langchanged',function(){
       // Re-order to pick up localised "Fastest Available" name
       var realList=state.stafflist.filter(function(s){return !s._isFastest;});
       state.stafflist = orderStaff(realList);
-      renderCarousel();
+      renderStaffList();
     }
   }
   if(state.selectedStaff && document.getElementById('pane-date').style.display!=='none'){
@@ -618,8 +736,10 @@ document.addEventListener('langchanged',function(){
     // Re-render slots from cached state if currently shown; reload from API
     loadSlots();
   }
-  // Refresh the summary rail (labels, totals, placeholders, help text)
-  updateRail();
+  // If the confirm card is currently visible, redraw it in the new language
+  if(state.selectedTime && document.getElementById('confirmCard').style.display!=='none'){
+    showConfirm();
+  }
   // Swap the localised textarea placeholder
   var notesInp=document.getElementById('notesInp');
   if(notesInp){
@@ -632,7 +752,6 @@ document.addEventListener('langchanged',function(){
   }
 });
 updateFab();
-updateRail();
 </script>
 </body>
 </html>
