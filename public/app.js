@@ -37,12 +37,24 @@ function setLang(lang) {
     var val = lang === 'el' ? el.getAttribute('data-el-html') : el.getAttribute('data-en-html');
     if (val !== null) el.innerHTML = val;
   });
+  // Localise attribute-based text (placeholder, aria-label, title)
+  ['placeholder', 'aria-label', 'title'].forEach(function (attr) {
+    document.querySelectorAll('[data-en-' + attr + ']').forEach(function (el) {
+      var val = el.getAttribute('data-' + lang + '-' + attr);
+      if (val !== null) el.setAttribute(attr, val);
+    });
+  });
   document.querySelectorAll('.lang-btn').forEach(function (btn) {
     btn.innerHTML = lang === 'en' ? FLAG_GR : FLAG_GB;
   });
+  document.documentElement.setAttribute('lang', lang);
   document.dispatchEvent(new Event('langchanged'));
 }
-(function () { if (LANG === 'el') setLang('el'); })();
+(function () {
+  // Always run setLang on init so any bilingual default text in the HTML
+  // gets normalised to a single language right away — even for EN visitors.
+  setLang(LANG);
+})();
 
 // ── i18n helper ───────────────────────────────────────────────────────────
 // t(en, el) — returns the right string for the current language.
