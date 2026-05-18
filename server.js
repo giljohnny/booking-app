@@ -1018,6 +1018,28 @@ app.get('/staff/api/customers', requireStaff, async (req, res) => {
   }
 });
 
+// Lightweight customer lookup for autocomplete — any staff can search all
+// shop customers but only gets name/email/phone (no visit stats).
+// Without ?q returns the full contact list; with ?q filters server-side.
+app.get('/staff/api/customers/search', requireStaff, async (req, res) => {
+  try {
+    const all = await db.getCustomers(req.shopId);
+    const q = (req.query.q || '').trim().toLowerCase();
+    let results = all;
+    if (q.length >= 3) {
+      results = all.filter(c =>
+        (c.name && c.name.toLowerCase().includes(q)) ||
+        (c.email && c.email.toLowerCase().includes(q)) ||
+        (c.phone && c.phone.includes(q))
+      );
+    }
+    res.json(results.slice(0, 20).map(c => ({ id: c.id, name: c.name, email: c.email, phone: c.phone })));
+  } catch (e) {
+    console.error('Customer search error:', e);
+    res.status(500).json({ error: 'Could not search customers' });
+  }
+});
+
 app.get('/staff/api/services', requireStaff, async (req, res) => {
   try { res.json(await db.getServices(req.shopId)); }
   catch (e) { res.status(500).json({ error: 'Error' }); }
