@@ -137,6 +137,12 @@ body { padding-bottom: env(safe-area-inset-bottom); }
         <label data-en="Password (8+ characters)" data-el="Κωδικός (8+ χαρακτήρες)">Κωδικός (8+ χαρακτήρες)</label>
         <input type="password" id="regPass" autocomplete="new-password">
       </div>
+      <div style="display:flex;align-items:flex-start;gap:0.5rem;margin:0.6rem 0 0.2rem">
+        <input type="checkbox" id="regMarketing" style="margin-top:3px;width:18px;height:18px;flex-shrink:0">
+        <label for="regMarketing" style="font-size:0.82rem;color:var(--mu);cursor:pointer"
+               data-en="I'd like to receive offers, coupons, and news via email/SMS"
+               data-el="Θέλω να λαμβάνω προσφορές, κουπόνια και νέα μέσω email/SMS">I'd like to receive offers, coupons, and news via email/SMS</label>
+      </div>
       <button class="btn" id="regBtn" data-en="Create Account" data-el="Δημιουργία">Δημιουργία</button>
     </div>
 
@@ -219,7 +225,8 @@ document.getElementById('regBtn').addEventListener('click', function () {
   if (pw.length < 8)   return showErrLang('Password must be 8+ characters.', 'Ο κωδικός πρέπει να έχει 8+ χαρακτήρες.');
   btn.disabled = true;
   var ph = document.getElementById('regPhone').value.trim();
-  api('POST', '/auth/register', { name: n, email: e, password: pw, phone: ph }).then(function (r) {
+  var mc = document.getElementById('regMarketing').checked;
+  api('POST', '/auth/register', { name: n, email: e, password: pw, phone: ph, marketingConsent: mc }).then(function (r) {
     btn.disabled = false;
     if (r.ok) location.href = r.data.redirect || getRedirect();
     else showErr(r.data.error || 'Registration failed');

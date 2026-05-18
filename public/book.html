@@ -618,13 +618,18 @@ function renderCarousel(){
     var fastBadge=s._isFastest
       ? '<div class="fast-badge">'+(LANG==='el'?'Πιο σύντομα':'Fastest')+'</div>'
       : '';
+    var locHtml = '';
+    if (s.locationId && state.locations.length) {
+      var loc = state.locations.find(function(l){return l.id===s.locationId;});
+      if (loc) locHtml = '<div class="c-loc" style="font-size:0.72rem;color:var(--mu);margin-top:2px">📍 ' + loc.name + '</div>';
+    }
     return '<div class="staff-card-3d far'+(s._isFastest?' is-fastest':'')+'" data-idx="'+idx+'">'+
       '<div class="card-inner">'+
         '<div class="card-photo">'+fastBadge+'<div class="sel-tick">✓</div>'+photoHtml+'</div>'+
         '<div class="card-body">'+
           '<div class="c-name">'+s.name+'</div>'+
           (title?'<div class="c-title">'+title+'</div>':'')+
-          ratingChip+
+          ratingChip + locHtml +
         '</div>'+
       '</div>'+
     '</div>';

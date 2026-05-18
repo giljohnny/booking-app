@@ -798,25 +798,48 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 
   <!-- ── ANALYTICS PANE ──────────────────────────────────────────────────── -->
   <section class="pane" id="pane-analytics" style="display:none">
-    <h3 class="h2" style="margin-bottom:1rem" data-en="Analytics" data-el="Αναλύσεις">Analytics</h3>
-
-    <!-- Revenue summary cards -->
-    <div class="stat-grid" id="analyticsStats">
-      <div class="stat-card"><div class="stat-num" id="an_totalRev">—</div><div class="stat-lbl" data-en="Total Revenue" data-el="Συνολικά Έσοδα">Total Revenue</div></div>
-      <div class="stat-card"><div class="stat-num" id="an_totalBk">—</div><div class="stat-lbl" data-en="Total Bookings" data-el="Συνολικές Κρατήσεις">Total Bookings</div></div>
-      <div class="stat-card"><div class="stat-num" id="an_avgRev">—</div><div class="stat-lbl" data-en="Avg / Booking" data-el="Μ.Ο. / Κράτηση">Avg / Booking</div></div>
+    <h3 class="h2" style="margin-bottom:0.6rem" data-en="Analytics" data-el="Αναλύσεις">Analytics</h3>
+    <!-- Date range picker -->
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem">
+      <input type="date" id="an_from" style="padding:0.4rem 0.6rem;border:1px solid var(--bo);border-radius:8px;font-size:0.85rem;background:var(--w)">
+      <span class="muted">—</span>
+      <input type="date" id="an_to" style="padding:0.4rem 0.6rem;border:1px solid var(--bo);border-radius:8px;font-size:0.85rem;background:var(--w)">
+      <button class="btn btn-sm" id="an_go" style="padding:0.4rem 1rem;width:auto" data-en="Go" data-el="Πάμε">Go</button>
     </div>
+
+    <!-- Summary stats -->
+    <div class="stat-grid" id="analyticsStats">
+      <div class="stat-card"><div class="stat-num" id="an_totalRev">—</div><div class="stat-lbl" data-en="Revenue" data-el="Έσοδα">Revenue</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_totalBk">—</div><div class="stat-lbl" data-en="Bookings" data-el="Κρατήσεις">Bookings</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_avgRev">—</div><div class="stat-lbl" data-en="Avg/Booking" data-el="Μ.Ο./Κράτηση">Avg/Booking</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_cancelled">—</div><div class="stat-lbl" data-en="Cancelled" data-el="Ακυρωμένα">Cancelled</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_noshow">—</div><div class="stat-lbl" data-en="No-Shows" data-el="Δεν εμφανίστηκαν">No-Shows</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_newcust">—</div><div class="stat-lbl" data-en="New Customers" data-el="Νέοι πελάτες">New Customers</div></div>
+    </div>
+
+    <!-- Source breakdown -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin:.8rem 0 .5rem" data-en="Booking Source" data-el="Πηγή Κράτησης">Booking Source</h4>
+    <div id="an_source" style="margin-bottom:1rem"></div>
 
     <!-- Per-staff breakdown -->
-    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.7rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
-    <div id="an_staffCards" style="margin-bottom:1.2rem"></div>
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
+    <div id="an_staffCards" style="margin-bottom:1rem"></div>
 
-    <!-- Weekly graph (last 12 weeks) -->
-    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.7rem" data-en="Weekly Revenue (last 3 months)" data-el="Εβδομαδιαία Έσοδα (τελευταία 3 μήνες)">Weekly Revenue (last 3 months)</h4>
-    <div style="background:var(--w);border:1px solid var(--bo);border-radius:12px;padding:1rem;overflow-x:auto">
+    <!-- Per-service breakdown -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Popular Services" data-el="Δημοφιλείς Υπηρεσίες">Popular Services</h4>
+    <div id="an_svcCards" style="margin-bottom:1rem"></div>
+
+    <!-- Busiest day/hour -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Busiest Day & Hour" data-el="Πιο πολυσύχναστη μέρα & ώρα">Busiest Day & Hour</h4>
+    <div id="an_busy" style="margin-bottom:1rem"></div>
+
+    <!-- Weekly chart -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Weekly Revenue" data-el="Εβδομαδιαία Έσοδα">Weekly Revenue</h4>
+    <div style="background:var(--w);border:1px solid var(--bo);border-radius:12px;padding:1rem;overflow-x:auto;position:relative">
       <canvas id="an_chart" style="width:100%;min-width:300px;height:180px;display:block"></canvas>
+      <div id="an_tooltip" style="display:none;position:absolute;background:var(--tx);color:var(--w);padding:4px 8px;border-radius:6px;font-size:0.75rem;pointer-events:none;z-index:9"></div>
     </div>
-    <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Confirmed + completed bookings only. Cancelled not counted." data-el="Μόνο επιβεβαιωμένες + ολοκληρωμένες κρατήσεις. Ακυρωμένες δεν υπολογίζονται.">Confirmed + completed bookings only. Cancelled not counted.</p>
+    <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Hover/tap bars for details. Confirmed + completed only." data-el="Hover/πατήστε ράβδους για λεπτομέρειες. Μόνο επιβεβαιωμένες.">Hover/tap bars for details.</p>
   </section>
 
 </div>
@@ -1597,6 +1620,7 @@ function loadStaffPane() {
     api('GET', '/staff/api/staff-schedules'),
     api('GET', '/staff/api/staff-stats'),
     api('GET', '/staff/api/config'),
+    api('GET', '/staff/api/locations'),
   ]).then(function (rs) {
     if (rs[0].status === 401) { location.href = '/staff/login'; return; }
     var failed = rs.find(function (r) { return !r.ok; });
@@ -1610,6 +1634,7 @@ function loadStaffPane() {
     STAFF_SCHEDULES  = rs[3].data || {};
     STAFF_STATS      = rs[4].data || {};
     SHOP_CFG         = rs[5].data || {};
+    _locations       = (rs[6].ok && Array.isArray(rs[6].data)) ? rs[6].data : [];
     renderStaffPane();
   });
 }
@@ -1684,10 +1709,21 @@ function renderStaffPane() {
       removeHtml = '<button class="stf-remove-btn" data-stf-rm="' + s.id + '" data-name="' + escapeAttr(s.name) + '">' + (LANG === 'el' ? 'Αφαίρεση' : 'Remove') + '</button>';
     }
 
+    // Profile info (photo, email, location)
+    var profileHtml = '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.5rem">';
+    if (s.photo) profileHtml += '<img src="' + escapeAttr(s.photo) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover">';
+    if (s.email) profileHtml += '<span class="muted" style="font-size:0.78rem">✉ ' + escapeHtml(s.email) + '</span>';
+    if (s.locationId) {
+      var loc = (_locations || []).find(function(l){return l.id===s.locationId;});
+      if (loc) profileHtml += '<span class="muted" style="font-size:0.78rem">📍 ' + escapeHtml(loc.name) + '</span>';
+    }
+    profileHtml += '<button class="btn-link" style="font-size:0.76rem" data-edit-profile="' + s.id + '">' + (LANG === 'el' ? '✏ Προφίλ' : '✏ Profile') + '</button>';
+    profileHtml += '</div>';
+
     return '<div class="stf-mgmt-card" data-stf-card="' + s.id + '">' +
       '<div class="stf-mgmt-header"><div><div class="stf-mgmt-name">' + escapeHtml(s.name) + '</div>' +
       '<div class="stf-mgmt-role">' + s.role + '</div></div>' + removeHtml + '</div>' +
-      statsHtml + chipsHtml + schedHtml +
+      profileHtml + statsHtml + chipsHtml + schedHtml +
       '</div>';
   }).join('');
 
@@ -1702,6 +1738,11 @@ function renderStaffPane() {
       this.classList.toggle('on');
     });
   }
+
+  // Bind profile edit buttons
+  box.querySelectorAll('[data-edit-profile]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openProfileModal(this.getAttribute('data-edit-profile')); });
+  });
 
   // Bind schedule toggles
   var schedToggles = box.querySelectorAll('[data-stf-sched]');
@@ -1851,6 +1892,7 @@ function loadCustomers() {
 //  SETTINGS
 // ─────────────────────────────────────────────────────────────────────────
 function loadSettings() {
+  loadLocations();
   api('GET', '/staff/api/config').then(function (r) {
     if (r.status === 401) { location.href = '/staff/login'; return; }
     if (!r.ok) { toast(r.data && r.data.error ? r.data.error : 'Failed to load config.', 'err'); return; }
@@ -2007,73 +2049,259 @@ document.getElementById('testEmailBtn').addEventListener('click', function () {
 // ─────────────────────────────────────────────────────────────────────────
 //  ANALYTICS (admin only)
 // ─────────────────────────────────────────────────────────────────────────
-function loadAnalytics() {
-  // Fetch last 90 days of bookings
+// ── Waitlist view ─────────────────────────────────────────────────────────
+function loadWaitlistView() {
+  var box = document.getElementById('waitlistBox');
+  box.innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/waitlist').then(function (r) {
+    if (!r.ok) { box.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
+    var items = r.data || [];
+    if (!items.length) { box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Κανένας στη λίστα.' : 'No one on the waitlist.') + '</p>'; return; }
+    box.innerHTML = items.map(function (w) {
+      return '<div class="card" style="margin-bottom:0.5rem;padding:0.8rem 1rem"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:500">' +
+        escapeHtml(w.userName || w.userEmail || '?') + '</div><div class="muted" style="font-size:0.82rem">' +
+        escapeHtml(w.staffName || '') + ' · ' + escapeHtml(w.serviceName || '') + '</div></div>' +
+        '<div style="text-align:right;font-size:0.85rem"><div>' + escapeHtml(w.date) + '</div><div class="muted">' + escapeHtml(w.time) + '</div></div></div></div>';
+    }).join('');
+  });
+}
+
+// ── Locations management ─────────────────────────────────────────────────
+var _locations = [];
+function loadLocations() {
+  api('GET', '/staff/api/locations').then(function (r) {
+    _locations = (r.ok && Array.isArray(r.data)) ? r.data : [];
+    renderLocations();
+  });
+}
+function renderLocations() {
+  var box = document.getElementById('locList');
+  if (!box) return;
+  if (!_locations.length) { box.innerHTML = '<p class="muted" style="font-size:0.85rem">' + (LANG === 'el' ? 'Δεν υπάρχουν τοποθεσίες.' : 'No locations added yet.') + '</p>'; return; }
+  box.innerHTML = _locations.map(function (l, i) {
+    return '<div class="card" style="padding:0.7rem;margin-bottom:0.5rem">' +
+      '<div class="field" style="margin-bottom:0.4rem"><label>Name</label><input type="text" value="' + escapeAttr(l.name || '') + '" data-li="' + i + '" data-f="name" class="loc-inp" style="font-size:0.9rem"></div>' +
+      '<div class="field" style="margin-bottom:0.3rem"><label>Address</label><input type="text" value="' + escapeAttr(l.address || '') + '" data-li="' + i + '" data-f="address" class="loc-inp" style="font-size:0.9rem"></div>' +
+      '<div class="field" style="margin-bottom:0.3rem"><label>Phone</label><input type="text" value="' + escapeAttr(l.phone || '') + '" data-li="' + i + '" data-f="phone" class="loc-inp" style="font-size:0.9rem"></div>' +
+      '<button class="btn-link" style="color:var(--er);font-size:0.8rem;margin-top:0.2rem" onclick="_locations.splice(' + i + ',1);renderLocations();">' + (LANG === 'el' ? 'Αφαίρεση' : 'Remove') + '</button></div>';
+  }).join('');
+  box.querySelectorAll('.loc-inp').forEach(function (inp) {
+    inp.addEventListener('input', function () { _locations[parseInt(this.getAttribute('data-li'))][this.getAttribute('data-f')] = this.value; });
+  });
+}
+document.getElementById('addLocBtn').addEventListener('click', function () {
+  _locations.push({ id: 'new_' + Date.now(), name: '', address: '', phone: '' });
+  renderLocations();
+});
+document.getElementById('saveLocBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  api('PUT', '/staff/api/locations', _locations).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) toast(LANG === 'el' ? 'Τοποθεσίες αποθηκεύτηκαν' : 'Locations saved', 'ok');
+    else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+// ── Staff profile editing (photo, email, location) ──────────────────────
+function addProfileEditToStaffCard(staffId, container) {
+  // Only admin or self
+  if (ME.role !== 'admin' && staffId !== ME.id) return;
+  var editBtn = document.createElement('button');
+  editBtn.className = 'btn-link';
+  editBtn.style.cssText = 'font-size:0.8rem;margin-top:0.3rem';
+  editBtn.textContent = LANG === 'el' ? 'Επεξεργασία προφίλ' : 'Edit profile';
+  editBtn.addEventListener('click', function () {
+    openProfileModal(staffId);
+  });
+  container.appendChild(editBtn);
+}
+function openProfileModal(staffId) {
+  var staff = STAFFLIST.find(function (s) { return s.id === staffId; });
+  if (!staff) return;
+  // Load locations for dropdown
+  api('GET', '/staff/api/locations').then(function (lr) {
+    var locs = (lr.ok && Array.isArray(lr.data)) ? lr.data : [];
+    var html = '<div style="padding:1.2rem"><h3 style="margin-bottom:1rem">' + (LANG === 'el' ? 'Προφίλ' : 'Profile') + ': ' + escapeHtml(staff.name) + '</h3>' +
+      '<div class="field"><label>Photo URL</label><input type="url" id="prof_photo" value="' + escapeAttr(staff.photo || '') + '" placeholder="https://..."></div>' +
+      '<p class="muted" style="font-size:0.75rem;margin-top:-0.5rem;margin-bottom:0.6rem">' + (LANG === 'el' ? 'Προτεινόμενο μέγεθος: 400×500px (4:5). Εικόνες αλλάζουν μέγεθος αυτόματα.' : 'Recommended: 400×500px (4:5 portrait). Images are auto-fitted.') + '</p>' +
+      '<div class="field"><label>Email (' + (LANG === 'el' ? 'για ειδοποιήσεις' : 'for notifications') + ')</label><input type="email" id="prof_email" value="' + escapeAttr(staff.email || '') + '" placeholder="staff@email.com"></div>' +
+      '<div class="field"><label>' + (LANG === 'el' ? 'Τοποθεσία' : 'Location') + '</label><select id="prof_loc"><option value="">—</option>' +
+      locs.map(function (l) { return '<option value="' + l.id + '"' + (staff.locationId === l.id ? ' selected' : '') + '>' + escapeHtml(l.name) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<button class="btn" id="prof_save">' + (LANG === 'el' ? 'Αποθήκευση' : 'Save') + '</button></div>';
+    showModal(html);
+    document.getElementById('prof_save').addEventListener('click', function () {
+      var btn = this; btn.disabled = true;
+      api('PUT', '/staff/api/staff/' + staffId + '/profile', {
+        photo: document.getElementById('prof_photo').value,
+        email: document.getElementById('prof_email').value,
+        locationId: document.getElementById('prof_loc').value,
+      }).then(function (r) {
+        btn.disabled = false;
+        if (r.ok) { toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok'); closeModal(); loadStaffPane(); }
+        else toast(r.data.error || 'Error', 'err');
+      });
+    });
+  });
+}
+function showModal(html) {
+  var m = document.createElement('div');
+  m.className = 'modal-overlay';
+  m.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:1rem';
+  m.innerHTML = '<div style="background:var(--paper);border-radius:16px;max-width:440px;width:100%;max-height:90vh;overflow-y:auto">' + html + '</div>';
+  m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
+  document.body.appendChild(m);
+}
+function closeModal() {
+  var m = document.querySelector('.modal-overlay');
+  if (m) m.remove();
+}
+
+// ── Notifications bell ──────────────────────────────────────────────────
+(function initNotifications() {
+  var topbar = document.querySelector('.topbar');
+  if (!topbar) return;
+  var bell = document.createElement('button');
+  bell.id = 'notifBell';
+  bell.style.cssText = 'position:relative;background:none;border:none;cursor:pointer;font-size:1.3rem;padding:0.3rem;margin-right:0.3rem';
+  bell.innerHTML = '🔔<span id="notifBadge" style="display:none;position:absolute;top:-2px;right:-4px;background:var(--er);color:#fff;font-size:0.6rem;min-width:16px;height:16px;border-radius:50%;display:none;align-items:center;justify-content:center"></span>';
+  var ref = topbar.querySelector('#langToggle') || topbar.firstChild;
+  topbar.insertBefore(bell, ref);
+  bell.addEventListener('click', function () {
+    api('GET', '/staff/api/notifications').then(function (r) {
+      var items = (r.ok && Array.isArray(r.data)) ? r.data : [];
+      var html = '<div style="padding:1rem"><h3 style="margin-bottom:0.8rem">' + (LANG === 'el' ? 'Ειδοποιήσεις' : 'Notifications') + '</h3>';
+      if (!items.length) html += '<p class="muted">' + (LANG === 'el' ? 'Καμία ειδοποίηση.' : 'No notifications.') + '</p>';
+      else html += items.slice(0, 20).map(function (n) {
+        var p = n.payload || {};
+        var isRead = !!n.readAt;
+        return '<div style="padding:0.5rem 0;border-bottom:1px solid var(--bo);opacity:' + (isRead ? '0.6' : '1') + '"><div style="font-size:0.88rem;font-weight:' + (isRead ? '400' : '500') + '">' +
+          escapeHtml(n.type.replace(/_/g, ' ')) + '</div><div class="muted" style="font-size:0.8rem">' +
+          escapeHtml((p.customerName || '') + ' · ' + (p.service || '') + ' · ' + (p.date || '') + ' ' + (p.time || '')) + '</div></div>';
+      }).join('');
+      html += '</div>';
+      showModal(html);
+      api('POST', '/staff/api/notifications/read');
+      var badge = document.getElementById('notifBadge');
+      if (badge) badge.style.display = 'none';
+    });
+  });
+  // Poll for unread
+  function checkNotifs() {
+    api('GET', '/staff/api/notifications').then(function (r) {
+      var items = (r.ok && Array.isArray(r.data)) ? r.data : [];
+      var unread = items.filter(function (n) { return !n.readAt; }).length;
+      var badge = document.getElementById('notifBadge');
+      if (badge) {
+        badge.style.display = unread > 0 ? 'flex' : 'none';
+        badge.textContent = unread > 9 ? '9+' : '' + unread;
+      }
+    });
+  }
+  setTimeout(checkNotifs, 2000);
+  setInterval(checkNotifs, 60000);
+})();
+
+// ── Mobile: day-view only ───────────────────────────────────────────────
+(function enforceMobileDayView() {
+  if (window.innerWidth >= 720) return;
+  // Hide week/month toggles on mobile
+  var style = document.createElement('style');
+  style.textContent = '@media(max-width:719px){.view-toggle .vt-btn:not([data-view="day"]){display:none !important;}.cal-header{font-size:1rem !important;}}';
+  document.head.appendChild(style);
+})();
+
+// ── Analytics V2 (interactive, richer data) ─────────────────────────────
+var _anWeeks = []; // cached for tooltip
+function loadAnalyticsV2() {
   var today = new Date();
   var from = new Date(today); from.setDate(today.getDate() - 90);
-  var fromIso = from.toISOString().split('T')[0];
-  var toIso   = today.toISOString().split('T')[0];
+  var fromEl = document.getElementById('an_from');
+  var toEl = document.getElementById('an_to');
+  if (!fromEl.value) fromEl.value = from.toISOString().split('T')[0];
+  if (!toEl.value) toEl.value = today.toISOString().split('T')[0];
+  fetchAnalytics(fromEl.value, toEl.value);
+}
+document.getElementById('an_go').addEventListener('click', function () {
+  fetchAnalytics(document.getElementById('an_from').value, document.getElementById('an_to').value);
+});
 
+function fetchAnalytics(fromDate, toDate) {
   document.getElementById('an_staffCards').innerHTML = '<div class="spinner"></div>';
-  document.getElementById('an_totalRev').textContent = '…';
-  document.getElementById('an_totalBk').textContent  = '…';
-  document.getElementById('an_avgRev').textContent   = '…';
+  ['an_totalRev','an_totalBk','an_avgRev','an_cancelled','an_noshow','an_newcust'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='…';});
 
-  api('GET', '/staff/api/bookings?from=' + fromIso + '&to=' + toIso).then(function (r) {
+  api('GET', '/staff/api/analytics?from=' + fromDate + '&to=' + toDate).then(function (r) {
     if (r.status === 401) { location.href = '/staff/login'; return; }
     if (!r.ok) {
-      document.getElementById('an_staffCards').innerHTML = '<p class="muted" style="color:var(--er)">' + (r.data && r.data.error ? r.data.error : 'Failed to load.') + '</p>';
-      document.getElementById('an_totalRev').textContent = '—';
-      document.getElementById('an_totalBk').textContent  = '—';
-      document.getElementById('an_avgRev').textContent   = '—';
+      document.getElementById('an_staffCards').innerHTML = '<p class="muted" style="color:var(--er)">' + (r.data && r.data.error ? escapeHtml(r.data.error) : 'Failed') + '</p>';
       return;
     }
-    var all = r.data || [];
-    var valid = all.filter(function (b) { return b.status === 'confirmed' || b.status === 'completed'; });
+    var d = r.data;
+    // Summary
+    document.getElementById('an_totalRev').textContent = '€' + (d.revenue || 0).toFixed(0);
+    document.getElementById('an_totalBk').textContent = d.total || 0;
+    document.getElementById('an_avgRev').textContent = d.total ? '€' + (d.revenue / (d.completed + d.confirmed || 1)).toFixed(1) : '—';
+    document.getElementById('an_cancelled').textContent = d.cancelled || 0;
+    document.getElementById('an_noshow').textContent = d.noShow || 0;
+    document.getElementById('an_newcust').textContent = d.newCustomers || 0;
 
-    // Totals
-    var totalRev = valid.reduce(function (s, b) { return s + (Number(b.servicePrice) || 0); }, 0);
-    var totalBk  = valid.length;
-    document.getElementById('an_totalRev').textContent = '€' + totalRev.toFixed(0);
-    document.getElementById('an_totalBk').textContent  = totalBk;
-    document.getElementById('an_avgRev').textContent   = totalBk ? '€' + (totalRev / totalBk).toFixed(1) : '—';
+    // Source
+    var srcBox = document.getElementById('an_source');
+    var srcKeys = Object.keys(d.bySource || {});
+    if (srcKeys.length) {
+      var totalSrc = srcKeys.reduce(function(s,k){return s+(d.bySource[k]||0);},0);
+      srcBox.innerHTML = srcKeys.map(function(k){
+        var pct = totalSrc ? Math.round(d.bySource[k]/totalSrc*100) : 0;
+        return '<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3rem"><span style="font-size:0.85rem;min-width:60px">' + escapeHtml(k) + '</span>' +
+          '<div style="flex:1;height:8px;background:var(--cr);border-radius:4px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--blue);border-radius:4px"></div></div>' +
+          '<span class="muted" style="font-size:0.8rem;min-width:36px;text-align:right">'+pct+'%</span></div>';
+      }).join('');
+    } else { srcBox.innerHTML = '<p class="muted">—</p>'; }
 
-    // Per-staff
-    var staffMap = {};
-    valid.forEach(function (b) {
-      if (!staffMap[b.staffId]) staffMap[b.staffId] = { name: b.staffName, rev: 0, bk: 0 };
-      staffMap[b.staffId].rev += Number(b.servicePrice) || 0;
-      staffMap[b.staffId].bk++;
-    });
-    var staffArr = Object.values(staffMap).sort(function (a, b) { return b.rev - a.rev; });
-    var maxRev = staffArr.length ? staffArr[0].rev : 1;
+    // Staff cards
+    var staffArr = Object.keys(d.byStaff || {}).map(function(k){return Object.assign({id:k},d.byStaff[k]);}).sort(function(a,b){return b.revenue-a.revenue;});
+    var maxRev = staffArr.length ? staffArr[0].revenue : 1;
     document.getElementById('an_staffCards').innerHTML = staffArr.length
-      ? staffArr.map(function (s) {
-          var pct = maxRev > 0 ? Math.round(s.rev / maxRev * 100) : 0;
-          return '<div style="background:var(--w);border:1px solid var(--bo);border-radius:10px;padding:.8rem 1rem;margin-bottom:.5rem">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem">' +
-            '<span style="font-weight:500">' + escapeHtml(s.name) + '</span>' +
-            '<span style="font-family:\'Cormorant Garamond\',serif;font-size:1.25rem;color:var(--blue)">€' + s.rev.toFixed(0) + '</span></div>' +
-            '<div style="height:6px;background:var(--cr);border-radius:3px;overflow:hidden">' +
-            '<div style="height:100%;width:' + pct + '%;background:var(--blue);border-radius:3px;transition:width .6s ease"></div></div>' +
-            '<div style="font-size:.74rem;color:var(--mu);margin-top:.3rem">' + s.bk + (LANG === 'el' ? ' κρατήσεις' : ' bookings') + '</div>' +
-            '</div>';
+      ? staffArr.map(function(s){
+          var pct = maxRev>0?Math.round(s.revenue/maxRev*100):0;
+          return '<div style="background:var(--w);border:1px solid var(--bo);border-radius:10px;padding:.7rem .9rem;margin-bottom:.4rem">'+
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem">'+
+            '<span style="font-weight:500;font-size:0.92rem">'+escapeHtml(s.name)+'</span>'+
+            '<span style="font-family:var(--serif);font-size:1.15rem;color:var(--blue)">€'+s.revenue.toFixed(0)+'</span></div>'+
+            '<div style="height:5px;background:var(--cr);border-radius:3px;overflow:hidden">'+
+            '<div style="height:100%;width:'+pct+'%;background:var(--blue);border-radius:3px;transition:width .6s ease"></div></div>'+
+            '<div style="font-size:.72rem;color:var(--mu);margin-top:.25rem">'+s.bookings+(LANG==='el'?' κρατ.':', ')+'  ✓'+s.completed+' ✗'+s.cancelled+'</div></div>';
         }).join('')
-      : '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν δεδομένα.' : 'No data yet.') + '</p>';
+      : '<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν δεδομένα.':'No data yet.')+'</p>';
 
-    // Weekly chart (last 12 weeks)
-    var weeks = [];
-    for (var w = 11; w >= 0; w--) {
-      var wStart = new Date(today); wStart.setDate(today.getDate() - w * 7 - today.getDay() + 1);
-      var wEnd   = new Date(wStart); wEnd.setDate(wStart.getDate() + 6);
-      var wStartIso = wStart.toISOString().split('T')[0];
-      var wEndIso   = wEnd.toISOString().split('T')[0];
-      var wRev = valid.filter(function (b) { return b.date >= wStartIso && b.date <= wEndIso; })
-                      .reduce(function (s, b) { return s + (Number(b.servicePrice) || 0); }, 0);
-      var mo = wStart.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'short', day: 'numeric' });
-      weeks.push({ label: mo, rev: wRev });
-    }
-    drawChart(weeks);
+    // Service cards
+    var svcArr = Object.keys(d.byService || {}).map(function(k){return Object.assign({id:k},d.byService[k]);}).sort(function(a,b){return b.count-a.count;});
+    var svcBox = document.getElementById('an_svcCards');
+    if (svcArr.length) {
+      svcBox.innerHTML = svcArr.map(function(s){
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0;border-bottom:1px solid var(--bo)">'+
+          '<span style="font-size:0.88rem">'+escapeHtml(s.name)+'</span>'+
+          '<span class="muted" style="font-size:0.82rem">×'+s.count+' · €'+s.revenue.toFixed(0)+'</span></div>';
+      }).join('');
+    } else { svcBox.innerHTML = '<p class="muted">—</p>'; }
+
+    // Busiest day & hour
+    var dayNames = LANG==='el'?['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    var busyBox = document.getElementById('an_busy');
+    var dow = d.byDow || [];
+    var maxDow = Math.max.apply(null, dow.length ? dow : [0]) || 1;
+    var hourKeys = Object.keys(d.byHour || {}).sort();
+    var maxHour = hourKeys.reduce(function(m,k){return Math.max(m,d.byHour[k]);},0) || 1;
+    busyBox.innerHTML = '<div style="margin-bottom:0.6rem"><div style="display:flex;gap:3px;align-items:flex-end;height:50px">' +
+      dow.map(function(v,i){var h=Math.max(4,v/maxDow*50);return '<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:'+h+'px;background:var(--blue);border-radius:3px 3px 0 0;opacity:'+(v===maxDow?'1':'0.5')+'"></div><span style="font-size:0.65rem;color:var(--mu);margin-top:2px">'+dayNames[i]+'</span></div>';}).join('') +
+      '</div></div>' +
+      '<div><div style="display:flex;gap:2px;align-items:flex-end;height:40px;flex-wrap:nowrap;overflow-x:auto">' +
+      hourKeys.map(function(k){var v=d.byHour[k];var h=Math.max(3,v/maxHour*40);return '<div style="min-width:20px;display:flex;flex-direction:column;align-items:center"><div style="width:14px;height:'+h+'px;background:var(--blue);border-radius:2px 2px 0 0;opacity:'+(v===maxHour?'1':'0.4')+'"></div><span style="font-size:0.6rem;color:var(--mu);margin-top:1px">'+k+'</span></div>';}).join('') +
+      '</div></div>';
+
+    // Weekly chart
+    _anWeeks = d.weeks || [];
+    drawChart(_anWeeks);
   });
 }
 
@@ -2095,25 +2323,25 @@ function drawChart(weeks) {
   var ch = H - pad.top - pad.bottom;
   var maxV = Math.max.apply(null, weeks.map(function (w) { return w.rev; })) || 1;
 
-  // Grid lines
   ctx.strokeStyle = 'rgba(26,86,219,0.08)';
   ctx.lineWidth = 1;
   for (var gi = 0; gi <= 4; gi++) {
     var gy = pad.top + ch - (gi / 4) * ch;
     ctx.beginPath(); ctx.moveTo(pad.left, gy); ctx.lineTo(pad.left + cw, gy); ctx.stroke();
     ctx.fillStyle = '#9090b0';
-    ctx.font = '10px DM Sans, sans-serif';
+    ctx.font = '10px sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('€' + Math.round(maxV * gi / 4), pad.left - 4, gy + 3);
   }
 
-  // Bars
   var barW = Math.max(4, cw / weeks.length - 4);
   var grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
   grad.addColorStop(0, 'rgba(26,86,219,0.85)');
   grad.addColorStop(1, 'rgba(26,86,219,0.25)');
   ctx.fillStyle = grad;
 
+  // Store bar rects for tooltip
+  canvas._bars = [];
   weeks.forEach(function (w, i) {
     var bh = ch * (w.rev / maxV);
     var bx = pad.left + i * (cw / weeks.length) + (cw / weeks.length - barW) / 2;
@@ -2121,15 +2349,34 @@ function drawChart(weeks) {
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(bx, by, barW, bh, 3) : ctx.rect(bx, by, barW, bh);
     ctx.fill();
+    canvas._bars.push({ x: bx, y: by, w: barW, h: bh, data: w });
 
-    // Label
     ctx.fillStyle = '#9090b0';
-    ctx.font = '9px DM Sans, sans-serif';
+    ctx.font = '9px sans-serif';
     ctx.textAlign = 'center';
     if (i % 2 === 0 || weeks.length <= 8) {
       ctx.fillText(w.label, bx + barW / 2, pad.top + ch + 14);
     }
+    ctx.fillStyle = grad;
   });
+
+  // Interactive tooltip on hover/tap
+  canvas.onmousemove = canvas.onclick = function (e) {
+    var rect = canvas.getBoundingClientRect();
+    var mx = (e.clientX - rect.left) * (canvas.width / dpr / rect.width);
+    var my = (e.clientY - rect.top) * (canvas.height / dpr / rect.height);
+    var tip = document.getElementById('an_tooltip');
+    var hit = (canvas._bars || []).find(function (b) { return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h; });
+    if (hit) {
+      tip.style.display = 'block';
+      tip.textContent = hit.data.label + ': €' + hit.data.rev.toFixed(0) + ' (' + hit.data.count + ')';
+      tip.style.left = Math.min(e.clientX - rect.left + 8, rect.width - 120) + 'px';
+      tip.style.top = (e.clientY - rect.top - 28) + 'px';
+    } else {
+      tip.style.display = 'none';
+    }
+  };
+  canvas.onmouseleave = function () { document.getElementById('an_tooltip').style.display = 'none'; };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
