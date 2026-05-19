@@ -74,9 +74,10 @@ app.use('/auth', require('./routes/auth'));
 app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/waitlist', require('./routes/waitlist'));
 app.use('/api/reviews', require('./routes/reviews'));
-app.use('/staff/api', require('./routes/staff'));        // staff endpoints (non-admin)
-app.use('/staff/api/admin', require('./routes/admin'));  // admin‑only endpoints (prefixed /staff/api/admin)
-app.use('/staff/api/analytics', require('./routes/analytics')); // admin analytics
+// Staff area: all endpoints under /staff/api (admin endpoints are protected by requireAdmin inside the modules)
+app.use('/staff/api', require('./routes/staff'));       // staff (non-admin) endpoints
+app.use('/staff/api', require('./routes/admin'));       // admin-only endpoints (same path, different methods)
+app.use('/staff/api', require('./routes/analytics'));   // admin analytics
 
 // Public config (no auth)
 app.get('/api/config/public', async (req, res) => {
