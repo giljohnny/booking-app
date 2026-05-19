@@ -142,10 +142,10 @@ async function loadWeekBookings() {
   let bks = (res.data || []).filter(b => b.status !== 'cancelled');
   const staffFilter = currentStaffFilter();
   if (staffFilter) bks = bks.filter(b => b.staffId === staffFilter);
-  renderWeekCalendar(bks, weekStart);
+  await renderWeekCalendar(bks, weekStart);
 }
 
-function renderWeekCalendar(bks, weekStart) {
+async function renderWeekCalendar(bks, weekStart) {
   // First, get shop config (for working hours)
   let cfg = SHOP_CFG;
   if (!cfg.workingHours) {
@@ -367,3 +367,6 @@ export function shiftDay(delta) {
   dayPick.value = d.toISOString().split('T')[0];
   loadBookings();
 }
+
+// EXPORT the missing functions so main.js can use them
+export { loadWeekBookings, loadMonthBookings };
