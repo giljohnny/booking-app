@@ -98,7 +98,7 @@ async function loadManualSlots() {
   const sel = document.getElementById('mb_time');
   if (!date || !staffId) { sel.innerHTML = '<option value="">—</option>'; return; }
   sel.innerHTML = '<option value="">loading…</option>';
-  const res = await api(`/staff/api/slots?date=${date}&staffId=${staffId}&serviceId=${svcId}`);
+  const res = await api('GET', `/staff/api/slots?date=${date}&staffId=${staffId}&serviceId=${svcId}`);
   if (!res.ok) { sel.innerHTML = '<option>error</option>'; return; }
   const avail = (res.data || []).filter(s => s.available);
   if (!avail.length) {
