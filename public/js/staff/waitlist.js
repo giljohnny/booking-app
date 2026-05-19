@@ -1,5 +1,5 @@
 // waitlist.js – draggable waitlist, book, remove
-import { api, toast, LANG, escapeHtml } from './core.js';
+import { api, toast, LANG, escapeHtml, escapeAttr } from './core.js';
 import { openManualBookingFor } from './manual.js';
 
 let _waitlistItems = [];
