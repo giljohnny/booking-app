@@ -1,6 +1,6 @@
 // main.js – entry point
 import { setLang, api, toast, LANG, ME, escapeHtml, escapeAttr } from './core.js';
-import { setBookingsDomRefs, initBookingsTab, loadBookings, shiftDay, bkView } from './bookings.js';
+import { setBookingsDomRefs, initBookingsTab, loadBookings, shiftDay, bkView, loadWeekBookings, loadMonthBookings } from './bookings.js';
 import { initManualTab, openManualBookingFor } from './manual.js';
 import { loadWaitlistView } from './waitlist.js';
 import { loadCustomers } from './customers.js';
