@@ -1,5 +1,5 @@
 // customers.js
-import { api, LANG, escapeHtml } from './core.js';
+import { api, LANG, escapeHtml, escapeAttr } from './core.js';
 
 export async function loadCustomers() {
   const box = document.getElementById('custList');
