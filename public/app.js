@@ -85,8 +85,19 @@ window.setLangText = setLangText;
 
 // ── API helper ─────────────────────────────────────────────────────────────
 // 15-second timeout so the UI never spins forever on a hung request.
+// Sends an x-csrf-token header (read from the csrf_token cookie set by the
+// server) on every state-changing request. The server enforces double-submit.
+function _readCookie(name) {
+  var m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : '';
+}
 function api(method, url, body) {
   var opts = { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } };
+  // Attach CSRF token on writes; cheap to send unconditionally.
+  if (method && method.toUpperCase() !== 'GET' && method.toUpperCase() !== 'HEAD') {
+    var tok = _readCookie('csrf_token');
+    if (tok) opts.headers['x-csrf-token'] = tok;
+  }
   if (body !== undefined) opts.body = JSON.stringify(body);
 
   var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
