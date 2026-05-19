@@ -1,0 +1,241 @@
+// routes/bookings.js
+const express = require('express');
+const router = express.Router();
+const { v4: uuidv4 } = require('uuid');
+const db = require('../lib/db');
+const email = require('../lib/email');
+const { requireUser } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
+const { computeSlots, findNextAvailable, triggerWaitlistForSlot } = require('../lib/slots');
+
+const bookingLimiter = rateLimit({ bucket: 'booking', max: 20, windowMs: 5 * 60 * 1000 });
+
+async function createBookingForUser({ shopId, user, serviceId, staffId, date, time, notes, source, bookedBy }) {
+  const [svcList, staffList] = await Promise.all([
+    db.getServices(shopId),
+    db.getStaffList(shopId),
+  ]);
+  const svc = svcList.find(s => s.id === serviceId);
+  const stf = staffList.find(s => s.id === staffId);
+  if (!svc) { const e = new Error('Service not found.'); e.code = 'NOT_FOUND'; throw e; }
+  if (!stf) { const e = new Error('Staff not found.');   e.code = 'NOT_FOUND'; throw e; }
+
+  const existing = await db.getBookingsByDate(shopId, date);
+  const [nh, nm] = time.split(':').map(Number);
+  const newStart = nh * 60 + nm;
+  const newEnd   = newStart + (svc.duration || 30);
+  const conflict = existing.some(b => {
+    if (b.staffId !== staffId || b.status === 'cancelled') return false;
+    const [bh, bm] = b.time.split(':').map(Number);
+    const bStart = bh * 60 + bm;
+    const bEnd   = bStart + (b.serviceDuration || 30);
+    return newStart < bEnd && newEnd > bStart;
+  });
+  if (conflict) { const e = new Error('That slot was just taken. Please pick another time.'); e.code = 'SLOT_TAKEN'; throw e; }
+
+  const booking = {
+    id:              uuidv4(),
+    shopId,
+    userId:          user.id,
+    userName:        user.name,
+    userEmail:       user.email,
+    userPhone:       user.phone || null,
+    serviceId:       svc.id,
+    serviceName:     svc.name_en,
+    serviceDuration: svc.duration,
+    servicePrice:    svc.price,
+    staffId:         stf.id,
+    staffName:       stf.name,
+    date,
+    time,
+    notes:           (notes || '').slice(0, 500),
+    status:          'confirmed',
+    staffNote:       '',
+    source:          source || 'online',
+    bookedByStaffId:   bookedBy?.id   || null,
+    bookedByStaffName: bookedBy?.name || null,
+    createdAt:       new Date().toISOString(),
+  };
+  await db.saveBooking(booking);
+
+  // Create notification for staff
+  try {
+    await db.createNotification(shopId, booking.staffId, 'new_booking', {
+      bookingId: booking.id,
+      customerName: booking.userName,
+      service: booking.serviceName,
+      date: booking.date,
+      time: booking.time,
+    });
+  } catch (e) { console.error('[notification] Failed to create:', e.message); }
+
+  // Email the staff member if they have an address configured
+  const notifyStaffByEmail = require('./staff')._notifyStaffByEmail; // cyclic? better move to separate service
+  // We'll implement a simpler inline version or move to lib
+  // For brevity, we copy the function here (it's small)
+  (async () => {
+    try {
+      const staff = await db.getStaffById(shopId, booking.staffId);
+      if (staff && staff.email) {
+        const [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
+        const staffBooking = { ...booking, userName: staff.name, userEmail: staff.email, notes: `[New Booking] Customer: ${booking.userName} · ${booking.userPhone || ''}${booking.notes ? '\nNote: ' + booking.notes : ''}` };
+        await email.sendBookingConfirmation(staffBooking, cfg.businessName + ' (Staff)', emailCfg);
+      }
+    } catch (e) { console.error('[email] staff notify failed:', e.message); }
+  })();
+
+  return { booking, svc, stf };
+}
+
+// Create booking (customer)
+router.post('/', requireUser, bookingLimiter, async (req, res) => {
+  try {
+    const { serviceId, staffId, date, time, notes } = req.body;
+    if (!serviceId || !staffId || !date || !time)
+      return res.status(400).json({ error: 'Missing required fields.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+
+    const { booking } = await createBookingForUser({
+      shopId: req.shopId, user: req.currentUser,
+      serviceId, staffId, date, time, notes, source: 'online',
+    });
+
+    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
+    email.sendBookingConfirmation(booking, cfg.businessName, emailCfg)
+      .catch(e => console.error('[email] booking confirmation failed:', e.message));
+
+    res.json({ ok: true, bookingId: booking.id });
+  } catch (e) {
+    if (e.code === 'SLOT_TAKEN') return res.status(409).json({ error: e.message });
+    if (e.code === 'NOT_FOUND')  return res.status(404).json({ error: e.message });
+    console.error('Create booking error:', e);
+    res.status(500).json({ error: 'Booking failed. Please try again.' });
+  }
+});
+
+// Get customer's own bookings
+router.get('/mine', requireUser, async (req, res) => {
+  try {
+    const [bookings, reviews] = await Promise.all([
+      db.getBookingsByUser(req.shopId, req.currentUser.id),
+      db.getReviewsByUser(req.shopId, req.currentUser.id),
+    ]);
+    const byBooking = new Map();
+    for (const r of reviews) byBooking.set(r.booking_id, r);
+    const enriched = bookings.map(b => {
+      const r = byBooking.get(b.id);
+      return {
+        ...b,
+        reviewable:       b.status === 'completed' && !(r && r.submitted_at),
+        reviewSubmitted:  !!(r && r.submitted_at),
+        reviewRatingMine: r && r.submitted_at ? r.rating : null,
+      };
+    });
+    res.json(enriched);
+  } catch (e) {
+    console.error('My bookings error:', e);
+    res.status(500).json({ error: 'Could not load bookings' });
+  }
+});
+
+// Cancel booking
+router.delete('/:id', requireUser, async (req, res) => {
+  try {
+    const booking = await db.getBookingById(req.shopId, req.params.id);
+    if (!booking) return res.status(404).json({ error: 'Not found.' });
+    if (booking.userId !== req.currentUser.id) return res.status(403).json({ error: 'Forbidden.' });
+    if (booking.status === 'cancelled') return res.status(400).json({ error: 'Already cancelled.' });
+
+    await db.updateBooking(req.shopId, { ...booking, status: 'cancelled' });
+
+    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
+    if (booking.userEmail && !db.isPlaceholderEmail(booking.userEmail)) {
+      email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
+        .catch(e => console.error('[email] cancellation failed:', e.message));
+    }
+
+    // Notify staff
+    const staff = await db.getStaffById(req.shopId, booking.staffId);
+    if (staff && staff.email) {
+      const staffBooking = { ...booking, userName: staff.name, userEmail: staff.email, notes: `[Cancelled] Customer: ${booking.userName} · ${booking.userPhone || ''}` };
+      email.sendBookingCancellation(staffBooking, cfg.businessName + ' (Staff)', emailCfg).catch(e => console.error('[email] staff cancel notify failed:', e.message));
+    }
+    db.createNotification(req.shopId, booking.staffId, 'booking_cancelled', { bookingId: booking.id, customerName: booking.userName, service: booking.serviceName, date: booking.date, time: booking.time }).catch(e => console.error('[notification] cancel failed:', e.message));
+
+    triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
+      .catch(e => console.error('[waitlist] trigger (user cancel) failed:', e.message));
+
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Cancel booking error:', e);
+    res.status(500).json({ error: 'Cancel failed.' });
+  }
+});
+
+// Slots (public)
+router.get('/slots', async (req, res) => {
+  try {
+    const { date, staffId, serviceId } = req.query;
+    if (!date || !staffId) return res.status(400).json({ error: 'date and staffId required' });
+    const [cfg, services] = await Promise.all([req.getConfigCached(), req.getServicesCached()]);
+    const slots = await computeSlots(req.shopId, date, staffId, serviceId, false, { cfg, services });
+    res.json(slots);
+  } catch (e) {
+    console.error('Slots error:', e);
+    res.status(500).json({ error: 'Could not load slots' });
+  }
+});
+
+// Services (public)
+router.get('/services', async (req, res) => {
+  try { res.json(await db.getServices(req.shopId)); }
+  catch (e) { res.status(500).json({ error: 'Could not load services' }); }
+});
+
+// Staff list (public)
+router.get('/staff', async (req, res) => {
+  try {
+    const { serviceId } = req.query;
+    let staffList = await db.getStaffWithLocations(req.shopId);
+    if (serviceId) {
+      const assignments = await db.getStaffServices(req.shopId);
+      staffList = staffList.filter(s => (assignments[s.id] || []).includes(serviceId));
+    }
+    // Add nextAvailable, ratings, etc. (same as original)
+    let nextAvailMap = {};
+    let reviewStatsMap = {};
+    let staffSchedules = {};
+    if (serviceId && staffList.length) {
+      const [cfg, services, _schedules] = await Promise.all([req.getConfigCached(), req.getServicesCached(), db.getStaffSchedules(req.shopId)]);
+      staffSchedules = _schedules || {};
+      const [nextResults, statsResults] = await Promise.all([
+        Promise.all(staffList.map(s => findNextAvailable(req.shopId, s.id, serviceId, 14, { cfg, services, staffSchedules }).catch(e => null))),
+        Promise.all(staffList.map(s => db.getStaffReviewStats(req.shopId, s.id).catch(() => ({ avg: null, count: 0 })))),
+      ]);
+      staffList.forEach((s, i) => {
+        nextAvailMap[s.id] = nextResults[i];
+        reviewStatsMap[s.id] = statsResults[i];
+      });
+    }
+    const safe = staffList.map(s => {
+      const sched = staffSchedules ? (staffSchedules[s.id] || {}) : {};
+      return {
+        id: s.id, name: s.name, role: s.role || 'staff',
+        title_en: s.title_en || s.title || null, title_el: s.title_el || null,
+        photo: s.photo || null, specialties: s.specialties || [],
+        email: s.email || null, locationId: s.locationId || null, location: s.location || null,
+        nextAvailable: nextAvailMap[s.id] || null,
+        rating: reviewStatsMap[s.id] ? reviewStatsMap[s.id].avg : null,
+        reviewCount: reviewStatsMap[s.id] ? reviewStatsMap[s.id].count : 0,
+        workingDays: sched.workingDays || null, timeOff: sched.timeOff || null,
+      };
+    });
+    res.json(safe);
+  } catch (e) {
+    console.error('Staff list error:', e);
+    res.status(500).json({ error: 'Could not load staff' });
+  }
+});
+
+module.exports = router;

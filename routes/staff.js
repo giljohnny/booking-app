@@ -1,0 +1,358 @@
+// routes/staff.js
+const express = require('express');
+const router = express.Router();
+const { v4: uuidv4 } = require('uuid');
+const db = require('../lib/db');
+const email = require('../lib/email');
+const { requireStaff } = require('../middleware/auth');
+const { computeSlots, findNextAvailable, triggerWaitlistForSlot } = require('../lib/slots');
+
+// Staff info
+router.get('/me', requireStaff, (req, res) => {
+  const s = req.session.staff;
+  res.json({ id: s.id, name: s.name, role: s.role });
+});
+
+// Slots (staff view, includes past)
+router.get('/slots', requireStaff, async (req, res) => {
+  try {
+    const { date, staffId, serviceId } = req.query;
+    if (!date || !staffId) return res.status(400).json({ error: 'date and staffId required' });
+    const [cfg, services] = await Promise.all([req.getConfigCached(), req.getServicesCached()]);
+    const slots = await computeSlots(req.shopId, date, staffId, serviceId, true, { cfg, services });
+    res.json(slots);
+  } catch (e) {
+    console.error('Staff slots error:', e);
+    res.status(500).json({ error: 'Could not load slots' });
+  }
+});
+
+// Bookings list
+router.get('/bookings', requireStaff, async (req, res) => {
+  try {
+    const { date, from, to } = req.query;
+    let bookings;
+    if (from && to)      bookings = await db.getAllBookingsInRange(req.shopId, from, to);
+    else if (date)       bookings = await db.getBookingsByDate(req.shopId, date);
+    else                 return res.status(400).json({ error: 'date OR (from + to) is required' });
+    if (req.currentStaff.role !== 'admin') {
+      bookings = bookings.filter(b => b.staffId === req.currentStaff.id);
+    }
+    res.json(bookings);
+  } catch (e) {
+    console.error('Staff bookings error:', e);
+    res.status(500).json({ error: 'Could not load bookings' });
+  }
+});
+
+// Update booking (status, staffNote, requestReview)
+router.patch('/bookings/:id', requireStaff, async (req, res) => {
+  try {
+    const booking = await db.getBookingById(req.shopId, req.params.id);
+    if (!booking) return res.status(404).json({ error: 'Not found.' });
+    if (req.currentStaff.role !== 'admin' && booking.staffId !== req.currentStaff.id)
+      return res.status(403).json({ error: 'Forbidden.' });
+
+    const allowedStatuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
+    const newStatus = req.body.status && allowedStatuses.includes(req.body.status)
+      ? req.body.status
+      : booking.status;
+
+    const transitioningToCompleted = newStatus === 'completed' && booking.status !== 'completed';
+    const wantsReview = !!req.body.requestReview;
+    const hasRealEmail = booking.userEmail && !db.isPlaceholderEmail(booking.userEmail);
+    const patch = {
+      ...booking,
+      status:    newStatus,
+      staffNote: (req.body.staffNote || booking.staffNote || '').slice(0, 500),
+    };
+    if (transitioningToCompleted && wantsReview && hasRealEmail) {
+      patch.reviewRequested = true;
+      patch.reviewRequestedAt = new Date().toISOString();
+      try {
+        await db.createPendingReview({
+          id:         uuidv4(),
+          shopId:     req.shopId,
+          bookingId:  booking.id,
+          staffId:    booking.staffId,
+          userId:     booking.userId,
+          userName:   booking.userName,
+          token:      uuidv4().replace(/-/g, '') + uuidv4().replace(/-/g, ''),
+        });
+      } catch (e) {
+        if (e.code !== 'REVIEW_EXISTS') console.error('[review] create pending err:', e.message);
+      }
+    }
+
+    await db.updateBooking(req.shopId, patch);
+
+    // Create notification
+    if (newStatus !== booking.status) {
+      await db.createNotification(req.shopId, booking.staffId, 'booking_updated', {
+        bookingId: booking.id, customerName: booking.userName,
+        service: booking.serviceName, date: booking.date, time: booking.time,
+        oldStatus: booking.status, newStatus: newStatus,
+      }).catch(e => console.error('[notification] status change failed:', e.message));
+    }
+
+    if (newStatus === 'cancelled' && booking.status !== 'cancelled') {
+      if (hasRealEmail) {
+        const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
+        email.sendBookingCancellation(booking, cfg.businessName, emailCfg).catch(e => console.error('[email] staff-cancel notification failed:', e.message));
+      }
+      const staff = await db.getStaffById(req.shopId, booking.staffId);
+      if (staff && staff.email) {
+        const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
+        const staffBooking = { ...booking, userName: staff.name, userEmail: staff.email, notes: `[Cancelled by staff] Customer: ${booking.userName}` };
+        email.sendBookingCancellation(staffBooking, cfg.businessName + ' (Staff)', emailCfg).catch(e => console.error('[email] staff cancel-by-staff notify failed:', e.message));
+      }
+      triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname).catch(e => console.error('[waitlist] trigger (staff cancel) failed:', e.message));
+    }
+
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Update booking error:', e);
+    res.status(500).json({ error: 'Update failed.' });
+  }
+});
+
+// Manual booking (staff creates for walk-in/phone)
+router.post('/bookings', requireStaff, async (req, res) => {
+  try {
+    const { serviceId, staffId, date, time, customerName, customerEmail, notes, sendEmail, matchRealCustomer, customerPhone, source } = req.body;
+    if (!serviceId || !staffId || !date || !time || !customerName)
+      return res.status(400).json({ error: 'serviceId, staffId, date, time, customerName required' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+
+    let user;
+    try {
+      user = await db.findOrCreateWalkInUser({
+        name:  customerName.trim().slice(0, 100),
+        email: customerEmail ? customerEmail.toLowerCase().trim() : null,
+        phone: (customerPhone || '').trim().slice(0, 30) || null,
+      }, !!matchRealCustomer);
+    } catch (e) {
+      if (e.code === 'EMAIL_OWNED_BY_REAL_USER') {
+        return res.status(409).json({ error: e.message, code: 'EMAIL_OWNED_BY_REAL_USER' });
+      }
+      throw e;
+    }
+
+    const allowedSources = ['walkin', 'phone', 'staff'];
+    const explicitSource = allowedSources.includes(source) ? source : null;
+    const inferredSource = customerEmail ? 'phone' : 'walkin';
+    const finalSource = explicitSource || inferredSource;
+
+    // Reuse createBookingForUser (but it's in bookings.js – we can extract to lib)
+    // For brevity, inline the logic (or import from a shared service)
+    const [svcList, staffList] = await Promise.all([db.getServices(req.shopId), db.getStaffList(req.shopId)]);
+    const svc = svcList.find(s => s.id === serviceId);
+    const stf = staffList.find(s => s.id === staffId);
+    if (!svc || !stf) return res.status(404).json({ error: 'Service or staff not found' });
+
+    const existing = await db.getBookingsByDate(req.shopId, date);
+    const [nh, nm] = time.split(':').map(Number);
+    const newStart = nh * 60 + nm;
+    const newEnd = newStart + (svc.duration || 30);
+    const conflict = existing.some(b => b.staffId === staffId && b.status !== 'cancelled' && (() => {
+      const [bh, bm] = b.time.split(':').map(Number);
+      const bStart = bh * 60 + bm;
+      const bEnd = bStart + (b.serviceDuration || 30);
+      return newStart < bEnd && newEnd > bStart;
+    })());
+    if (conflict) return res.status(409).json({ error: 'Slot already taken' });
+
+    const booking = {
+      id: uuidv4(), shopId: req.shopId,
+      userId: user.id, userName: user.name, userEmail: user.email, userPhone: user.phone || null,
+      serviceId: svc.id, serviceName: svc.name_en, serviceDuration: svc.duration, servicePrice: svc.price,
+      staffId: stf.id, staffName: stf.name,
+      date, time, notes: (notes || '').slice(0, 500), status: 'confirmed', staffNote: '',
+      source: finalSource,
+      bookedByStaffId: req.currentStaff.id, bookedByStaffName: req.currentStaff.name,
+      createdAt: new Date().toISOString(),
+    };
+    await db.saveBooking(booking);
+
+    if (sendEmail && customerEmail && !db.isPlaceholderEmail(user.email)) {
+      const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
+      email.sendBookingConfirmation(booking, cfg.businessName, emailCfg).catch(e => console.error('[email] manual booking confirmation failed:', e.message));
+    }
+
+    res.json({ ok: true, bookingId: booking.id });
+  } catch (e) {
+    if (e.code === 'SLOT_TAKEN') return res.status(409).json({ error: e.message });
+    console.error('Staff manual booking error:', e);
+    res.status(500).json({ error: 'Booking failed.' });
+  }
+});
+
+// Waitlist (staff view)
+router.get('/waitlist', requireStaff, async (req, res) => {
+  try {
+    let waitlist = await db.getWaitlistByShop(req.shopId);
+    if (req.currentStaff.role !== 'admin') {
+      waitlist = waitlist.filter(w => w.staffId === req.currentStaff.id);
+    }
+    // Enrich with phone numbers
+    if (waitlist.length) {
+      const userIds = [...new Set(waitlist.map(w => w.userId).filter(Boolean))];
+      const phoneLookup = {};
+      if (userIds.length) {
+        try {
+          const { data } = await db.getClient()
+            .from('bookings')
+            .select('user_id, user_phone')
+            .eq('shop_id', req.shopId)
+            .in('user_id', userIds)
+            .not('user_phone', 'is', null)
+            .order('created_at', { ascending: false });
+          for (const row of (data || [])) {
+            if (row.user_phone && !phoneLookup[row.user_id]) phoneLookup[row.user_id] = row.user_phone;
+          }
+        } catch (_e) {}
+      }
+      waitlist = waitlist.map(w => ({ ...w, userPhone: phoneLookup[w.userId] || null }));
+    }
+    res.json(waitlist);
+  } catch (e) {
+    console.error('Waitlist fetch error:', e);
+    res.status(500).json({ error: 'Could not load waitlist' });
+  }
+});
+
+router.delete('/waitlist/:id', requireStaff, async (req, res) => {
+  try {
+    const { error } = await db.getClient().from('waitlist').delete()
+      .eq('shop_id', req.shopId).eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Waitlist delete error:', e);
+    res.status(500).json({ error: 'Could not remove entry' });
+  }
+});
+
+router.put('/waitlist/order', requireStaff, async (req, res) => {
+  try {
+    const items = req.body;
+    if (!Array.isArray(items)) return res.status(400).json({ error: 'Array expected' });
+    for (const item of items) {
+      const epoch = new Date('2020-01-01T00:00:00Z');
+      epoch.setSeconds(epoch.getSeconds() + (item.position || 0));
+      await db.getClient().from('waitlist')
+        .update({ created_at: epoch.toISOString() })
+        .eq('shop_id', req.shopId).eq('id', item.id);
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Waitlist reorder error:', e);
+    res.status(500).json({ error: 'Could not save order' });
+  }
+});
+
+// Customers list
+router.get('/customers', requireStaff, async (req, res) => {
+  try {
+    if (req.currentStaff.role === 'admin') {
+      res.json(await db.getCustomers(req.shopId));
+    } else {
+      res.json(await db.getCustomersByStaff(req.shopId, req.currentStaff.id));
+    }
+  } catch (e) {
+    console.error('Customers error:', e);
+    res.status(500).json({ error: 'Could not load customers' });
+  }
+});
+
+router.get('/customers/search', requireStaff, async (req, res) => {
+  try {
+    const all = await db.getCustomers(req.shopId);
+    const q = (req.query.q || '').trim().toLowerCase();
+    let results = all;
+    if (q.length >= 3) {
+      results = all.filter(c => (c.name && c.name.toLowerCase().includes(q)) ||
+        (c.email && c.email.toLowerCase().includes(q)) || (c.phone && c.phone.includes(q)));
+    }
+    res.json(results.slice(0, 20).map(c => ({ id: c.id, name: c.name, email: c.email, phone: c.phone })));
+  } catch (e) {
+    console.error('Customer search error:', e);
+    res.status(500).json({ error: 'Could not search customers' });
+  }
+});
+
+// Staff list (for admin dropdowns, but any staff can view)
+router.get('/staff-list', requireStaff, async (req, res) => {
+  try {
+    const list = await db.getStaffWithLocations(req.shopId);
+    res.json(list.map(s => ({ id: s.id, name: s.name, role: s.role, photo: s.photo, email: s.email, locationId: s.locationId, location: s.location })));
+  } catch (e) { 
+    console.error('Staff list error:', e);
+    res.status(500).json({ error: 'Error' }); 
+  }
+});
+
+// Staff schedules (staff can view own, admin can view all)
+router.get('/staff-schedules', requireStaff, async (req, res) => {
+  try {
+    const allSchedules = await db.getStaffSchedules(req.shopId);
+    if (req.currentStaff.role === 'admin') {
+      res.json(allSchedules);
+    } else {
+      const ownSchedule = allSchedules[req.currentStaff.id] || {};
+      res.json({ [req.currentStaff.id]: ownSchedule });
+    }
+  } catch (e) { res.status(500).json({ error: 'Error' }); }
+});
+
+router.put('/staff-schedules', requireStaff, async (req, res) => {
+  try {
+    const allSchedules = await db.getStaffSchedules(req.shopId);
+    if (req.currentStaff.role === 'admin') {
+      await db.saveStaffSchedules(req.shopId, req.body);
+    } else {
+      const staffId = req.currentStaff.id;
+      const newSchedule = req.body[staffId];
+      if (!newSchedule) return res.status(400).json({ error: 'Invalid schedule data' });
+      const updated = { ...allSchedules, [staffId]: newSchedule };
+      await db.saveStaffSchedules(req.shopId, updated);
+    }
+    res.json({ ok: true });
+  } catch (e) { 
+    console.error('Save schedule error:', e);
+    res.status(500).json({ error: 'Save failed.' }); 
+  }
+});
+
+// Notifications
+router.get('/notifications', requireStaff, async (req, res) => {
+  try {
+    res.json(await db.getNotifications(req.shopId, req.currentStaff.id));
+  } catch (err) {
+    console.error('[notifications GET]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/notifications/read', requireStaff, async (req, res) => {
+  try {
+    await db.markNotificationsRead(req.shopId, req.currentStaff.id);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[notifications read]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/notifications/unread-count', requireStaff, async (req, res) => {
+  try {
+    const count = await db.getUnreadNotificationCount(req.shopId, req.currentStaff.id);
+    res.json({ count });
+  } catch (err) {
+    console.error('[notifications count]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+module.exports = router;
