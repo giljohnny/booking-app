@@ -136,7 +136,7 @@ async function loadWeekBookings() {
   const dt = new Date(weekStart + 'T12:00');
   document.getElementById('dayLbl').textContent = dt.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'short', day: 'numeric' }) + ' – ' + new Date(weekEnd + 'T12:00').toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   bookingsCalBox.innerHTML = '<div class="spinner"></div>';
-  const res = await api(`/staff/api/bookings?from=${weekStart}&to=${weekEnd}`);
+  const res = await api('GET', `/staff/api/bookings?from=${weekStart}&to=${weekEnd}`);
   if (res.status === 401) { location.href = '/staff/login'; return; }
   if (!res.ok) { bookingsCalBox.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
   let bks = (res.data || []).filter(b => b.status !== 'cancelled');
@@ -149,7 +149,7 @@ async function renderWeekCalendar(bks, weekStart) {
   // First, get shop config (for working hours)
   let cfg = SHOP_CFG;
   if (!cfg.workingHours) {
-    const cfgRes = await api('/api/config/public');
+    const cfgRes = await api('GET', '/api/config/public');
     if (cfgRes.ok) cfg = cfgRes.data;
   }
   const startMin = timeToMinutes(cfg.workingHours?.start || '09:00');
@@ -251,7 +251,7 @@ async function loadMonthBookings() {
   const monthLabel = firstDay.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'long', year: 'numeric' });
   document.getElementById('dayLbl').textContent = monthLabel;
   bookingsMonthBox.innerHTML = '<div class="spinner"></div>';
-  const res = await api(`/staff/api/bookings?from=${fromIso}&to=${toIso}`);
+  const res = await api('GET', `/staff/api/bookings?from=${fromIso}&to=${toIso}`);
   if (res.status === 401) { location.href = '/staff/login'; return; }
   if (!res.ok) { bookingsMonthBox.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
   let bks = res.data || [];
@@ -368,5 +368,5 @@ export function shiftDay(delta) {
   loadBookings();
 }
 
-// EXPORT the missing functions so main.js can use them
+// Export the missing functions so main.js can use them
 export { loadWeekBookings, loadMonthBookings };
