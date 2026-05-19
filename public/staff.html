@@ -20,7 +20,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
-/* (your existing CSS – keep as is) */
 /* Mobile fix — prevent any rogue child element from forcing horizontal
    scroll / browser zoom-out on phones < 380px wide. */
 html, body { overflow-x: hidden; }
@@ -713,6 +712,8 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
         <input type="date" id="dayPick">
         <button class="arrow-btn" id="nextDay">›</button>
         <button class="btn btn-sm btn-ghost" id="todayBtn" data-en="Today" data-el="Σήμερα">Today</button>
+        <!-- Admin-only: filter the calendar to a single stylist. Hidden for
+             non-admins (they already only see their own bookings server-side). -->
         <select id="staffFilter" class="staff-filter" style="display:none">
           <option value="" data-en="All stylists" data-el="Όλοι οι stylists">All stylists</option>
         </select>
@@ -1052,7 +1053,1995 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 </div>
 
 <script src="/app.js"></script>
-<!-- REPLACED monolithic script with ES module entry point -->
-<script type="module" src="/js/staff/main.js"></script>
+<script>
+// ── Boot ──────────────────────────────────────────────────────────────────
+var ME = null;            // current staff member
+var SVCS = [], STAFFLIST = [], ASSIGN = {};
+
+document.getElementById('langToggle').innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
+document.getElementById('langToggle').addEventListener('click', function () {
+  setLang(LANG === 'en' ? 'el' : 'en');
+});
+
+api('GET', '/staff/api/me').then(function (r) {
+  if (r.status === 401) { location.href = '/staff/login'; return; }
+  if (r.ok) {
+    ME = r.data;
+    document.getElementById('staffName').textContent = r.data.name;
+    document.getElementById('staffRole').textContent =
+      LANG === 'el' ? (r.data.role === 'admin' ? 'διαχειριστής' : 'υπάλληλος')
+                    : r.data.role;
+    document.getElementById('staffRole').setAttribute('data-en', r.data.role);
+    document.getElementById('staffRole').setAttribute('data-el', r.data.role === 'admin' ? 'διαχειριστής' : 'υπάλληλος');
+
+    // Hide admin-only tabs for non-admins
+    if (r.data.role !== 'admin') {
+      var admTabs = document.querySelectorAll('.staff-tab.adm');
+      for (var i = 0; i < admTabs.length; i++) admTabs[i].style.display = 'none';
+    }
+    // Admin gets the calendar staff-filter slicer.
+    if (r.data.role === 'admin') {
+      populateStaffFilter();
+    }
+  }
+});
+
+// ── Staff filter (admin-only) ─────────────────────────────────────────────
+// Loads the staff list once, fills the slicer, and re-renders bookings when
+// the selected stylist changes. The filter value lives on the element itself
+// so every render path (day/week/month) can read it without state plumbing.
+function populateStaffFilter() {
+  var sel = document.getElementById('staffFilter');
+  if (!sel) return;
+  sel.style.display = '';
+  api('GET', '/staff/api/staff-list').then(function (r) {
+    if (!r.ok || !Array.isArray(r.data)) return;
+    var allLabel = LANG === 'el' ? 'Όλοι οι stylists' : 'All stylists';
+    sel.innerHTML = '<option value="">' + allLabel + '</option>' +
+      r.data.map(function (s) {
+        return '<option value="' + escapeAttr(s.id) + '">' + escapeHtml(s.name) + '</option>';
+      }).join('');
+  });
+  sel.addEventListener('change', function () {
+    // Re-render whichever view is active using already-fetched data when
+    // possible; week/month fetch on demand because their box may have stale
+    // cancelled-filter etc. — cheapest correct path is to reload.
+    if (bkView === 'list')      renderBookings(lastBookings);
+    else if (bkView === 'calendar') loadWeekBookings();
+    else                          loadMonthBookings();
+  });
+}
+function currentStaffFilter() {
+  var sel = document.getElementById('staffFilter');
+  return sel ? sel.value : '';
+}
+
+api('GET', '/api/config/public').then(function (r) {
+  if (r.ok && r.data && r.data.businessName) {
+    document.getElementById('bizTitle').textContent = r.data.businessName.toUpperCase();
+    document.title = r.data.businessName + ' — Staff';
+  }
+});
+
+// ── Tab switching ─────────────────────────────────────────────────────────
+var tabs = document.querySelectorAll('.staff-tab');
+for (var i = 0; i < tabs.length; i++) {
+  tabs[i].addEventListener('click', function () {
+    var pane = this.getAttribute('data-pane');
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove('on');
+    this.classList.add('on');
+    var panes = document.querySelectorAll('.pane');
+    for (var k = 0; k < panes.length; k++) panes[k].style.display = 'none';
+    document.getElementById('pane-' + pane).style.display = 'block';
+    onTabOpen(pane);
+  });
+}
+function onTabOpen(pane) {
+  if (pane === 'bookings')  loadBookings();
+  if (pane === 'manual')    initManual();
+  if (pane === 'waitlist')  loadWaitlistView();
+  if (pane === 'services')  loadServices();
+  if (pane === 'staff')     loadStaffPane();
+  if (pane === 'customers') loadCustomers();
+  if (pane === 'settings')  loadSettings();
+  if (pane === 'email')     loadEmailConfig();
+  if (pane === 'analytics') loadAnalyticsV2();
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+//  BOOKINGS
+// ─────────────────────────────────────────────────────────────────────────
+var dayPick = document.getElementById('dayPick');
+function todayIso() { return new Date().toISOString().split('T')[0]; }
+function shiftDay(delta) {
+  var d = new Date((dayPick.value || todayIso()) + 'T12:00');
+  if (bkView === 'month') {
+    d.setMonth(d.getMonth() + delta);
+  } else if (bkView === 'calendar') {
+    d.setDate(d.getDate() + delta * 7);
+  } else {
+    d.setDate(d.getDate() + delta);
+  }
+  dayPick.value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  loadBookings();
+}
+document.getElementById('prevDay').addEventListener('click', function () { shiftDay(-1); });
+document.getElementById('nextDay').addEventListener('click', function () { shiftDay(1); });
+document.getElementById('todayBtn').addEventListener('click', function () { dayPick.value = todayIso(); loadBookings(); });
+dayPick.addEventListener('change', loadBookings);
+
+// View mode: 'list' or 'calendar'. Persisted in localStorage so the staff
+// member's choice survives reloads.
+var BK_VIEW_KEY = 'staff_bk_view_v1';
+var bkView = localStorage.getItem(BK_VIEW_KEY) || 'list';
+var lastBookings = [];   // cache so a view-toggle doesn't re-fetch
+
+function applyViewToggleUI() {
+  document.getElementById('vt_list').classList.toggle('on', bkView === 'list');
+  document.getElementById('vt_cal').classList.toggle('on', bkView === 'calendar');
+  document.getElementById('vt_month').classList.toggle('on', bkView === 'month');
+  document.getElementById('vt_list').setAttribute('aria-pressed', bkView === 'list');
+  document.getElementById('vt_cal').setAttribute('aria-pressed', bkView === 'calendar');
+  document.getElementById('vt_month').setAttribute('aria-pressed', bkView === 'month');
+  document.getElementById('bookingsBox').style.display = bkView === 'list' ? '' : 'none';
+  document.getElementById('bookingsCalBox').style.display = bkView === 'calendar' ? '' : 'none';
+  document.getElementById('bookingsMonthBox').style.display = bkView === 'month' ? '' : 'none';
+}
+document.getElementById('vt_list').addEventListener('click', function () {
+  bkView = 'list'; localStorage.setItem(BK_VIEW_KEY, bkView);
+  applyViewToggleUI(); renderBookings(lastBookings);
+});
+document.getElementById('vt_cal').addEventListener('click', function () {
+  bkView = 'calendar'; localStorage.setItem(BK_VIEW_KEY, bkView);
+  applyViewToggleUI(); loadWeekBookings();
+});
+document.getElementById('vt_month').addEventListener('click', function () {
+  bkView = 'month'; localStorage.setItem(BK_VIEW_KEY, bkView);
+  applyViewToggleUI(); loadMonthBookings();
+});
+applyViewToggleUI();
+
+function loadBookings() {
+  if (!dayPick.value) dayPick.value = todayIso();
+  if (bkView === 'calendar') { loadWeekBookings(); return; }
+  if (bkView === 'month')    { loadMonthBookings(); return; }
+  var d = dayPick.value;
+  var dt = new Date(d + 'T12:00');
+  document.getElementById('dayLbl').textContent = dt.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  document.getElementById('bookingsBox').innerHTML = '<div class="spinner"></div>';
+
+  api('GET', '/staff/api/bookings?date=' + d).then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) {
+      var errHtml =
+        '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
+        (r.data && r.data.error ? r.data.error : 'Failed to load.') +
+        '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">Try again</button></div>';
+      document.getElementById('bookingsBox').innerHTML = errHtml;
+      return;
+    }
+    lastBookings = (r.data || []).slice().sort(function (a, b) { return a.time.localeCompare(b.time); });
+    renderBookings(lastBookings);
+  });
+}
+
+// ── Week view: fetches 7 days starting from Monday of the selected day's week
+function _weekStartOf(dateStr) {
+  var d = new Date(dateStr + 'T12:00');
+  var dow = d.getDay(); // 0=Sun
+  var diff = dow === 0 ? -6 : 1 - dow;
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().split('T')[0];
+}
+function _addDays(dateStr, n) {
+  var d = new Date(dateStr + 'T12:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().split('T')[0];
+}
+function loadWeekBookings() {
+  if (!dayPick.value) dayPick.value = todayIso();
+  var weekStart = _weekStartOf(dayPick.value);
+  var weekEnd = _addDays(weekStart, 6);
+  var dt = new Date(weekStart + 'T12:00');
+  document.getElementById('dayLbl').textContent =
+    dt.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'short', day: 'numeric' }) +
+    ' – ' + new Date(weekEnd + 'T12:00').toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  var box = document.getElementById('bookingsCalBox');
+  box.innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/bookings?from=' + weekStart + '&to=' + weekEnd).then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) { box.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
+    var bks = (r.data || []).sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+    renderWeekCalendar(bks, weekStart);
+  });
+}
+
+function renderWeekCalendar(bks, weekStart) {
+  // Hide cancelled — they stay in storage/analytics but don't clutter the grid.
+  bks = (bks || []).filter(function (b) { return b.status !== 'cancelled'; });
+  // Admin slicer (no-op for non-admins, since their server response is
+  // already scoped to themselves).
+  var staffFilter = currentStaffFilter();
+  if (staffFilter) bks = bks.filter(function (b) { return b.staffId === staffFilter; });
+  var box = document.getElementById('bookingsCalBox');
+  ensureCalCfg().then(function (cfg) {
+    var startMin = timeToMinutes(cfg.workingHours.start);
+    var endMin = timeToMinutes(cfg.workingHours.end);
+    // Expand window to encompass out-of-hours bookings (late walk-in etc.)
+    bks.forEach(function (b) {
+      var s = timeToMinutes(b.time);
+      var e = s + (b.serviceDuration || 30);
+      if (s < startMin) startMin = Math.max(0, s - 30);
+      if (e > endMin)   endMin   = Math.min(24 * 60, e + 30);
+    });
+    var slotMinutes = 60; // hourly rows for week view
+    var slotH = 48;
+    var totalSlots = Math.ceil((endMin - startMin) / slotMinutes);
+    var totalH = totalSlots * slotH;
+    var dayNames_en = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    var dayNames_el = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
+    var dayNames = LANG === 'el' ? dayNames_el : dayNames_en;
+    var today = todayIso();
+
+    // Build 7 columns
+    var headerCells = '';
+    var columnsHtml = '';
+    for (var di = 0; di < 7; di++) {
+      var dayIso = _addDays(weekStart, di);
+      var dayDate = new Date(dayIso + 'T12:00');
+      var isToday = dayIso === today;
+      headerCells += '<div class="cal-staff-cell" style="' + (isToday ? 'background:rgba(184,137,61,0.15)' : '') + '">' +
+        '<span>' + dayNames[di] + '</span>' +
+        '<small>' + dayDate.getDate() + '</small></div>';
+
+      var dayBks = bks.filter(function (b) { return b.date === dayIso; });
+      var blocks = dayBks.map(function (b) {
+        var bStart = timeToMinutes(b.time);
+        var bDur = b.serviceDuration || 30;
+        var topPx = ((bStart - startMin) / (endMin - startMin)) * totalH;
+        var heightPx = Math.max(20, (bDur / (endMin - startMin)) * totalH - 2);
+        return '<div class="cal-block ' + b.status + '" data-id="' + b.id + '" ' +
+          'style="top:' + topPx + 'px;height:' + heightPx + 'px">' +
+          '<div class="cb-name">' + escapeHtml(b.userName) + '</div>' +
+          '<div class="cb-time">' + b.time + '</div>' +
+          '</div>';
+      }).join('');
+      // Each column carries its ISO date so the click-to-create handler
+      // below can read it from the element without recomputing.
+      columnsHtml += '<div class="cal-column" data-day-iso="' + dayIso + '" style="--cal-slot-h:' + slotH + 'px;' + (isToday ? 'background:rgba(184,137,61,0.04)' : '') + '">' + blocks + '</div>';
+    }
+
+    // Time labels (hourly)
+    var timesHtml = '';
+    for (var t = startMin; t < endMin; t += slotMinutes) {
+      var h = String(Math.floor(t / 60)).padStart(2, '0') + ':00';
+      timesHtml += '<div class="cal-time-cell full-hour" style="height:' + slotH + 'px">' + h + '</div>';
+    }
+
+    box.innerHTML =
+      '<div class="cal-wrap">' +
+        '<div class="cal-header" style="grid-template-columns:60px 1fr">' +
+          '<div class="cal-corner"></div>' +
+          '<div class="cal-staff-row" style="grid-template-columns:repeat(7,1fr)">' + headerCells + '</div>' +
+        '</div>' +
+        '<div class="cal-body">' +
+          '<div class="cal-times" style="grid-template-rows:repeat(' + totalSlots + ',' + slotH + 'px)">' + timesHtml + '</div>' +
+          '<div class="cal-grid" style="grid-template-columns:repeat(7,1fr);position:relative;height:' + totalH + 'px">' +
+            columnsHtml +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    box.querySelectorAll('.cal-block').forEach(function (el) {
+      el.addEventListener('click', function (ev) {
+        // Stop the click from bubbling to the column (would otherwise also
+        // trigger the click-to-create new-booking flow).
+        ev.stopPropagation();
+        var id = el.getAttribute('data-id');
+        var b = bks.find(function (x) { return x.id === id; });
+        if (b) openCalModal(b);
+      });
+    });
+
+    // Click an empty area in a column → open Manual Booking pre-filled.
+    // We compute the time from the click's Y-offset within the column,
+    // snap it to the nearest 15-minute mark, and stash the picked stylist
+    // (if the admin slicer is active) so it's selected in the form too.
+    box.querySelectorAll('.cal-column').forEach(function (col) {
+      col.addEventListener('click', function (ev) {
+        if (ev.target.closest('.cal-block')) return; // existing booking → handled above
+        var rect = col.getBoundingClientRect();
+        var yWithin = ev.clientY - rect.top;
+        if (yWithin < 0) return;
+        var minsFromStart = (yWithin / totalH) * (endMin - startMin);
+        var absMins = startMin + minsFromStart;
+        absMins = Math.max(0, Math.min(24 * 60 - 15, Math.round(absMins / 15) * 15));
+        var hh = String(Math.floor(absMins / 60)).padStart(2, '0');
+        var mm = String(absMins % 60).padStart(2, '0');
+        openManualBookingFor({
+          date: col.getAttribute('data-day-iso'),
+          time: hh + ':' + mm,
+          staffId: currentStaffFilter() || null,
+        });
+      });
+    });
+  });
+}
+
+// ── Month view: calendar grid with booking counts
+// Helper: build YYYY-MM-DD from a Date using local (not UTC) fields
+function _localIso(dt) {
+  return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
+}
+function loadMonthBookings() {
+  if (!dayPick.value) dayPick.value = todayIso();
+  var d = new Date(dayPick.value + 'T12:00');
+  var year = d.getFullYear();
+  var month = d.getMonth();
+  var firstDay = new Date(year, month, 1);
+  var lastDay = new Date(year, month + 1, 0);
+  // pad to include prev/next month days
+  var startDow = firstDay.getDay() || 7; // Mon=1
+  var gridStart = new Date(firstDay);
+  gridStart.setDate(gridStart.getDate() - (startDow - 1));
+  var gridEnd = new Date(lastDay);
+  var endDow = gridEnd.getDay() || 7;
+  gridEnd.setDate(gridEnd.getDate() + (7 - endDow));
+  var fromIso = _localIso(gridStart);
+  var toIso = _localIso(gridEnd);
+
+  var monthLabel = firstDay.toLocaleDateString(LANG === 'el' ? 'el-GR' : 'en-US', { month: 'long', year: 'numeric' });
+  document.getElementById('dayLbl').textContent = monthLabel;
+
+  var box = document.getElementById('bookingsMonthBox');
+  box.innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/bookings?from=' + fromIso + '&to=' + toIso).then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) { box.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
+    var bks = r.data || [];
+    // Admin slicer
+    var staffFilter = currentStaffFilter();
+    if (staffFilter) bks = bks.filter(function (b) { return b.staffId === staffFilter; });
+    // Group by date
+    var byDate = {};
+    bks.forEach(function (b) {
+      if (!byDate[b.date]) byDate[b.date] = [];
+      byDate[b.date].push(b);
+    });
+    renderMonthGrid(box, gridStart, month, byDate);
+  });
+}
+
+function renderMonthGrid(box, gridStart, activeMonth, byDate) {
+  var dayNames_en = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var dayNames_el = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
+  var dayNames = LANG === 'el' ? dayNames_el : dayNames_en;
+  var today = todayIso();
+  var selected = dayPick.value;
+
+  var html = '<div class="month-grid">';
+  // Header row
+  dayNames.forEach(function (n) {
+    html += '<div class="month-hdr">' + n + '</div>';
+  });
+  // Date cells (6 weeks max = 42 cells)
+  var cur = new Date(gridStart);
+  for (var i = 0; i < 42; i++) {
+    var iso = _localIso(cur);
+    var isCurrentMonth = cur.getMonth() === activeMonth;
+    var isToday = iso === today;
+    var isSelected = iso === selected;
+    var cls = 'month-cell';
+    if (!isCurrentMonth) cls += ' other-month';
+    if (isToday) cls += ' today';
+    if (isSelected) cls += ' selected';
+    var dayBks = byDate[iso] || [];
+    var active = dayBks.filter(function (b) { return b.status !== 'cancelled'; });
+    html += '<div class="' + cls + '" data-date="' + iso + '">';
+    html += '<div class="day-num">' + cur.getDate() + '</div>';
+    if (active.length) {
+      html += '<div class="bk-count">' + active.length + ' ' + (LANG === 'el' ? 'ραντ.' : 'bk') + '</div>';
+      html += '<div class="bk-dots">';
+      active.slice(0, 6).forEach(function (b) {
+        html += '<span class="bk-dot ' + b.status + '"></span>';
+      });
+      if (active.length > 6) html += '<span style="font-size:0.55rem;color:var(--mu)">+' + (active.length - 6) + '</span>';
+      html += '</div>';
+    }
+    html += '</div>';
+    cur.setDate(cur.getDate() + 1);
+  }
+  html += '</div>';
+  box.innerHTML = html;
+
+  // Click a day → switch to day view for that date
+  box.querySelectorAll('.month-cell').forEach(function (cell) {
+    cell.addEventListener('click', function () {
+      dayPick.value = cell.getAttribute('data-date');
+      bkView = 'list';
+      localStorage.setItem(BK_VIEW_KEY, bkView);
+      applyViewToggleUI();
+      loadBookings();
+    });
+  });
+}
+
+function renderBookings(bks) {
+  bks = bks || [];
+  renderBookingsList(bks);
+}
+
+// ── List view (the original) ────────────────────────────────────────────
+function renderBookingsList(bks) {
+  // Cancelled bookings are excluded from the calendar/list views — they
+  // still exist in storage and continue to feed analytics, but they don't
+  // clutter the daily schedule. Same treatment in the week + month views.
+  bks = (bks || []).filter(function (b) { return b.status !== 'cancelled'; });
+  // Admin slicer: keep only the picked stylist's rows when one is selected.
+  var staffFilter = currentStaffFilter();
+  if (staffFilter) bks = bks.filter(function (b) { return b.staffId === staffFilter; });
+  if (!bks.length) {
+    document.getElementById('bookingsBox').innerHTML =
+      '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted">' +
+      (LANG === 'el' ? 'Καμία κράτηση αυτή την ημέρα.' : 'No bookings on this day.') + '</p></div>';
+    return;
+  }
+  document.getElementById('bookingsBox').innerHTML = bks.map(function (b) {
+    var srcTag = '';
+    if (b.source === 'walkin') srcTag = '<span class="src-tag src-walkin">' + (LANG === 'el' ? 'WALK-IN' : 'WALK-IN') + '</span>';
+    else if (b.source === 'phone')  srcTag = '<span class="src-tag src-phone">' + (LANG === 'el' ? 'ΤΗΛΕΦ.' : 'PHONE') + '</span>';
+    else if (b.source === 'staff')  srcTag = '<span class="src-tag src-staff">' + (LANG === 'el' ? 'ΥΠΑΛΛ.' : 'STAFF') + '</span>';
+    var statuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
+    var statusLabels_en = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', 'no-show': 'No-show' };
+    var statusLabels_el = { confirmed: 'Επιβεβ.',  completed: 'Ολοκλ.',    cancelled: 'Ακυρωμ.',  'no-show': 'Απουσία' };
+    var labels = LANG === 'el' ? statusLabels_el : statusLabels_en;
+    var statusOpts = statuses.map(function (s) {
+      return '<option value="' + s + '"' + (s === b.status ? ' selected' : '') + '>' + labels[s] + '</option>';
+    }).join('');
+
+    return '<div class="bk-row ' + b.status + '" data-id="' + b.id + '">' +
+      '<div class="bk-time">' + b.time + '</div>' +
+      '<div class="bk-info">' +
+        '<div class="name">' + escapeHtml(b.userName) + '</div>' +
+        '<div class="meta">' + escapeHtml(b.serviceName) + ' · ' + b.serviceDuration + ' min · €' + b.servicePrice + ' · ' + escapeHtml(b.staffName) + '</div>' +
+        (b.notes ? '<div class="meta">📝 ' + escapeHtml(b.notes) + '</div>' : '') +
+        srcTag +
+      '</div>' +
+      '<div class="bk-actions">' +
+        '<select data-id="' + b.id + '" class="status-sel">' + statusOpts + '</select>' +
+      '</div></div>';
+  }).join('');
+
+  var sels = document.querySelectorAll('#bookingsBox .status-sel');
+  for (var i = 0; i < sels.length; i++) {
+    sels[i].setAttribute('data-prev', sels[i].value);
+    sels[i].addEventListener('change', function () {
+      var id = this.getAttribute('data-id'), s = this.value, self = this;
+      self.disabled = true;
+      handleStatusChange(id, s, self.getAttribute('data-prev'), function (resolved, ok) {
+        self.disabled = false;
+        if (ok) self.setAttribute('data-prev', resolved);
+        else    self.value = self.getAttribute('data-prev');
+      });
+    });
+  }
+}
+
+// ── Status-change handling (shared by list + calendar modal) ───────────
+function handleStatusChange(id, newStatus, prevStatus, cb) {
+  cb = cb || function () {};
+  var isCompletionTransition = (newStatus === 'completed' && prevStatus !== 'completed');
+  if (isCompletionTransition) {
+    askReviewConfirm(function (decision) {
+      if (decision === 'cancel') { cb(prevStatus, false); return; }
+      api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), {
+        status: newStatus, requestReview: decision === 'yes',
+      }).then(function (r) {
+        if (r.ok) {
+          toast(LANG === 'el'
+            ? (decision === 'yes' ? 'Ενημερώθηκε · Θα σταλεί review' : 'Ενημερώθηκε')
+            : (decision === 'yes' ? 'Updated · Review link queued'    : 'Updated'), 'ok');
+          cb(newStatus, true);
+          loadBookings();
+        } else {
+          toast(r.data.error || 'Failed', 'err');
+          cb(prevStatus, false);
+        }
+      });
+    });
+    return;
+  }
+  api('PATCH', '/staff/api/bookings/' + encodeURIComponent(id), { status: newStatus }).then(function (r) {
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Ενημερώθηκε' : 'Updated', 'ok');
+      cb(newStatus, true);
+      loadBookings();
+    } else {
+      toast(r.data.error || 'Failed', 'err');
+      cb(prevStatus, false);
+    }
+  });
+}
+
+// ── Calendar (block) view ──────────────────────────────────────────────
+// One column per staff member working that day, time axis on the left.
+// Blocks are absolutely positioned within each column using top/height
+// computed from start-minute & duration vs the visible time window.
+var CAL_CFG = null;
+function ensureCalCfg() {
+  if (CAL_CFG) return Promise.resolve(CAL_CFG);
+  return api('GET', '/api/config/public').then(function (r) {
+    CAL_CFG = (r.ok && r.data) ? {
+      workingHours: r.data.workingHours || { start: '08:00', end: '20:00' },
+      slotDuration: r.data.slotDuration || 30,
+    } : { workingHours: { start: '08:00', end: '20:00' }, slotDuration: 30 };
+    return CAL_CFG;
+  });
+}
+function timeToMinutes(t) { var p = (t || '00:00').split(':'); return (+p[0]) * 60 + (+p[1]); }
+
+function openCalModal(b) {
+  var bg = document.getElementById('calModalBg');
+  document.getElementById('calModalTitle').textContent = b.userName;
+  var srcTxt = '';
+  if (b.source === 'walkin')      srcTxt = LANG === 'el' ? 'Walk-in' : 'Walk-in';
+  else if (b.source === 'phone')  srcTxt = LANG === 'el' ? 'Τηλεφωνική' : 'Phone';
+  else if (b.source === 'staff')  srcTxt = LANG === 'el' ? 'Υπάλληλος' : 'Staff';
+  else                            srcTxt = LANG === 'el' ? 'Online' : 'Online';
+  var hideEmail = !b.userEmail
+    || b.userEmail.indexOf('@walkin.invalid') !== -1
+    || b.userEmail.indexOf('@no-email.local') !== -1;
+  document.getElementById('calModalBody').innerHTML =
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Υπηρεσία' : 'Service') + '</span><span class="v">' + escapeHtml(b.serviceName) + '</span></div>' +
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Ώρα' : 'Time') + '</span><span class="v">' + b.time + ' · ' + (b.serviceDuration || 0) + ' min</span></div>' +
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Stylist' : 'Stylist') + '</span><span class="v">' + escapeHtml(b.staffName) + '</span></div>' +
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Τιμή' : 'Price') + '</span><span class="v">€' + b.servicePrice + '</span></div>' +
+    (b.userPhone ? '<div class="row"><span class="k">' + (LANG === 'el' ? 'Τηλέφωνο' : 'Phone') + '</span><span class="v">' + escapeHtml(b.userPhone) + '</span></div>' : '') +
+    (!hideEmail ? '<div class="row"><span class="k">Email</span><span class="v">' + escapeHtml(b.userEmail) + '</span></div>' : '') +
+    (b.notes ? '<div class="row"><span class="k">' + (LANG === 'el' ? 'Σημ.' : 'Notes') + '</span><span class="v">' + escapeHtml(b.notes) + '</span></div>' : '') +
+    '<div class="row"><span class="k">' + (LANG === 'el' ? 'Πηγή' : 'Source') + '</span><span class="v">' + srcTxt + '</span></div>';
+
+  var statuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
+  var labels_en = { confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', 'no-show': 'No-show' };
+  var labels_el = { confirmed: 'Επιβεβ.', completed: 'Ολοκλ.', cancelled: 'Ακυρωμ.', 'no-show': 'Απουσία' };
+  var labels = LANG === 'el' ? labels_el : labels_en;
+  var sel = document.getElementById('calModalStatus');
+  sel.innerHTML = statuses.map(function (s) {
+    return '<option value="' + s + '"' + (s === b.status ? ' selected' : '') + '>' + labels[s] + '</option>';
+  }).join('');
+  sel.setAttribute('data-prev', b.status);
+  sel.setAttribute('data-id', b.id);
+  // Replace any prior onchange
+  sel.onchange = function () {
+    var newStatus = sel.value;
+    var prev = sel.getAttribute('data-prev');
+    var id = sel.getAttribute('data-id');
+    handleStatusChange(id, newStatus, prev, function (resolved, ok) {
+      if (ok) { sel.setAttribute('data-prev', resolved); bg.classList.remove('on'); }
+      else    { sel.value = prev; }
+    });
+  };
+  bg.classList.add('on');
+}
+
+// Close calendar modal
+document.getElementById('calModalClose').addEventListener('click', function () {
+  document.getElementById('calModalBg').classList.remove('on');
+});
+document.getElementById('calModalBg').addEventListener('click', function (e) {
+  if (e.target === this) this.classList.remove('on');
+});
+
+// Small modal asking whether to email the customer a review link.
+// Calls back with 'yes', 'no', or 'cancel'. Built once, reused; idempotent.
+function askReviewConfirm(cb) {
+  // Remove any prior instance to avoid stacking
+  var prior = document.getElementById('reviewConfirmBg');
+  if (prior) prior.remove();
+
+  var bg = document.createElement('div');
+  bg.id = 'reviewConfirmBg';
+  bg.className = 'modal-bg on';
+  bg.style.alignItems = 'center'; // centre-screen for desktop staff UI
+
+  var titleTxt = LANG === 'el' ? 'Αποστολή review;' : 'Send review link to customer?';
+  var bodyTxt  = LANG === 'el'
+    ? 'Θα σταλεί email με σύνδεσμο review περίπου 1 ώρα μετά.'
+    : 'A review-request email will be sent ~1 hour after marking complete.';
+  var yesTxt   = LANG === 'el' ? 'Ναι, αποστολή' : 'Yes, send';
+  var noTxt    = LANG === 'el' ? 'Όχι, ολοκλήρωση χωρίς review' : 'No, complete without review';
+  var cancelTxt = LANG === 'el' ? 'Άκυρο' : 'Cancel';
+
+  bg.innerHTML =
+    '<div class="modal" style="max-width:420px;border-radius:14px;animation:none">' +
+      '<div class="modal-title">' + titleTxt + '</div>' +
+      '<p class="muted" style="margin-bottom:1.2rem">' + bodyTxt + '</p>' +
+      '<button class="btn"        id="rcYes" style="margin-bottom:.5rem">' + yesTxt + '</button>' +
+      '<button class="btn btn-ghost" id="rcNo" style="margin-bottom:.5rem">' + noTxt + '</button>' +
+      '<button class="btn btn-ghost" id="rcCancel" style="border-color:transparent;color:var(--mu)">' + cancelTxt + '</button>' +
+    '</div>';
+
+  document.body.appendChild(bg);
+
+  function close(decision) {
+    bg.remove();
+    cb(decision);
+  }
+  document.getElementById('rcYes').addEventListener('click',    function () { close('yes'); });
+  document.getElementById('rcNo').addEventListener('click',     function () { close('no');  });
+  document.getElementById('rcCancel').addEventListener('click', function () { close('cancel'); });
+  // Backdrop click = cancel
+  bg.addEventListener('click', function (e) { if (e.target === bg) close('cancel'); });
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+//  MANUAL BOOKING
+// ─────────────────────────────────────────────────────────────────────────
+var mbInited = false;
+var _mbCustomers = [];
+var _mbSuggestDebounce = null;
+// Optional pre-fill values applied the next time the Manual tab opens.
+// Set by openManualBookingFor() — e.g. click-to-create in the week view,
+// or "Book this" from the waitlist. Cleared after use.
+var _mbPrefill = null;
+
+// Switch to the Manual Booking tab and pre-fill the form with the supplied
+// date/time/staffId/etc. Used by the week-view click-to-create flow and the
+// waitlist "Book this" button. Anything not supplied is left as the user's
+// previous value so they can still tweak before submitting.
+function openManualBookingFor(opts) {
+  _mbPrefill = opts || {};
+  // Activate the manual tab through the existing tab machinery so the
+  // pane shows and initManual() / reloadManualOptions() fire normally.
+  var tab = document.querySelector('.staff-tab[data-pane="manual"]');
+  if (tab) tab.click();
+}
+
+function initManual() {
+  // If no prefill is requested, default the date to today (keeps existing
+  // behaviour). When a prefill is queued we set fields below instead.
+  if (!_mbPrefill || !_mbPrefill.date) {
+    document.getElementById('mb_date').value = todayIso();
+  }
+  reloadManualOptions();
+  // Reload customer list for autocomplete each time tab is opened
+  api('GET', '/staff/api/customers/search').then(function (r) {
+    if (r.ok) _mbCustomers = r.data || [];
+  });
+  if (mbInited) return;
+  mbInited = true;
+  // Wire up name input for suggestions (only once)
+  var nameInp = document.getElementById('mb_name');
+  var suggestBox = document.getElementById('mb_name_suggest');
+  nameInp.addEventListener('input', function () {
+    clearTimeout(_mbSuggestDebounce);
+    var q = nameInp.value.trim().toLowerCase();
+    if (q.length < 2) { suggestBox.style.display = 'none'; return; }
+    _mbSuggestDebounce = setTimeout(function () {
+      var matches = _mbCustomers.filter(function (c) {
+        return (c.name && c.name.toLowerCase().indexOf(q) !== -1) ||
+               (c.email && c.email.toLowerCase().indexOf(q) !== -1);
+      }).slice(0, 8);
+      if (!matches.length) { suggestBox.style.display = 'none'; return; }
+      suggestBox.innerHTML = matches.map(function (c) {
+        return '<div class="mb-suggest-item" style="padding:0.55rem 0.8rem;cursor:pointer;border-bottom:1px solid var(--line);font-size:0.88rem" ' +
+          'data-name="' + escapeAttr(c.name) + '" data-email="' + escapeAttr(c.email || '') + '" data-phone="' + escapeAttr(c.phone || '') + '">' +
+          '<div style="font-family:var(--serif)">' + escapeHtml(c.name) + '</div>' +
+          '<div style="font-family:var(--mono);font-size:0.72rem;color:var(--mu)">' + escapeHtml(c.email || '') + (c.phone ? ' · ' + escapeHtml(c.phone) : '') + '</div>' +
+          '</div>';
+      }).join('');
+      suggestBox.style.display = 'block';
+      suggestBox.querySelectorAll('.mb-suggest-item').forEach(function (item) {
+        item.addEventListener('click', function () {
+          document.getElementById('mb_name').value = item.getAttribute('data-name');
+          document.getElementById('mb_email').value = item.getAttribute('data-email');
+          document.getElementById('mb_phone').value = item.getAttribute('data-phone');
+          suggestBox.style.display = 'none';
+        });
+      });
+    }, 150);
+  });
+  nameInp.addEventListener('blur', function () {
+    setTimeout(function () { suggestBox.style.display = 'none'; }, 200);
+  });
+}
+
+// Wait until ME is loaded so the admin/non-admin filter applies correctly.
+// Without this, the manual tab could open before /staff/api/me resolves and
+// the role check below would silently no-op (treating an admin as non-admin
+// would be the worst-case, but the inverse is also possible right after
+// page load).
+function _whenMeReady(cb) {
+  if (ME) { cb(); return; }
+  var tries = 0;
+  var poll = setInterval(function () {
+    tries++;
+    if (ME || tries > 40) { // ~4s ceiling
+      clearInterval(poll);
+      cb();
+    }
+  }, 100);
+}
+
+function reloadManualOptions() {
+  _whenMeReady(function () {
+  Promise.all([
+    api('GET', '/staff/api/services'),
+    api('GET', '/staff/api/staff-list'),
+  ]).then(function (rs) {
+    if (rs[0].ok) {
+      var svcSel = document.getElementById('mb_svc');
+      svcSel.innerHTML = rs[0].data.map(function (s) {
+        var name = LANG === 'el' && s.name_el ? s.name_el : s.name_en;
+        return '<option value="' + s.id + '">' + escapeHtml(name) + ' · ' + s.duration + 'min · €' + s.price + '</option>';
+      }).join('');
+    }
+    if (rs[1].ok) {
+      var stfSel = document.getElementById('mb_stf');
+      var list = rs[1].data;
+      // Non-admins can only book for themselves. Admins see the full list —
+      // if an admin sees only themselves here, the server endpoint
+      // /staff/api/staff-list is filtering by caller and needs to return
+      // every staff member for admin callers.
+      if (ME && ME.role !== 'admin') list = list.filter(function (s) { return s.id === ME.id; });
+      stfSel.innerHTML = list.map(function (s) {
+        return '<option value="' + s.id + '">' + escapeHtml(s.name) + '</option>';
+      }).join('');
+    }
+    // Apply any queued prefill (from click-to-create or waitlist promote).
+    // Done here so the <select> options actually exist before we try to set
+    // a value on them.
+    if (_mbPrefill) {
+      var p = _mbPrefill;
+      if (p.date)         document.getElementById('mb_date').value  = p.date;
+      if (p.staffId)      document.getElementById('mb_stf').value   = p.staffId;
+      if (p.serviceId)    document.getElementById('mb_svc').value   = p.serviceId;
+      if (p.customerName) document.getElementById('mb_name').value  = p.customerName;
+      if (p.customerEmail)document.getElementById('mb_email').value = p.customerEmail;
+      if (p.customerPhone)document.getElementById('mb_phone').value = p.customerPhone;
+      // The time field is a <select> populated by loadManualSlots(); we
+      // stash the desired time so the loader can select it once slots
+      // arrive. Cleared inside loadManualSlots after it tries.
+      if (p.time) document.getElementById('mb_time').setAttribute('data-prefill-time', p.time);
+    }
+    loadManualSlots();
+    _mbPrefill = null;
+  });
+  });
+}
+['mb_date', 'mb_stf', 'mb_svc'].forEach(function (id) {
+  document.getElementById(id).addEventListener('change', loadManualSlots);
+});
+
+function loadManualSlots() {
+  var date = document.getElementById('mb_date').value;
+  var staffId = document.getElementById('mb_stf').value;
+  var svcId   = document.getElementById('mb_svc').value;
+  var sel     = document.getElementById('mb_time');
+  if (!date || !staffId) { sel.innerHTML = '<option value="">—</option>'; return; }
+  sel.innerHTML = '<option value="">' + (LANG === 'el' ? 'φόρτωση…' : 'loading…') + '</option>';
+  api('GET', '/staff/api/slots?date=' + date + '&staffId=' + staffId + '&serviceId=' + svcId).then(function (r) {
+    if (!r.ok) { sel.innerHTML = '<option>error</option>'; return; }
+    var avail = (r.data || []).filter(function (s) { return s.available; });
+    if (!avail.length) {
+      sel.innerHTML = '<option value="">' + (LANG === 'el' ? 'καμία διαθέσιμη ώρα' : 'no times available') + '</option>';
+      return;
+    }
+    sel.innerHTML = avail.map(function (s) {
+      return '<option value="' + s.time + '">' + s.time + '</option>';
+    }).join('');
+    // Apply queued time pre-fill from openManualBookingFor() if it matches
+    // an available slot. Falls back to the closest available time so the
+    // staff member doesn't have to hunt for the right row.
+    var wantedTime = sel.getAttribute('data-prefill-time');
+    if (wantedTime) {
+      sel.removeAttribute('data-prefill-time');
+      var exact = avail.find(function (s) { return s.time === wantedTime; });
+      if (exact) {
+        sel.value = wantedTime;
+      } else {
+        // Pick the available slot whose start time is closest to wanted.
+        var wMin = (function (t) { var p = t.split(':'); return (+p[0])*60+(+p[1]); })(wantedTime);
+        var best = avail.reduce(function (acc, s) {
+          var m = (function (t) { var p = t.split(':'); return (+p[0])*60+(+p[1]); })(s.time);
+          var d = Math.abs(m - wMin);
+          if (!acc || d < acc.d) return { time: s.time, d: d };
+          return acc;
+        }, null);
+        if (best) sel.value = best.time;
+      }
+    }
+  });
+}
+
+document.getElementById('mb_btn').addEventListener('click', function () {
+  submitManualBooking(false);
+});
+
+function submitManualBooking(matchReal) {
+  var btn = document.getElementById('mb_btn');
+  var body = {
+    customerName:  document.getElementById('mb_name').value.trim(),
+    customerEmail: document.getElementById('mb_email').value.trim() || null,
+    customerPhone: document.getElementById('mb_phone').value.trim() || null,
+    serviceId:     document.getElementById('mb_svc').value,
+    staffId:       document.getElementById('mb_stf').value,
+    date:          document.getElementById('mb_date').value,
+    time:          document.getElementById('mb_time').value,
+    notes:         document.getElementById('mb_notes').value.trim(),
+    source:        document.getElementById('mb_source').value || undefined,
+    sendEmail:     document.getElementById('mb_sendEmail').checked,
+    matchRealCustomer: !!matchReal,
+  };
+  var err = document.getElementById('mb_err');
+  err.style.display = 'none';
+  if (!body.customerName || !body.serviceId || !body.staffId || !body.date || !body.time) {
+    err.textContent = LANG === 'el' ? 'Συμπληρώστε τα υποχρεωτικά πεδία.' : 'Please fill all required fields.';
+    err.style.display = 'flex';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Δημιουργία…' : 'Creating…';
+  api('POST', '/staff/api/bookings', body).then(function (r) {
+    btn.disabled = false;
+    btn.textContent = LANG === 'el' ? 'Δημιουργία' : 'Create Booking';
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Κράτηση δημιουργήθηκε ✓' : 'Booking created ✓', 'ok');
+      // reset form
+      document.getElementById('mb_name').value = '';
+      document.getElementById('mb_email').value = '';
+      document.getElementById('mb_phone').value = '';
+      document.getElementById('mb_notes').value = '';
+      document.getElementById('mb_source').value = '';
+      document.getElementById('mb_sendEmail').checked = false;
+      loadManualSlots();
+      return;
+    }
+    // Special case: server tells us the email belongs to a real registered
+    // customer. Ask the staff member to confirm before attaching the booking
+    // to that customer's account.
+    if (r.status === 409 && r.data && r.data.code === 'EMAIL_OWNED_BY_REAL_USER') {
+      var msg = LANG === 'el'
+        ? 'Αυτό το email ανήκει σε εγγεγραμμένο πελάτη. Θέλετε να γίνει η κράτηση στον λογαριασμό του;'
+        : 'This email belongs to a registered customer. Attach the booking to their account?';
+      if (confirm(msg)) {
+        submitManualBooking(true);
+      } else {
+        err.textContent = LANG === 'el'
+          ? 'Αλλάξτε το email ή επιβεβαιώστε για να συνεχίσετε.'
+          : 'Change the email or confirm to continue.';
+        err.style.display = 'flex';
+      }
+      return;
+    }
+    err.textContent = r.data.error || 'Failed';
+    err.style.display = 'flex';
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+//  SERVICES
+// ─────────────────────────────────────────────────────────────────────────
+function loadServices() {
+  document.getElementById('svcList').innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/services').then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (r.ok) { SVCS = r.data || []; renderSvcs(); }
+    else { document.getElementById('svcList').innerHTML = '<p class="muted" style="color:var(--er)">' + (r.data && r.data.error ? r.data.error : 'Failed to load.') + '</p>'; }
+  });
+}
+function renderSvcs() {
+  var box = document.getElementById('svcList');
+  box.innerHTML = SVCS.map(function (s, idx) {
+    return '<div class="svc-row" data-i="' + idx + '">' +
+      '<input data-f="name_en" value="' + escapeAttr(s.name_en || '') + '" placeholder="Name (EN)">' +
+      '<input data-f="name_el" value="' + escapeAttr(s.name_el || '') + '" placeholder="Όνομα (EL)">' +
+      '<input data-f="duration" type="number" min="5" max="300" step="5" value="' + (s.duration || 30) + '" placeholder="min">' +
+      '<input data-f="price"    type="number" min="0" step="1" value="' + (s.price || 0) + '" placeholder="€">' +
+      '<button class="btn-sm btn btn-ghost del-svc" style="color:var(--er);border-color:rgba(192,0,10,0.3)">✕</button>' +
+    '</div>';
+  }).join('');
+  var inputs = box.querySelectorAll('input');
+  for (var i = 0; i < inputs.length; i++) {
+    inputs[i].addEventListener('input', function () {
+      var row = this.closest('.svc-row');
+      var idx = parseInt(row.getAttribute('data-i'));
+      var f = this.getAttribute('data-f');
+      SVCS[idx][f] = (f === 'duration' || f === 'price') ? Number(this.value) : this.value;
+    });
+  }
+  var dels = box.querySelectorAll('.del-svc');
+  for (var j = 0; j < dels.length; j++) {
+    dels[j].addEventListener('click', function () {
+      var idx = parseInt(this.closest('.svc-row').getAttribute('data-i'));
+      SVCS.splice(idx, 1);
+      renderSvcs();
+    });
+  }
+}
+document.getElementById('addSvcBtn').addEventListener('click', function () {
+  SVCS.push({ id: 'new_' + Date.now(), name_en: '', name_el: '', duration: 30, price: 0 });
+  renderSvcs();
+});
+document.getElementById('saveSvcBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  api('PUT', '/staff/api/services', SVCS).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) { toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok'); loadServices(); }
+    else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+//  STAFF MANAGEMENT (services, schedules, stats, remove)
+// ─────────────────────────────────────────────────────────────────────────
+var STAFF_SCHEDULES = {};
+var STAFF_STATS = {};
+
+function loadStaffPane() {
+  document.getElementById('stfList').innerHTML = '<div class="spinner"></div>';
+  Promise.all([
+    api('GET', '/staff/api/staff-list'),
+    api('GET', '/staff/api/services'),
+    api('GET', '/staff/api/staff-services'),
+    api('GET', '/staff/api/staff-schedules'),
+    api('GET', '/staff/api/staff-stats'),
+    api('GET', '/staff/api/config'),
+    api('GET', '/staff/api/locations'),
+  ]).then(function (rs) {
+    if (rs[0].status === 401) { location.href = '/staff/login'; return; }
+    var failed = rs.find(function (r) { return !r.ok; });
+    if (failed) {
+      document.getElementById('stfList').innerHTML = '<p class="muted" style="color:var(--er)">' + (failed.data && failed.data.error ? failed.data.error : 'Failed to load.') + '</p>';
+      return;
+    }
+    STAFFLIST        = rs[0].data || [];
+    SVCS             = rs[1].data || [];
+    ASSIGN           = rs[2].data || {};
+    STAFF_SCHEDULES  = rs[3].data || {};
+    STAFF_STATS      = rs[4].data || {};
+    SHOP_CFG         = rs[5].data || {};
+    _locations       = (rs[6].ok && Array.isArray(rs[6].data)) ? rs[6].data : [];
+    renderStaffPane();
+  });
+}
+
+var SHOP_CFG = {};
+
+function renderStaffPane() {
+  var box = document.getElementById('stfList');
+  if (!STAFFLIST.length) {
+    box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν stylists.' : 'No staff members.') + '</p>';
+    return;
+  }
+
+  var shopDays = (SHOP_CFG.workingDays || [1,2,3,4,5,6]);
+  var shopStart = (SHOP_CFG.workingHours && SHOP_CFG.workingHours.start) || '09:00';
+  var shopEnd = (SHOP_CFG.workingHours && SHOP_CFG.workingHours.end) || '19:00';
+  var dayNames_en = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var dayNames_el = ['', 'Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυρ'];
+  var dayNames = LANG === 'el' ? dayNames_el : dayNames_en;
+
+  box.innerHTML = STAFFLIST.map(function (s) {
+    var stats = STAFF_STATS[s.id] || { bookings: 0, avgRating: null, reviewCount: 0 };
+    var sched = STAFF_SCHEDULES[s.id] || {};
+    var hasCustomSched = !!(sched.workingDays || sched.workingHours);
+    var schedDays = sched.workingDays || shopDays;
+    var schedStart = (sched.workingHours && sched.workingHours.start) || shopStart;
+    var schedEnd = (sched.workingHours && sched.workingHours.end) || shopEnd;
+
+    // Stats row
+    var ratingStr = stats.avgRating != null ? '★ ' + Number(stats.avgRating).toFixed(1) + ' (' + stats.reviewCount + ')' : (LANG === 'el' ? 'Χωρίς' : 'None');
+    var statsHtml = '<div class="stf-mgmt-stats">' +
+      '<div class="stf-stat"><div class="stf-stat-val">' + stats.bookings + '</div><div class="stf-stat-lbl">' + (LANG === 'el' ? 'Κρατήσεις' : 'Bookings') + '</div></div>' +
+      '<div class="stf-stat"><div class="stf-stat-val" style="' + (stats.avgRating != null ? 'color:var(--gold)' : '') + '">' + ratingStr + '</div><div class="stf-stat-lbl">' + (LANG === 'el' ? 'Βαθμολογία' : 'Rating') + '</div></div>' +
+      '</div>';
+
+    // Services chips
+    var assigned = ASSIGN[s.id] || [];
+    var chipsHtml = '<div class="stf-section-title">' + (LANG === 'el' ? 'Υπηρεσίες' : 'Services') + '</div>' +
+      '<div class="checkrow">' + SVCS.map(function (svc) {
+        var on = assigned.indexOf(svc.id) !== -1;
+        var name = LANG === 'el' && svc.name_el ? svc.name_el : svc.name_en;
+        return '<span class="checkchip' + (on ? ' on' : '') + '" data-stf="' + s.id + '" data-svc="' + svc.id + '">' + escapeHtml(name) + '</span>';
+      }).join('') + '</div>';
+
+    // Schedule section
+    var schedToggleLabel = hasCustomSched
+      ? (LANG === 'el' ? 'Ατομικό ωράριο ✓' : 'Custom schedule ✓')
+      : (LANG === 'el' ? 'Ορισμός ατομικού ωραρίου' : 'Set individual schedule');
+
+    var dayChips = '';
+    for (var d = 1; d <= 7; d++) {
+      var on = schedDays.indexOf(d) !== -1;
+      dayChips += '<span class="checkchip' + (on ? ' on' : '') + '" data-stf-day="' + s.id + '" data-day="' + d + '">' + dayNames[d] + '</span>';
+    }
+
+    var schedHtml = '<div class="stf-section-title">' + (LANG === 'el' ? 'Ωράριο' : 'Schedule') + '</div>' +
+      '<button class="stf-sched-toggle" data-stf-sched="' + s.id + '">' + schedToggleLabel + '</button>' +
+      '<div class="stf-sched-body' + (hasCustomSched ? ' open' : '') + '" id="sched-body-' + s.id + '">' +
+      '<div class="stf-schedule-row" style="margin-bottom:0.5rem">' +
+      '<label>' + (LANG === 'el' ? 'Ώρες' : 'Hours') + ':</label>' +
+      '<input type="time" data-stf-start="' + s.id + '" value="' + escapeAttr(schedStart) + '">' +
+      '<span style="color:var(--mu)">–</span>' +
+      '<input type="time" data-stf-end="' + s.id + '" value="' + escapeAttr(schedEnd) + '">' +
+      '</div>' +
+      '<div class="checkrow" style="margin-bottom:0.3rem">' + dayChips + '</div>' +
+      '<button class="stf-sched-toggle" data-stf-clear="' + s.id + '" style="color:var(--mu);font-size:0.66rem">' + (LANG === 'el' ? 'Επαναφορά σε προεπιλογή καταστήματος' : 'Reset to shop default') + '</button>' +
+      '</div>';
+
+    // Remove button (only for non-self)
+    var removeHtml = '';
+    if (ME && s.id !== ME.id) {
+      removeHtml = '<button class="stf-remove-btn" data-stf-rm="' + s.id + '" data-name="' + escapeAttr(s.name) + '">' + (LANG === 'el' ? 'Αφαίρεση' : 'Remove') + '</button>';
+    }
+
+    // Profile info (photo, email, location)
+    var profileHtml = '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.5rem">';
+    if (s.photo) profileHtml += '<img src="' + escapeAttr(s.photo) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover">';
+    if (s.email) profileHtml += '<span class="muted" style="font-size:0.78rem">✉ ' + escapeHtml(s.email) + '</span>';
+    if (s.locationId) {
+      var loc = (_locations || []).find(function(l){return l.id===s.locationId;});
+      if (loc) profileHtml += '<span class="muted" style="font-size:0.78rem">📍 ' + escapeHtml(loc.name) + '</span>';
+    }
+    profileHtml += '<button class="btn-link" style="font-size:0.76rem" data-edit-profile="' + s.id + '">' + (LANG === 'el' ? '✏ Προφίλ' : '✏ Profile') + '</button>';
+    profileHtml += '</div>';
+
+    return '<div class="stf-mgmt-card" data-stf-card="' + s.id + '">' +
+      '<div class="stf-mgmt-header"><div><div class="stf-mgmt-name">' + escapeHtml(s.name) + '</div>' +
+      '<div class="stf-mgmt-role">' + s.role + '</div></div>' + removeHtml + '</div>' +
+      profileHtml + statsHtml + chipsHtml + schedHtml +
+      '</div>';
+  }).join('');
+
+  // Bind service chip toggles
+  var chips = box.querySelectorAll('.checkchip[data-stf][data-svc]');
+  for (var i = 0; i < chips.length; i++) {
+    chips[i].addEventListener('click', function () {
+      var stf = this.getAttribute('data-stf'), svc = this.getAttribute('data-svc');
+      if (!ASSIGN[stf]) ASSIGN[stf] = [];
+      var idx = ASSIGN[stf].indexOf(svc);
+      if (idx >= 0) ASSIGN[stf].splice(idx, 1); else ASSIGN[stf].push(svc);
+      this.classList.toggle('on');
+    });
+  }
+
+  // Bind profile edit buttons
+  box.querySelectorAll('[data-edit-profile]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openProfileModal(this.getAttribute('data-edit-profile')); });
+  });
+
+  // Bind schedule toggles
+  var schedToggles = box.querySelectorAll('[data-stf-sched]');
+  for (var i = 0; i < schedToggles.length; i++) {
+    schedToggles[i].addEventListener('click', function () {
+      var stfId = this.getAttribute('data-stf-sched');
+      var body = document.getElementById('sched-body-' + stfId);
+      if (body) body.classList.toggle('open');
+    });
+  }
+
+  // Bind schedule day chips
+  var dayChips = box.querySelectorAll('[data-stf-day]');
+  for (var i = 0; i < dayChips.length; i++) {
+    dayChips[i].addEventListener('click', function () {
+      var stfId = this.getAttribute('data-stf-day');
+      var day = parseInt(this.getAttribute('data-day'));
+      if (!STAFF_SCHEDULES[stfId]) STAFF_SCHEDULES[stfId] = {};
+      if (!STAFF_SCHEDULES[stfId].workingDays) {
+        STAFF_SCHEDULES[stfId].workingDays = (SHOP_CFG.workingDays || [1,2,3,4,5,6]).slice();
+      }
+      var arr = STAFF_SCHEDULES[stfId].workingDays;
+      var idx = arr.indexOf(day);
+      if (idx >= 0) arr.splice(idx, 1); else arr.push(day);
+      this.classList.toggle('on');
+    });
+  }
+
+  // Bind schedule time inputs
+  var startInputs = box.querySelectorAll('[data-stf-start]');
+  for (var i = 0; i < startInputs.length; i++) {
+    startInputs[i].addEventListener('change', function () {
+      var stfId = this.getAttribute('data-stf-start');
+      if (!STAFF_SCHEDULES[stfId]) STAFF_SCHEDULES[stfId] = {};
+      if (!STAFF_SCHEDULES[stfId].workingHours) STAFF_SCHEDULES[stfId].workingHours = {};
+      STAFF_SCHEDULES[stfId].workingHours.start = this.value;
+    });
+  }
+  var endInputs = box.querySelectorAll('[data-stf-end]');
+  for (var i = 0; i < endInputs.length; i++) {
+    endInputs[i].addEventListener('change', function () {
+      var stfId = this.getAttribute('data-stf-end');
+      if (!STAFF_SCHEDULES[stfId]) STAFF_SCHEDULES[stfId] = {};
+      if (!STAFF_SCHEDULES[stfId].workingHours) STAFF_SCHEDULES[stfId].workingHours = {};
+      STAFF_SCHEDULES[stfId].workingHours.end = this.value;
+    });
+  }
+
+  // Bind reset-to-default buttons
+  var clearBtns = box.querySelectorAll('[data-stf-clear]');
+  for (var i = 0; i < clearBtns.length; i++) {
+    clearBtns[i].addEventListener('click', function () {
+      var stfId = this.getAttribute('data-stf-clear');
+      delete STAFF_SCHEDULES[stfId];
+      renderStaffPane();
+      toast(LANG === 'el' ? 'Ωράριο επαναφέρθηκε' : 'Schedule reset to shop default', 'ok');
+    });
+  }
+
+  // Bind remove buttons
+  var rmBtns = box.querySelectorAll('[data-stf-rm]');
+  for (var i = 0; i < rmBtns.length; i++) {
+    rmBtns[i].addEventListener('click', function () {
+      var stfId = this.getAttribute('data-stf-rm');
+      var name = this.getAttribute('data-name');
+      var msg = LANG === 'el'
+        ? 'Σίγουρα θέλετε να αφαιρέσετε τον/την ' + name + '; Τα ιστορικά ραντεβού θα διατηρηθούν.'
+        : 'Are you sure you want to remove ' + name + '? Historical bookings will be preserved.';
+      if (!confirm(msg)) return;
+      var btn = this; btn.disabled = true;
+      api('DELETE', '/staff/api/staff/' + encodeURIComponent(stfId)).then(function (r) {
+        if (r.ok) {
+          toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok');
+          loadStaffPane();
+        } else {
+          btn.disabled = false;
+          toast(r.data.error || 'Failed', 'err');
+        }
+      });
+    });
+  }
+}
+
+document.getElementById('saveStfBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+
+  // Collect schedule time values from the DOM before saving
+  STAFFLIST.forEach(function (s) {
+    var startEl = document.querySelector('[data-stf-start="' + s.id + '"]');
+    var endEl = document.querySelector('[data-stf-end="' + s.id + '"]');
+    if (startEl && endEl && document.getElementById('sched-body-' + s.id)) {
+      var body = document.getElementById('sched-body-' + s.id);
+      if (body.classList.contains('open')) {
+        if (!STAFF_SCHEDULES[s.id]) STAFF_SCHEDULES[s.id] = {};
+        if (!STAFF_SCHEDULES[s.id].workingHours) STAFF_SCHEDULES[s.id].workingHours = {};
+        STAFF_SCHEDULES[s.id].workingHours.start = startEl.value;
+        STAFF_SCHEDULES[s.id].workingHours.end = endEl.value;
+        if (!STAFF_SCHEDULES[s.id].workingDays) {
+          STAFF_SCHEDULES[s.id].workingDays = (SHOP_CFG.workingDays || [1,2,3,4,5,6]).slice();
+        }
+      }
+    }
+  });
+
+  Promise.all([
+    api('PUT', '/staff/api/staff-services', ASSIGN),
+    api('PUT', '/staff/api/staff-schedules', STAFF_SCHEDULES),
+  ]).then(function (rs) {
+    btn.disabled = false;
+    btn.textContent = LANG === 'el' ? 'Αποθήκευση Αλλαγών' : 'Save All Changes';
+    var failed = rs.find(function (r) { return !r.ok; });
+    if (failed) toast((failed.data && failed.data.error) || 'Failed', 'err');
+    else toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+//  CUSTOMERS
+// ─────────────────────────────────────────────────────────────────────────
+function loadCustomers() {
+  document.getElementById('custList').innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/customers').then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) {
+      document.getElementById('custList').innerHTML = '<p class="muted" style="color:var(--er)">' + (r.data && r.data.error ? r.data.error : 'Failed to load.') + '</p>';
+      return;
+    }
+    var list = r.data || [];
+    if (!list.length) {
+      document.getElementById('custList').innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Δεν υπάρχουν πελάτες ακόμα.' : 'No customers yet.') + '</p>';
+      return;
+    }
+    document.getElementById('custList').innerHTML = list.map(function (c) {
+      // Phone shown beneath email when the server returns it. If the field
+      // isn't present, the row stays compact instead of showing an empty
+      // dash. Server must include `phone` on /staff/api/customers for this
+      // to appear (otherwise the layout falls back to email-only).
+      var phoneHtml = c.phone
+        ? '<div class="card-sub" style="margin-top:2px"><a href="tel:' + escapeAttr(c.phone) + '" style="color:var(--purple)">' + escapeHtml(c.phone) + '</a></div>'
+        : '';
+      return '<div class="card"><div class="card-row"><div>' +
+        '<div class="card-title">' + escapeHtml(c.name) + '</div>' +
+        '<div class="card-sub">' + escapeHtml(c.email) + '</div>' + phoneHtml + '</div>' +
+        '<div style="text-align:right">' +
+        '<div class="card-price" style="font-size:1.2rem">' + c.count + '</div>' +
+        '<div class="card-sub">' + (LANG === 'el' ? 'τελευταίο' : 'last') + ' ' + c.last + '</div>' +
+        '</div></div></div>';
+    }).join('');
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+//  SETTINGS
+// ─────────────────────────────────────────────────────────────────────────
+function loadSettings() {
+  loadLocations();
+  api('GET', '/staff/api/config').then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) { toast(r.data && r.data.error ? r.data.error : 'Failed to load config.', 'err'); return; }
+    var c = r.data || {};
+    document.getElementById('cfg_name').value  = c.businessName || '';
+    document.getElementById('cfg_addr').value  = c.address || '';
+    document.getElementById('cfg_phone').value = c.phone || '';
+    document.getElementById('cfg_open').value  = (c.workingHours && c.workingHours.start) || '09:00';
+    document.getElementById('cfg_close').value = (c.workingHours && c.workingHours.end)   || '19:00';
+    document.getElementById('cfg_slot').value  = c.slotDuration || 30;
+    document.getElementById('cfg_lat').value   = c.lat != null ? c.lat : '';
+    document.getElementById('cfg_lng').value   = c.lng != null ? c.lng : '';
+    renderDays(c.workingDays || [1,2,3,4,5,6]);
+    updateGeoStatus(c);
+  });
+}
+
+// Shows a small line under the address field — green tick if coords are set
+// (map will render), red note if not. Helps the admin notice a failed geocode
+// without having to switch to the customer page.
+function updateGeoStatus(c) {
+  var el = document.getElementById('cfg_geo_status');
+  if (!c.address) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  if (c.lat != null && c.lng != null) {
+    el.style.color = 'var(--ok)';
+    el.textContent = (LANG === 'el' ? '✓ Χάρτης έτοιμος ' : '✓ Map ready ')
+      + '(' + Number(c.lat).toFixed(4) + ', ' + Number(c.lng).toFixed(4) + ')';
+  } else {
+    el.style.color = 'var(--er)';
+    el.textContent = (LANG === 'el'
+      ? '⚠ Δεν εντοπίστηκε η διεύθυνση — προσθέστε χειροκίνητα συντεταγμένες παρακάτω.'
+      : '⚠ Could not locate this address — set coordinates manually below.');
+  }
+}
+function renderDays(active) {
+  var names_en = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var names_el = ['Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'];
+  var box = document.getElementById('cfg_days');
+  box.innerHTML = '';
+  for (var i = 1; i <= 7; i++) {
+    var lbl = (LANG === 'el' ? names_el : names_en)[i-1];
+    var on = active.indexOf(i) !== -1;
+    var chip = document.createElement('span');
+    chip.className = 'checkchip' + (on ? ' on' : '');
+    chip.setAttribute('data-d', i);
+    chip.textContent = lbl;
+    chip.addEventListener('click', function () { this.classList.toggle('on'); });
+    box.appendChild(chip);
+  }
+}
+document.getElementById('saveCfgBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  var days = [];
+  var chips = document.querySelectorAll('#cfg_days .checkchip.on');
+  for (var i = 0; i < chips.length; i++) days.push(parseInt(chips[i].getAttribute('data-d')));
+  // Only forward lat/lng if BOTH are filled and numeric — server treats this
+  // as a manual override. Empty fields fall through to geocode-on-change.
+  var rawLat = document.getElementById('cfg_lat').value.trim();
+  var rawLng = document.getElementById('cfg_lng').value.trim();
+  var payload = {
+    businessName: document.getElementById('cfg_name').value.trim(),
+    address:      document.getElementById('cfg_addr').value.trim(),
+    phone:        document.getElementById('cfg_phone').value.trim(),
+    workingHours: { start: document.getElementById('cfg_open').value, end: document.getElementById('cfg_close').value },
+    workingDays:  days.sort(),
+    slotDuration: parseInt(document.getElementById('cfg_slot').value) || 30,
+  };
+  if (rawLat !== '' && rawLng !== '' && !isNaN(parseFloat(rawLat)) && !isNaN(parseFloat(rawLng))) {
+    payload.lat = parseFloat(rawLat);
+    payload.lng = parseFloat(rawLng);
+  }
+  api('PUT', '/staff/api/config', payload).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+      // Reflect the server's resolved coords (auto-geocoded or echoed override)
+      document.getElementById('cfg_lat').value = r.data && r.data.lat != null ? r.data.lat : '';
+      document.getElementById('cfg_lng').value = r.data && r.data.lng != null ? r.data.lng : '';
+      updateGeoStatus({ address: payload.address, lat: r.data && r.data.lat, lng: r.data && r.data.lng });
+    }
+    else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+//  EMAIL CONFIG
+// ─────────────────────────────────────────────────────────────────────────
+function loadEmailConfig() {
+  api('GET', '/staff/api/email-config').then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) { toast(r.data && r.data.error ? r.data.error : 'Failed to load email config.', 'err'); return; }
+    var c = r.data || {};
+    document.getElementById('em_provider').value = c.provider || '';
+    document.getElementById('em_host').value     = c.host || '';
+    document.getElementById('em_port').value     = c.port || '';
+    document.getElementById('em_secure').value   = (c.secure === false) ? 'false' : 'true';
+    document.getElementById('em_user').value     = c.user || '';
+    document.getElementById('em_from').value     = c.from || '';
+    document.getElementById('em_pass_set').style.display      = c.hasPass      ? 'inline' : 'none';
+    document.getElementById('em_resendKey_set').style.display = c.hasResendKey ? 'inline' : 'none';
+    updateEmailFields();
+  });
+}
+function updateEmailFields() {
+  var p = document.getElementById('em_provider').value;
+  document.getElementById('em_smtp_fields').style.display   = (p === 'smtp' || p === 'gmail') ? 'block' : 'none';
+  document.getElementById('em_resend_fields').style.display = (p === 'resend') ? 'block' : 'none';
+  document.getElementById('em_from_field').style.display    = p ? 'block' : 'none';
+  // Host/port only for generic SMTP
+  document.getElementById('em_host_field').style.display = (p === 'smtp') ? 'block' : 'none';
+  document.getElementById('em_port_field').style.display = (p === 'smtp') ? 'block' : 'none';
+}
+document.getElementById('em_provider').addEventListener('change', updateEmailFields);
+
+document.getElementById('saveEmailBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  var p = document.getElementById('em_provider').value;
+  var body = {
+    provider: p || null,
+    host:     document.getElementById('em_host').value.trim() || null,
+    port:     parseInt(document.getElementById('em_port').value) || null,
+    secure:   document.getElementById('em_secure').value === 'true',
+    user:     document.getElementById('em_user').value.trim() || null,
+    pass:     document.getElementById('em_pass').value || null,
+    resendKey: document.getElementById('em_resendKey').value || null,
+    from:     document.getElementById('em_from').value.trim() || null,
+  };
+  api('PUT', '/staff/api/email-config', body).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) {
+      toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+      // clear password inputs after save
+      document.getElementById('em_pass').value = '';
+      document.getElementById('em_resendKey').value = '';
+      loadEmailConfig();
+    } else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+document.getElementById('testEmailBtn').addEventListener('click', function () {
+  var btn = this;
+  var to = document.getElementById('em_test_to').value.trim();
+  if (!to) return toast(LANG === 'el' ? 'Δώστε διεύθυνση' : 'Enter an address', 'err');
+  btn.disabled = true;
+  api('POST', '/staff/api/email-test', { to: to }).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) toast(LANG === 'el' ? 'Στάλθηκε ✓' : 'Sent ✓', 'ok');
+    else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+
+// ─────────────────────────────────────────────────────────────────────────
+//  ANALYTICS (admin only)
+// ─────────────────────────────────────────────────────────────────────────
+// ── Waitlist view ─────────────────────────────────────────────────────────
+// Reorderable list (first come, first served by default but staff can drag
+// rows up/down). Phone is shown when available. Each row gets two actions:
+// "Book" — opens Manual Booking pre-filled with the entry's date/time/etc.,
+// "Remove" — drops the entry from the waitlist (the underlying DELETE
+// endpoint must exist server-side; see flag at end).
+var _waitlistItems = [];
+var _waitlistDirty = false;
+
+function loadWaitlistView() {
+  var box = document.getElementById('waitlistBox');
+  box.innerHTML = '<div class="spinner"></div>';
+  api('GET', '/staff/api/waitlist').then(function (r) {
+    if (!r.ok) { box.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
+    _waitlistItems = r.data || [];
+    _waitlistDirty = false;
+    renderWaitlist();
+  });
+}
+
+function renderWaitlist() {
+  var box = document.getElementById('waitlistBox');
+  if (!_waitlistItems.length) {
+    box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Κανένας στη λίστα.' : 'No one on the waitlist.') + '</p>';
+    return;
+  }
+  var saveLbl = LANG === 'el' ? 'Αποθήκευση σειράς' : 'Save order';
+  var bookLbl = LANG === 'el' ? 'Κράτηση' : 'Book';
+  var rmLbl   = LANG === 'el' ? 'Αφαίρεση'  : 'Remove';
+  var dragHint = LANG === 'el' ? 'Σύρετε για αναδιάταξη' : 'Drag rows to reorder';
+
+  // Top bar with save-order button (disabled until user changes the order).
+  var head =
+    '<div class="wl-head">' +
+      '<span class="muted" style="font-size:0.8rem">' + dragHint + '</span>' +
+      '<button class="btn btn-sm" id="wlSaveOrderBtn" style="width:auto"' +
+        (_waitlistDirty ? '' : ' disabled') + '>' + saveLbl + '</button>' +
+    '</div>';
+
+  var rows = _waitlistItems.map(function (w, i) {
+    var displayName = w.userName || w.userEmail || '?';
+    var phoneHtml = w.userPhone
+      ? ' · <a href="tel:' + escapeAttr(w.userPhone) + '" style="color:var(--purple)">' + escapeHtml(w.userPhone) + '</a>'
+      : '';
+    return '' +
+      '<div class="wl-row" draggable="true" data-idx="' + i + '">' +
+        '<div class="wl-handle" aria-label="Drag">≡</div>' +
+        '<div class="wl-pos">' + (i + 1) + '</div>' +
+        '<div class="wl-info">' +
+          '<div class="wl-name">' + escapeHtml(displayName) + phoneHtml + '</div>' +
+          '<div class="wl-meta">' + escapeHtml(w.staffName || '') + ' · ' + escapeHtml(w.serviceName || '') + '</div>' +
+          '<div class="wl-meta">' + escapeHtml(w.date || '') + ' · ' + escapeHtml(w.time || '') + '</div>' +
+        '</div>' +
+        '<div class="wl-actions">' +
+          '<button class="btn btn-sm" data-act="book" data-i="' + i + '" style="width:auto">' + bookLbl + '</button>' +
+          '<button class="btn btn-sm btn-ghost" data-act="remove" data-i="' + i + '" style="width:auto;color:var(--er)">' + rmLbl + '</button>' +
+        '</div>' +
+      '</div>';
+  }).join('');
+
+  box.innerHTML = head + '<div id="wlList">' + rows + '</div>';
+
+  // Save-order button — POSTs the new ordering to the server. The endpoint
+  // is PUT /staff/api/waitlist/order with body [{id, position}, …]. If your
+  // server doesn't have this route yet, see the flag at the end.
+  var saveBtn = document.getElementById('wlSaveOrderBtn');
+  saveBtn.addEventListener('click', function () {
+    saveBtn.disabled = true;
+    saveBtn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+    api('PUT', '/staff/api/waitlist/order', _waitlistItems.map(function (w, i) {
+      return { id: w.id, position: i };
+    })).then(function (r) {
+      if (r.ok) {
+        _waitlistDirty = false;
+        toast(LANG === 'el' ? 'Σειρά αποθηκεύτηκε' : 'Order saved', 'ok');
+        saveBtn.textContent = saveLbl;
+        saveBtn.disabled = true;
+      } else {
+        toast((r.data && r.data.error) || 'Failed', 'err');
+        saveBtn.textContent = saveLbl;
+        saveBtn.disabled = false;
+      }
+    });
+  });
+
+  // Row action buttons (Book / Remove)
+  box.querySelectorAll('.wl-actions button').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var i = parseInt(b.getAttribute('data-i'), 10);
+      var w = _waitlistItems[i];
+      if (!w) return;
+      if (b.getAttribute('data-act') === 'book') {
+        // Pre-fill the manual-booking form. The waitlist entry is NOT
+        // removed here — it'll stay until the booking actually saves, at
+        // which point you can hit Remove (or, ideally, the server clears
+        // it automatically when it sees a matching booking get created).
+        openManualBookingFor({
+          date: w.date,
+          time: w.time,
+          staffId: w.staffId,
+          serviceId: w.serviceId,
+          customerName:  w.userName  || '',
+          customerEmail: w.userEmail || '',
+          customerPhone: w.userPhone || '',
+        });
+      } else {
+        // Remove: DELETE /staff/api/waitlist/:id. Confirm first to avoid
+        // accidental clicks. If your server lacks this route, see the flag.
+        if (!confirm(LANG === 'el' ? 'Αφαίρεση από τη λίστα;' : 'Remove from waitlist?')) return;
+        api('DELETE', '/staff/api/waitlist/' + encodeURIComponent(w.id)).then(function (r) {
+          if (r.ok) {
+            _waitlistItems.splice(i, 1);
+            renderWaitlist();
+            toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok');
+          } else {
+            toast((r.data && r.data.error) || 'Failed', 'err');
+          }
+        });
+      }
+    });
+  });
+
+  // Drag-and-drop reordering. Uses native HTML5 DnD for simplicity — works
+  // on desktop and mid-tier mobile browsers. We track the picked-up index
+  // on the dataset and splice the array on drop.
+  var draggingIdx = null;
+  box.querySelectorAll('.wl-row').forEach(function (row) {
+    row.addEventListener('dragstart', function (e) {
+      draggingIdx = parseInt(row.getAttribute('data-idx'), 10);
+      row.classList.add('wl-dragging');
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(draggingIdx)); } catch (_e) {}
+    });
+    row.addEventListener('dragend', function () {
+      row.classList.remove('wl-dragging');
+      box.querySelectorAll('.wl-row').forEach(function (r) { r.classList.remove('wl-over'); });
+    });
+    row.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      row.classList.add('wl-over');
+    });
+    row.addEventListener('dragleave', function () {
+      row.classList.remove('wl-over');
+    });
+    row.addEventListener('drop', function (e) {
+      e.preventDefault();
+      row.classList.remove('wl-over');
+      var toIdx = parseInt(row.getAttribute('data-idx'), 10);
+      if (draggingIdx == null || draggingIdx === toIdx) return;
+      var moved = _waitlistItems.splice(draggingIdx, 1)[0];
+      _waitlistItems.splice(toIdx, 0, moved);
+      _waitlistDirty = true;
+      draggingIdx = null;
+      renderWaitlist(); // rebuild positions + re-enables Save button
+    });
+  });
+}
+
+// ── Locations management ─────────────────────────────────────────────────
+var _locations = [];
+function loadLocations() {
+  api('GET', '/staff/api/locations').then(function (r) {
+    _locations = (r.ok && Array.isArray(r.data)) ? r.data : [];
+    renderLocations();
+  });
+}
+function renderLocations() {
+  var box = document.getElementById('locList');
+  if (!box) return;
+  if (!_locations.length) { box.innerHTML = '<p class="muted" style="font-size:0.85rem">' + (LANG === 'el' ? 'Δεν υπάρχουν τοποθεσίες.' : 'No locations added yet.') + '</p>'; return; }
+  box.innerHTML = _locations.map(function (l, i) {
+    return '<div class="card" style="padding:0.7rem;margin-bottom:0.5rem">' +
+      '<div class="field" style="margin-bottom:0.4rem"><label>Name</label><input type="text" value="' + escapeAttr(l.name || '') + '" data-li="' + i + '" data-f="name" class="loc-inp" style="font-size:0.9rem"></div>' +
+      '<div class="field" style="margin-bottom:0.3rem"><label>Address</label><input type="text" value="' + escapeAttr(l.address || '') + '" data-li="' + i + '" data-f="address" class="loc-inp" style="font-size:0.9rem"></div>' +
+      '<div class="field" style="margin-bottom:0.3rem"><label>Phone</label><input type="text" value="' + escapeAttr(l.phone || '') + '" data-li="' + i + '" data-f="phone" class="loc-inp" style="font-size:0.9rem"></div>' +
+      '<button class="btn-link" style="color:var(--er);font-size:0.8rem;margin-top:0.2rem" onclick="_locations.splice(' + i + ',1);renderLocations();">' + (LANG === 'el' ? 'Αφαίρεση' : 'Remove') + '</button></div>';
+  }).join('');
+  box.querySelectorAll('.loc-inp').forEach(function (inp) {
+    inp.addEventListener('input', function () { _locations[parseInt(this.getAttribute('data-li'))][this.getAttribute('data-f')] = this.value; });
+  });
+}
+document.getElementById('addLocBtn').addEventListener('click', function () {
+  _locations.push({ id: 'new_' + Date.now(), name: '', address: '', phone: '' });
+  renderLocations();
+});
+document.getElementById('saveLocBtn').addEventListener('click', function () {
+  var btn = this; btn.disabled = true;
+  api('PUT', '/staff/api/locations', _locations).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) toast(LANG === 'el' ? 'Τοποθεσίες αποθηκεύτηκαν' : 'Locations saved', 'ok');
+    else toast(r.data.error || 'Failed', 'err');
+  });
+});
+
+// ── Staff profile editing (photo, email, location) ──────────────────────
+function addProfileEditToStaffCard(staffId, container) {
+  // Only admin or self
+  if (ME.role !== 'admin' && staffId !== ME.id) return;
+  var editBtn = document.createElement('button');
+  editBtn.className = 'btn-link';
+  editBtn.style.cssText = 'font-size:0.8rem;margin-top:0.3rem';
+  editBtn.textContent = LANG === 'el' ? 'Επεξεργασία προφίλ' : 'Edit profile';
+  editBtn.addEventListener('click', function () {
+    openProfileModal(staffId);
+  });
+  container.appendChild(editBtn);
+}
+function openProfileModal(staffId) {
+  var staff = STAFFLIST.find(function (s) { return s.id === staffId; });
+  if (!staff) return;
+  // Load locations for dropdown
+  api('GET', '/staff/api/locations').then(function (lr) {
+    var locs = (lr.ok && Array.isArray(lr.data)) ? lr.data : [];
+    var html = '<div style="padding:1.2rem"><h3 style="margin-bottom:1rem">' + (LANG === 'el' ? 'Προφίλ' : 'Profile') + ': ' + escapeHtml(staff.name) + '</h3>' +
+      '<div class="field"><label>Photo URL</label><input type="url" id="prof_photo" value="' + escapeAttr(staff.photo || '') + '" placeholder="https://..."></div>' +
+      '<p class="muted" style="font-size:0.75rem;margin-top:-0.5rem;margin-bottom:0.6rem">' + (LANG === 'el' ? 'Προτεινόμενο μέγεθος: 400×500px (4:5). Εικόνες αλλάζουν μέγεθος αυτόματα.' : 'Recommended: 400×500px (4:5 portrait). Images are auto-fitted.') + '</p>' +
+      '<div class="field"><label>Email (' + (LANG === 'el' ? 'για ειδοποιήσεις' : 'for notifications') + ')</label><input type="email" id="prof_email" value="' + escapeAttr(staff.email || '') + '" placeholder="staff@email.com"></div>' +
+      '<div class="field"><label>' + (LANG === 'el' ? 'Τοποθεσία' : 'Location') + '</label><select id="prof_loc"><option value="">—</option>' +
+      locs.map(function (l) { return '<option value="' + l.id + '"' + (staff.locationId === l.id ? ' selected' : '') + '>' + escapeHtml(l.name) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<button class="btn" id="prof_save">' + (LANG === 'el' ? 'Αποθήκευση' : 'Save') + '</button></div>';
+    showModal(html);
+    document.getElementById('prof_save').addEventListener('click', function () {
+      var btn = this; btn.disabled = true;
+      api('PUT', '/staff/api/staff/' + staffId + '/profile', {
+        photo: document.getElementById('prof_photo').value,
+        email: document.getElementById('prof_email').value,
+        locationId: document.getElementById('prof_loc').value,
+      }).then(function (r) {
+        btn.disabled = false;
+        if (r.ok) { toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok'); closeModal(); loadStaffPane(); }
+        else toast(r.data.error || 'Error', 'err');
+      });
+    });
+  });
+}
+function showModal(html) {
+  var m = document.createElement('div');
+  m.className = 'modal-overlay';
+  m.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:1rem';
+  m.innerHTML = '<div style="background:var(--paper);border-radius:16px;max-width:440px;width:100%;max-height:90vh;overflow-y:auto">' + html + '</div>';
+  m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
+  document.body.appendChild(m);
+}
+function closeModal() {
+  var m = document.querySelector('.modal-overlay');
+  if (m) m.remove();
+}
+
+// ── Notifications bell ──────────────────────────────────────────────────
+(function initNotifications() {
+  var topbar = document.querySelector('.topbar');
+  if (!topbar) return;
+  var bell = document.createElement('button');
+  bell.id = 'notifBell';
+  bell.style.cssText = 'position:relative;background:none;border:none;cursor:pointer;font-size:1.3rem;padding:0.3rem;margin-right:0.3rem';
+  bell.innerHTML = '🔔<span id="notifBadge" style="display:none;position:absolute;top:-2px;right:-4px;background:var(--er);color:#fff;font-size:0.6rem;min-width:16px;height:16px;border-radius:50%;display:none;align-items:center;justify-content:center"></span>';
+  var ref = topbar.querySelector('#langToggle') || topbar.firstChild;
+  topbar.insertBefore(bell, ref);
+  bell.addEventListener('click', function () {
+    api('GET', '/staff/api/notifications').then(function (r) {
+      var items = (r.ok && Array.isArray(r.data)) ? r.data : [];
+      var html = '<div style="padding:1rem"><h3 style="margin-bottom:0.8rem">' + (LANG === 'el' ? 'Ειδοποιήσεις' : 'Notifications') + '</h3>';
+      if (!items.length) html += '<p class="muted">' + (LANG === 'el' ? 'Καμία ειδοποίηση.' : 'No notifications.') + '</p>';
+      else html += items.slice(0, 20).map(function (n) {
+        var p = n.payload || {};
+        var isRead = !!n.readAt;
+        return '<div style="padding:0.5rem 0;border-bottom:1px solid var(--bo);opacity:' + (isRead ? '0.6' : '1') + '"><div style="font-size:0.88rem;font-weight:' + (isRead ? '400' : '500') + '">' +
+          escapeHtml(n.type.replace(/_/g, ' ')) + '</div><div class="muted" style="font-size:0.8rem">' +
+          escapeHtml((p.customerName || '') + ' · ' + (p.service || '') + ' · ' + (p.date || '') + ' ' + (p.time || '')) + '</div></div>';
+      }).join('');
+      html += '</div>';
+      showModal(html);
+      api('POST', '/staff/api/notifications/read');
+      var badge = document.getElementById('notifBadge');
+      if (badge) badge.style.display = 'none';
+    });
+  });
+  // Poll for unread — use the cheap count endpoint, not the full list
+  function checkNotifs() {
+    api('GET', '/staff/api/notifications/unread-count').then(function (r) {
+      var unread = (r.ok && r.data && typeof r.data.count === 'number') ? r.data.count : 0;
+      var badge = document.getElementById('notifBadge');
+      if (badge) {
+        badge.style.display = unread > 0 ? 'flex' : 'none';
+        badge.textContent = unread > 9 ? '9+' : '' + unread;
+      }
+    });
+  }
+  setTimeout(checkNotifs, 2000);
+  setInterval(checkNotifs, 60000);
+})();
+
+// ── Mobile: day-view only ───────────────────────────────────────────────
+// Hide week/month toggles on mobile and force into day view if they were
+// previously persisted. Listens to resize so rotating the device also works.
+(function enforceMobileDayView() {
+  var style = document.createElement('style');
+  style.textContent =
+    '@media(max-width:719px){' +
+      '.view-toggle button[data-view="calendar"],' +
+      '.view-toggle button[data-view="month"]{display:none !important;}' +
+      '.cal-header{font-size:1rem !important;}' +
+    '}';
+  document.head.appendChild(style);
+  function checkMobile() {
+    if (window.innerWidth < 720 && (bkView === 'calendar' || bkView === 'month')) {
+      bkView = 'list';
+      try { localStorage.setItem(BK_VIEW_KEY, bkView); } catch (e) {}
+      applyViewToggleUI();
+      loadBookings();
+    }
+  }
+  checkMobile();
+  window.addEventListener('resize', checkMobile);
+  window.addEventListener('orientationchange', checkMobile);
+})();
+
+// ── Analytics V2 (interactive, richer data) ─────────────────────────────
+var _anWeeks = []; // cached for tooltip
+function loadAnalyticsV2() {
+  var today = new Date();
+  var from = new Date(today); from.setDate(today.getDate() - 90);
+  var fromEl = document.getElementById('an_from');
+  var toEl = document.getElementById('an_to');
+  if (!fromEl.value) fromEl.value = from.toISOString().split('T')[0];
+  if (!toEl.value) toEl.value = today.toISOString().split('T')[0];
+  fetchAnalytics(fromEl.value, toEl.value);
+}
+document.getElementById('an_go').addEventListener('click', function () {
+  fetchAnalytics(document.getElementById('an_from').value, document.getElementById('an_to').value);
+});
+
+function fetchAnalytics(fromDate, toDate) {
+  document.getElementById('an_staffCards').innerHTML = '<div class="spinner"></div>';
+  ['an_totalRev','an_totalBk','an_avgRev','an_cancelled','an_noshow','an_newcust'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='…';});
+
+  api('GET', '/staff/api/analytics?from=' + fromDate + '&to=' + toDate).then(function (r) {
+    if (r.status === 401) { location.href = '/staff/login'; return; }
+    if (!r.ok) {
+      document.getElementById('an_staffCards').innerHTML = '<p class="muted" style="color:var(--er)">' + (r.data && r.data.error ? escapeHtml(r.data.error) : 'Failed') + '</p>';
+      return;
+    }
+    var d = r.data;
+    // Summary
+    document.getElementById('an_totalRev').textContent = '€' + (d.revenue || 0).toFixed(0);
+    document.getElementById('an_totalBk').textContent = d.total || 0;
+    document.getElementById('an_avgRev').textContent = d.total ? '€' + (d.revenue / (d.completed + d.confirmed || 1)).toFixed(1) : '—';
+    document.getElementById('an_cancelled').textContent = d.cancelled || 0;
+    document.getElementById('an_noshow').textContent = d.noShow || 0;
+    document.getElementById('an_newcust').textContent = d.newCustomers || 0;
+
+    // Source
+    var srcBox = document.getElementById('an_source');
+    var srcKeys = Object.keys(d.bySource || {});
+    if (srcKeys.length) {
+      var totalSrc = srcKeys.reduce(function(s,k){return s+(d.bySource[k]||0);},0);
+      srcBox.innerHTML = srcKeys.map(function(k){
+        var pct = totalSrc ? Math.round(d.bySource[k]/totalSrc*100) : 0;
+        return '<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3rem"><span style="font-size:0.85rem;min-width:60px">' + escapeHtml(k) + '</span>' +
+          '<div style="flex:1;height:8px;background:var(--cr);border-radius:4px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--blue);border-radius:4px"></div></div>' +
+          '<span class="muted" style="font-size:0.8rem;min-width:36px;text-align:right">'+pct+'%</span></div>';
+      }).join('');
+    } else { srcBox.innerHTML = '<p class="muted">—</p>'; }
+
+    // Staff cards
+    var staffArr = Object.keys(d.byStaff || {}).map(function(k){return Object.assign({id:k},d.byStaff[k]);}).sort(function(a,b){return b.revenue-a.revenue;});
+    var maxRev = staffArr.length ? staffArr[0].revenue : 1;
+    document.getElementById('an_staffCards').innerHTML = staffArr.length
+      ? staffArr.map(function(s){
+          var pct = maxRev>0?Math.round(s.revenue/maxRev*100):0;
+          return '<div style="background:var(--w);border:1px solid var(--bo);border-radius:10px;padding:.7rem .9rem;margin-bottom:.4rem">'+
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem">'+
+            '<span style="font-weight:500;font-size:0.92rem">'+escapeHtml(s.name)+'</span>'+
+            '<span style="font-family:var(--serif);font-size:1.15rem;color:var(--blue)">€'+s.revenue.toFixed(0)+'</span></div>'+
+            '<div style="height:5px;background:var(--cr);border-radius:3px;overflow:hidden">'+
+            '<div style="height:100%;width:'+pct+'%;background:var(--blue);border-radius:3px;transition:width .6s ease"></div></div>'+
+            '<div style="font-size:.72rem;color:var(--mu);margin-top:.25rem">'+s.bookings+(LANG==='el'?' κρατ.':', ')+'  ✓'+s.completed+' ✗'+s.cancelled+'</div></div>';
+        }).join('')
+      : '<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν δεδομένα.':'No data yet.')+'</p>';
+
+    // Service cards
+    var svcArr = Object.keys(d.byService || {}).map(function(k){return Object.assign({id:k},d.byService[k]);}).sort(function(a,b){return b.count-a.count;});
+    var svcBox = document.getElementById('an_svcCards');
+    if (svcArr.length) {
+      svcBox.innerHTML = svcArr.map(function(s){
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0;border-bottom:1px solid var(--bo)">'+
+          '<span style="font-size:0.88rem">'+escapeHtml(s.name)+'</span>'+
+          '<span class="muted" style="font-size:0.82rem">×'+s.count+' · €'+s.revenue.toFixed(0)+'</span></div>';
+      }).join('');
+    } else { svcBox.innerHTML = '<p class="muted">—</p>'; }
+
+    // Busiest day & hour — redesigned as two paneled mini-charts side by
+    // side on laptop/tablet and stacked on mobile. Each panel has its own
+    // sub-title and proper padding so labels never collide with bars.
+    var dayNames = LANG==='el'?['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    var busyBox = document.getElementById('an_busy');
+    var dow = d.byDow || [];
+    var maxDow = Math.max.apply(null, dow.length ? dow : [0]) || 1;
+    var hourKeys = Object.keys(d.byHour || {}).sort();
+    var maxHour = hourKeys.reduce(function(m,k){return Math.max(m,d.byHour[k]);},0) || 1;
+    var dayTitle  = LANG === 'el' ? 'Ανά ημέρα'  : 'By day of week';
+    var hourTitle = LANG === 'el' ? 'Ανά ώρα'    : 'By hour';
+
+    var dayBars = dow.map(function (v, i) {
+      var pct = Math.max(6, (v / maxDow) * 100);
+      var isMax = v === maxDow && v > 0;
+      return '<div class="busy-bar">' +
+        '<div class="busy-bar-val">' + (v || '') + '</div>' +
+        '<div class="busy-bar-fill" style="height:' + pct + '%;' + (isMax ? '' : 'opacity:0.55') + '"></div>' +
+        '<div class="busy-bar-lbl">' + dayNames[i] + '</div>' +
+      '</div>';
+    }).join('');
+
+    var hourBars = hourKeys.map(function (k) {
+      var v = d.byHour[k];
+      var pct = Math.max(6, (v / maxHour) * 100);
+      var isMax = v === maxHour && v > 0;
+      return '<div class="busy-bar busy-bar-hour">' +
+        '<div class="busy-bar-val">' + (v || '') + '</div>' +
+        '<div class="busy-bar-fill" style="height:' + pct + '%;' + (isMax ? '' : 'opacity:0.55') + '"></div>' +
+        '<div class="busy-bar-lbl">' + k + '</div>' +
+      '</div>';
+    }).join('');
+
+    busyBox.innerHTML =
+      '<div class="busy-grid">' +
+        '<div class="busy-panel">' +
+          '<div class="busy-panel-title">' + dayTitle + '</div>' +
+          '<div class="busy-bars">' + (dayBars || '<p class="muted" style="font-size:0.8rem">—</p>') + '</div>' +
+        '</div>' +
+        '<div class="busy-panel">' +
+          '<div class="busy-panel-title">' + hourTitle + '</div>' +
+          '<div class="busy-bars busy-bars-scroll">' + (hourBars || '<p class="muted" style="font-size:0.8rem">—</p>') + '</div>' +
+        '</div>' +
+      '</div>';
+
+    // Weekly chart
+    _anWeeks = d.weeks || [];
+    drawChart(_anWeeks);
+  });
+}
+
+function drawChart(weeks) {
+  var canvas = document.getElementById('an_chart');
+  if (!canvas) return;
+  var dpr = window.devicePixelRatio || 1;
+  var W = canvas.offsetWidth || 600;
+  var H = 220;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  var ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  var pad = { top: 30, right: 12, bottom: 44, left: 52 };
+  var cw = W - pad.left - pad.right;
+  var ch = H - pad.top - pad.bottom;
+
+  // We expect each `w` to optionally carry split fields:
+  //   w.completedRev — revenue from status=completed in that week (ACCRUED)
+  //   w.confirmedRev — revenue from status=confirmed in that week (FORECAST)
+  // Server can use whichever names — we also accept w.actualRev / w.forecastRev.
+  // If neither pair is present we fall back to plotting w.rev as a single bar
+  // labelled "Total" so the chart still works on older backends.
+  function pickSplit(w) {
+    var done = (w.completedRev != null ? w.completedRev :
+                w.actualRev    != null ? w.actualRev    : null);
+    var fcst = (w.confirmedRev != null ? w.confirmedRev :
+                w.forecastRev  != null ? w.forecastRev  : null);
+    return { done: done, fcst: fcst };
+  }
+  var anySplit = weeks.some(function (w) {
+    var s = pickSplit(w); return s.done != null || s.fcst != null;
+  });
+
+  // Max value: sum of stacked segments (or total rev if not split).
+  var maxV = weeks.reduce(function (m, w) {
+    if (anySplit) {
+      var s = pickSplit(w);
+      return Math.max(m, (s.done || 0) + (s.fcst || 0));
+    }
+    return Math.max(m, w.rev || 0);
+  }, 0) || 1;
+
+  // Gridlines + Y-axis labels
+  ctx.strokeStyle = 'rgba(28,20,50,0.08)';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#807a90';
+  ctx.font = '10px Geist Mono, monospace';
+  ctx.textAlign = 'right';
+  for (var gi = 0; gi <= 4; gi++) {
+    var gy = pad.top + ch - (gi / 4) * ch;
+    ctx.beginPath(); ctx.moveTo(pad.left, gy); ctx.lineTo(pad.left + cw, gy); ctx.stroke();
+    ctx.fillText('€' + Math.round(maxV * gi / 4), pad.left - 6, gy + 3);
+  }
+
+  // Legend (top of chart) — only shown when we actually have split data.
+  if (anySplit) {
+    var legendY = 14;
+    ctx.textAlign = 'left';
+    ctx.font = '10px Geist Mono, monospace';
+
+    // "Completed (accrued)" swatch
+    ctx.fillStyle = '#5b7a3e';
+    ctx.fillRect(pad.left, legendY - 9, 12, 10);
+    ctx.fillStyle = '#3d3850';
+    ctx.fillText(LANG === 'el' ? 'Ολοκληρωμένα (έσοδα)' : 'Completed (accrued)', pad.left + 18, legendY);
+
+    // "Confirmed (forecast)" swatch
+    var fcstX = pad.left + 180;
+    ctx.fillStyle = 'rgba(74,58,134,0.5)';
+    ctx.fillRect(fcstX, legendY - 9, 12, 10);
+    ctx.strokeStyle = 'rgba(74,58,134,0.85)';
+    ctx.strokeRect(fcstX + 0.5, legendY - 9 + 0.5, 11, 9);
+    ctx.fillStyle = '#3d3850';
+    ctx.fillText(LANG === 'el' ? 'Επιβεβ. (πρόβλεψη)' : 'Confirmed (forecast)', fcstX + 18, legendY);
+  }
+
+  // Bars
+  var barW = Math.max(6, cw / weeks.length - 6);
+  canvas._bars = [];
+  weeks.forEach(function (w, i) {
+    var bx = pad.left + i * (cw / weeks.length) + (cw / weeks.length - barW) / 2;
+
+    if (anySplit) {
+      var s = pickSplit(w);
+      var doneVal = s.done || 0;
+      var fcstVal = s.fcst || 0;
+      var doneH = ch * (doneVal / maxV);
+      var fcstH = ch * (fcstVal / maxV);
+      var baseY = pad.top + ch;
+
+      // Bottom (accrued / completed) — solid green
+      if (doneH > 0) {
+        ctx.fillStyle = '#5b7a3e';
+        ctx.fillRect(bx, baseY - doneH, barW, doneH);
+      }
+      // Top (forecast / confirmed) — semi-transparent purple, sits above
+      if (fcstH > 0) {
+        ctx.fillStyle = 'rgba(74,58,134,0.5)';
+        ctx.fillRect(bx, baseY - doneH - fcstH, barW, fcstH);
+        // Add a thin border on the forecast portion so it reads as "pending"
+        ctx.strokeStyle = 'rgba(74,58,134,0.85)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 0.5, baseY - doneH - fcstH + 0.5, barW - 1, fcstH - 1);
+      }
+      canvas._bars.push({
+        x: bx, y: baseY - doneH - fcstH, w: barW, h: doneH + fcstH,
+        data: w, done: doneVal, fcst: fcstVal,
+      });
+    } else {
+      // Fallback — old single-bar mode
+      var bh = ch * ((w.rev || 0) / maxV);
+      var by = pad.top + ch - bh;
+      var grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
+      grad.addColorStop(0, 'rgba(74,58,134,0.85)');
+      grad.addColorStop(1, 'rgba(74,58,134,0.25)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx, by, barW, bh);
+      canvas._bars.push({ x: bx, y: by, w: barW, h: bh, data: w });
+    }
+
+    // X-axis label
+    ctx.fillStyle = '#807a90';
+    ctx.font = '9px Geist Mono, monospace';
+    ctx.textAlign = 'center';
+    if (i % 2 === 0 || weeks.length <= 8) {
+      ctx.fillText(w.label, bx + barW / 2, pad.top + ch + 16);
+    }
+  });
+
+  // Tooltip with split breakdown when available
+  canvas.onmousemove = canvas.onclick = function (e) {
+    var rect = canvas.getBoundingClientRect();
+    var mx = (e.clientX - rect.left) * (canvas.width / dpr / rect.width);
+    var my = (e.clientY - rect.top) * (canvas.height / dpr / rect.height);
+    var tip = document.getElementById('an_tooltip');
+    var hit = (canvas._bars || []).find(function (b) { return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h; });
+    if (hit) {
+      tip.style.display = 'block';
+      if (hit.done != null || hit.fcst != null) {
+        var doneL = LANG === 'el' ? 'Ολοκλ.' : 'Done';
+        var fcstL = LANG === 'el' ? 'Επιβεβ.' : 'Conf.';
+        tip.innerHTML = '<div style="font-weight:500;margin-bottom:2px">' + escapeHtml(hit.data.label) + '</div>' +
+          '<div>' + doneL + ': €' + (hit.done || 0).toFixed(0) + '</div>' +
+          '<div>' + fcstL + ': €' + (hit.fcst || 0).toFixed(0) + '</div>' +
+          '<div style="opacity:0.7;margin-top:2px">' + (hit.data.count || 0) + ' ' + (LANG === 'el' ? 'κρατ.' : 'bookings') + '</div>';
+      } else {
+        tip.textContent = hit.data.label + ': €' + (hit.data.rev || 0).toFixed(0) + ' (' + (hit.data.count || 0) + ')';
+      }
+      tip.style.left = Math.min(e.clientX - rect.left + 8, rect.width - 140) + 'px';
+      tip.style.top = (e.clientY - rect.top - 50) + 'px';
+    } else {
+      tip.style.display = 'none';
+    }
+  };
+  canvas.onmouseleave = function () { document.getElementById('an_tooltip').style.display = 'none'; };
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+//  Helpers
+// ─────────────────────────────────────────────────────────────────────────
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+// Boot
+loadBookings();
+
+document.addEventListener('langchanged', function () {
+  var on = document.querySelector('.staff-tab.on');
+  onTabOpen(on.getAttribute('data-pane'));
+});
+</script>
 </body>
 </html>
