@@ -1,11 +1,13 @@
-// routes/admin.js - admin-only write endpoints and staff-stats
+// routes/admin.js - admin-only endpoints (both GET and write)
 const express = require('express');
 const router = express.Router();
 const db = require('../lib/db');
 const email = require('../lib/email');
 const { requireAdmin } = require('../middleware/auth');
 
+// ──────────────────────────────────────────────────────────────
 // Staff stats (admin only)
+// ──────────────────────────────────────────────────────────────
 router.get('/staff-stats', requireAdmin, async (req, res) => {
   try {
     res.json(await db.getStaffStats(req.shopId));
@@ -15,7 +17,9 @@ router.get('/staff-stats', requireAdmin, async (req, res) => {
   }
 });
 
+// ──────────────────────────────────────────────────────────────
 // Services (write)
+// ──────────────────────────────────────────────────────────────
 router.put('/services', requireAdmin, async (req, res) => {
   try {
     if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Array expected' });
@@ -27,18 +31,27 @@ router.put('/services', requireAdmin, async (req, res) => {
   }
 });
 
-// Staff services mapping (write)
+// ──────────────────────────────────────────────────────────────
+// Staff‑services mapping (write)
+// ──────────────────────────────────────────────────────────────
 router.put('/staff-services', requireAdmin, async (req, res) => {
   try {
     await db.saveStaffServices(req.shopId, req.body);
     res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
+  } catch (e) {
+    console.error('Save staff services error:', e);
+    res.status(500).json({ error: 'Save failed.' });
+  }
 });
 
+// ──────────────────────────────────────────────────────────────
 // Delete staff member
+// ──────────────────────────────────────────────────────────────
 router.delete('/staff/:id', requireAdmin, async (req, res) => {
   try {
-    if (req.params.id === req.currentStaff.id) return res.status(400).json({ error: 'Cannot delete yourself.' });
+    if (req.params.id === req.currentStaff.id) {
+      return res.status(400).json({ error: 'Cannot delete yourself.' });
+    }
     const staff = await db.getStaffById(req.shopId, req.params.id);
     if (!staff) return res.status(404).json({ error: 'Staff member not found.' });
     await db.deleteStaff(req.shopId, req.params.id);
@@ -49,7 +62,9 @@ router.delete('/staff/:id', requireAdmin, async (req, res) => {
   }
 });
 
+// ──────────────────────────────────────────────────────────────
 // Shop config (write)
+// ──────────────────────────────────────────────────────────────
 router.put('/config', requireAdmin, async (req, res) => {
   try {
     const incoming = req.body || {};
@@ -59,14 +74,14 @@ router.put('/config', requireAdmin, async (req, res) => {
     let lat = existing.lat || null, lng = existing.lng || null;
     const manualLat = parseFloat(incoming.lat), manualLng = parseFloat(incoming.lng);
     const hasManual = Number.isFinite(manualLat) && Number.isFinite(manualLng);
-    if (hasManual) { lat = manualLat; lng = manualLng; }
-    else if (newAddr && newAddr !== oldAddr) {
-      // geocodeAddress stub – implement if needed
-      const geocodeAddress = async (addr) => null;
-      const coords = await geocodeAddress(newAddr);
-      if (coords) { lat = coords.lat; lng = coords.lng; }
-      else { lat = null; lng = null; }
-    } else if (!newAddr) { lat = null; lng = null; }
+    if (hasManual) {
+      lat = manualLat; lng = manualLng;
+    } else if (newAddr && newAddr !== oldAddr) {
+      // If you have a geocoding function, call it here; otherwise keep null
+      lat = null; lng = null;
+    } else if (!newAddr) {
+      lat = null; lng = null;
+    }
     await db.saveConfig(req.shopId, { ...incoming, lat, lng });
     res.json({ ok: true, lat, lng });
   } catch (e) {
@@ -75,15 +90,21 @@ router.put('/config', requireAdmin, async (req, res) => {
   }
 });
 
-// Email config (admin only)
+// ──────────────────────────────────────────────────────────────
+// Email configuration (admin only)
+// ──────────────────────────────────────────────────────────────
 router.get('/email-config', requireAdmin, async (req, res) => {
   try {
     const cfg = await db.getEmailConfig(req.shopId);
     if (!cfg) return res.json(null);
     const { pass, resendKey, ...safe } = cfg;
     res.json({ ...safe, hasPass: !!pass, hasResendKey: !!resendKey });
-  } catch (e) { res.status(500).json({ error: 'Error' }); }
+  } catch (e) {
+    console.error('Get email config error:', e);
+    res.status(500).json({ error: 'Error' });
+  }
 });
+
 router.put('/email-config', requireAdmin, async (req, res) => {
   try {
     const incoming = req.body || {};
@@ -100,18 +121,32 @@ router.put('/email-config', requireAdmin, async (req, res) => {
     };
     await db.saveEmailConfig(req.shopId, merged);
     res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: 'Save failed.' }); }
+  } catch (e) {
+    console.error('Save email config error:', e);
+    res.status(500).json({ error: 'Save failed.' });
+  }
 });
+
 router.post('/email-test', requireAdmin, async (req, res) => {
   const { to } = req.body;
   if (!to) return res.status(400).json({ error: '"to" email address is required.' });
   try {
     const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
-    await email.sendBookingConfirmation({
-      userName: 'Test User', userEmail: to,
-      serviceName: 'Test Service', date: new Date().toISOString().split('T')[0], time: '10:00',
-      staffName: 'Test Staff', serviceDuration: 30, servicePrice: 0, notes: 'This is a test email.',
-    }, cfg.businessName, emailCfg);
+    await email.sendBookingConfirmation(
+      {
+        userName: 'Test User',
+        userEmail: to,
+        serviceName: 'Test Service',
+        date: new Date().toISOString().split('T')[0],
+        time: '10:00',
+        staffName: 'Test Staff',
+        serviceDuration: 30,
+        servicePrice: 0,
+        notes: 'This is a test email.',
+      },
+      cfg.businessName,
+      emailCfg
+    );
     res.json({ ok: true, to });
   } catch (e) {
     console.error('[email-test] Error:', e.message);
@@ -119,13 +154,30 @@ router.post('/email-test', requireAdmin, async (req, res) => {
   }
 });
 
+// ──────────────────────────────────────────────────────────────
 // Locations (write)
+// ──────────────────────────────────────────────────────────────
 router.put('/locations', requireAdmin, async (req, res) => {
   try {
     await db.saveLocations(req.shopId, req.body);
     res.json({ success: true });
   } catch (err) {
     console.error('[locations PUT]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
+// Update any staff profile (admin only)
+// ──────────────────────────────────────────────────────────────
+router.put('/staff/:staffId/profile', requireAdmin, async (req, res) => {
+  try {
+    const { staffId } = req.params;
+    const { photo, email, locationId } = req.body;
+    await db.updateStaffProfile(req.shopId, staffId, { photo, email, locationId });
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[profile update]', err);
     res.status(500).json({ error: err.message });
   }
 });
