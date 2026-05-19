@@ -1,0 +1,113 @@
+// jobs/index.js
+const db = require('../lib/db');
+const email = require('../lib/email');
+
+const REVIEW_EMAIL_DELAY_MINUTES = parseInt(process.env.REVIEW_EMAIL_DELAY_MINUTES) || 60;
+const REVIEW_EMAIL_POLL_MINUTES  = parseInt(process.env.REVIEW_EMAIL_POLL_MINUTES)  || 5;
+const REVIEW_EMAIL_MAX_ATTEMPTS  = parseInt(process.env.REVIEW_EMAIL_MAX_ATTEMPTS)  || 5;
+
+async function runReviewEmailJob() {
+  try {
+    const due = await db.getBookingsPendingReviewEmail(REVIEW_EMAIL_DELAY_MINUTES, REVIEW_EMAIL_MAX_ATTEMPTS);
+    if (!due.length) return;
+    console.log('[review-job] Processing', due.length, 'pending review email(s)');
+
+    const byShop = new Map();
+    for (const b of due) {
+      if (!byShop.has(b.shopId)) byShop.set(b.shopId, []);
+      byShop.get(b.shopId).push(b);
+    }
+
+    const appUrl = process.env.APP_URL || '';
+    for (const [shopId, bookings] of byShop) {
+      let cfg, emailCfg;
+      try {
+        [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
+      } catch (e) {
+        console.error('[review-job] config load failed for', shopId, e.message);
+        continue;
+      }
+      for (const booking of bookings) {
+        try {
+          const reviewRow = await db.getClient()
+            .from('reviews').select('token, submitted_at')
+            .eq('shop_id', shopId).eq('booking_id', booking.id).maybeSingle();
+          const token = reviewRow.data ? reviewRow.data.token : null;
+          if (!token) {
+            await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
+            continue;
+          }
+          if (reviewRow.data && reviewRow.data.submitted_at) {
+            await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
+            continue;
+          }
+          const reviewUrl = (appUrl || '').replace(/\/$/, '') + '/review?token=' + encodeURIComponent(token);
+          await email.sendReviewRequest(booking, reviewUrl, cfg.businessName, emailCfg);
+          await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
+          console.log('[review-job] Sent review email for booking', booking.id);
+        } catch (e) {
+          const nextAttempts = (booking.reviewEmailAttempts || 0) + 1;
+          console.error('[review-job] Send failed for booking', booking.id,
+            '(attempt', nextAttempts, '/', REVIEW_EMAIL_MAX_ATTEMPTS + '):', e.message);
+          try {
+            await db.updateBooking(shopId, { ...booking, reviewEmailAttempts: nextAttempts });
+          } catch (e2) {
+            console.error('[review-job] Could not bump attempts for', booking.id, e2.message);
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.error('[review-job] Top-level error:', e.message);
+  }
+}
+
+const REMINDER_POLL_MINUTES = parseInt(process.env.REMINDER_POLL_MINUTES) || 15;
+
+async function runReminderJob() {
+  try {
+    const due = await db.getBookingsPendingReminder();
+    if (!due.length) return;
+    console.log('[reminder-job] Sending', due.length, 'reminder(s)');
+
+    const byShop = new Map();
+    for (const b of due) {
+      if (!byShop.has(b.shopId)) byShop.set(b.shopId, []);
+      byShop.get(b.shopId).push(b);
+    }
+    for (const [shopId, bookings] of byShop) {
+      let cfg, emailCfg;
+      try {
+        [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
+      } catch (e) {
+        console.error('[reminder-job] config load failed for', shopId, e.message);
+        continue;
+      }
+      for (const booking of bookings) {
+        if (!booking.userEmail || db.isPlaceholderEmail(booking.userEmail)) {
+          await db.markReminderSent(shopId, booking.id).catch(() => {});
+          continue;
+        }
+        try {
+          await email.sendBookingReminder(booking, cfg.businessName, emailCfg);
+          await db.markReminderSent(shopId, booking.id);
+        } catch (e) {
+          console.error('[reminder-job] Send failed for', booking.id, ':', e.message);
+        }
+      }
+    }
+  } catch (e) {
+    console.error('[reminder-job] Top-level error:', e.message);
+  }
+}
+
+function startJobs() {
+  if (process.env.NODE_ENV !== 'test') {
+    setInterval(runReviewEmailJob, REVIEW_EMAIL_POLL_MINUTES * 60 * 1000).unref();
+    setTimeout(runReviewEmailJob, 30 * 1000).unref();
+    setInterval(runReminderJob, REMINDER_POLL_MINUTES * 60 * 1000).unref();
+    setTimeout(runReminderJob, 45 * 1000).unref();
+  }
+}
+
+module.exports = { startJobs };
