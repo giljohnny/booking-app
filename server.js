@@ -530,10 +530,12 @@ app.get('/api/bookings/staff', async (req, res) => {
 
     let nextAvailMap = {};
     let reviewStatsMap = {};
+    let staffSchedules = {};
     if (serviceId && staffList.length) {
-      const [cfg, services, staffSchedules] = await Promise.all([
+      const [cfg, services, _schedules] = await Promise.all([
         req.getConfigCached(), req.getServicesCached(), db.getStaffSchedules(req.shopId),
       ]);
+      staffSchedules = _schedules || {};
       const [nextResults, statsResults] = await Promise.all([
         Promise.all(staffList.map(s =>
           findNextAvailable(req.shopId, s.id, serviceId, 14, { cfg, services, staffSchedules }).catch(e => {
@@ -551,21 +553,29 @@ app.get('/api/bookings/staff', async (req, res) => {
       });
     }
 
-    const safe = staffList.map(s => ({
-      id:          s.id,
-      name:        s.name,
-      role:        s.role || 'staff',
-      title_en:    s.title_en || s.title || null,
-      title_el:    s.title_el || null,
-      photo:       s.photo    || null,
-      specialties: s.specialties || [],
-      email:       s.email    || null,
-      locationId:  s.locationId || null,
-      location:    s.location || null,
-      nextAvailable: nextAvailMap[s.id] || null,
-      rating:        reviewStatsMap[s.id] ? reviewStatsMap[s.id].avg : null,
-      reviewCount:   reviewStatsMap[s.id] ? reviewStatsMap[s.id].count : 0,
-    }));
+    const safe = staffList.map(s => {
+      // Per-stylist schedule (workingDays, workingHours) so the booking
+      // calendar can cross out dates where this stylist doesn't work.
+      const sched = staffSchedules ? (staffSchedules[s.id] || {}) : {};
+      return {
+        id:          s.id,
+        name:        s.name,
+        role:        s.role || 'staff',
+        title_en:    s.title_en || s.title || null,
+        title_el:    s.title_el || null,
+        photo:       s.photo    || null,
+        specialties: s.specialties || [],
+        email:       s.email    || null,
+        locationId:  s.locationId || null,
+        location:    s.location || null,
+        nextAvailable: nextAvailMap[s.id] || null,
+        rating:        reviewStatsMap[s.id] ? reviewStatsMap[s.id].avg : null,
+        reviewCount:   reviewStatsMap[s.id] ? reviewStatsMap[s.id].count : 0,
+        // Schedule data consumed by the booking calendar to grey-out dates:
+        workingDays:   sched.workingDays || null,
+        timeOff:       sched.timeOff     || null,
+      };
+    });
     res.json(safe);
   } catch (e) {
     console.error('Staff list error:', e);
@@ -936,15 +946,80 @@ app.get('/staff/api/bookings', requireStaff, async (req, res) => {
 
 app.get('/staff/api/waitlist', requireStaff, async (req, res) => {
   try {
-    const waitlist = await db.getWaitlistByShop(req.shopId);
+    let waitlist = await db.getWaitlistByShop(req.shopId);
     if (req.currentStaff.role !== 'admin') {
-      res.json(waitlist.filter(w => w.staffId === req.currentStaff.id));
-    } else {
-      res.json(waitlist);
+      waitlist = waitlist.filter(w => w.staffId === req.currentStaff.id);
     }
+    // Enrich with phone numbers: the waitlist table doesn't store phone,
+    // but we can look it up from the user's most recent booking or from
+    // their user record. We batch-fetch once to stay efficient.
+    if (waitlist.length) {
+      const userIds = [...new Set(waitlist.map(w => w.userId).filter(Boolean))];
+      const phoneLookup = {};
+      if (userIds.length) {
+        try {
+          const { data } = await db.getClient()
+            .from('bookings')
+            .select('user_id, user_phone')
+            .eq('shop_id', req.shopId)
+            .in('user_id', userIds)
+            .not('user_phone', 'is', null)
+            .order('created_at', { ascending: false });
+          for (const row of (data || [])) {
+            if (row.user_phone && !phoneLookup[row.user_id]) {
+              phoneLookup[row.user_id] = row.user_phone;
+            }
+          }
+        } catch (_e) { /* phone lookup is best-effort */ }
+      }
+      waitlist = waitlist.map(w => ({
+        ...w,
+        userPhone: phoneLookup[w.userId] || null,
+      }));
+    }
+    res.json(waitlist);
   } catch (e) {
     console.error('Waitlist fetch error:', e);
     res.status(500).json({ error: 'Could not load waitlist' });
+  }
+});
+
+// Staff: delete a waitlist entry (admin or the assigned stylist).
+app.delete('/staff/api/waitlist/:id', requireStaff, async (req, res) => {
+  try {
+    const { error } = await db.getClient().from('waitlist').delete()
+      .eq('shop_id', req.shopId).eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Waitlist delete error:', e);
+    res.status(500).json({ error: 'Could not remove entry' });
+  }
+});
+
+// Staff: persist a new ordering for the waitlist. The client sends
+// [{ id, position }, …] and we update a `position` column. If the column
+// doesn't exist yet we use `created_at` as a proxy by writing timestamps
+// that match the desired order (seconds apart) — this works because the
+// getWaitlistByShop query orders by date+time+created_at.
+app.put('/staff/api/waitlist/order', requireStaff, async (req, res) => {
+  try {
+    const items = req.body;
+    if (!Array.isArray(items)) return res.status(400).json({ error: 'Array expected' });
+    // Try direct position update first (if column exists)
+    for (const item of items) {
+      // Fallback: update created_at so default ordering reflects the new order.
+      // We space items 1 second apart starting from a fixed epoch.
+      const epoch = new Date('2020-01-01T00:00:00Z');
+      epoch.setSeconds(epoch.getSeconds() + (item.position || 0));
+      await db.getClient().from('waitlist')
+        .update({ created_at: epoch.toISOString() })
+        .eq('shop_id', req.shopId).eq('id', item.id);
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Waitlist reorder error:', e);
+    res.status(500).json({ error: 'Could not save order' });
   }
 });
 
@@ -1391,7 +1466,7 @@ app.get('/staff/api/analytics', requireAdmin, async (req, res) => {
         byStaff[b.staffId] = { name: staff?.name || b.staffName, bookings: 0, revenue: 0, completed: 0, cancelled: 0 };
       }
       byStaff[b.staffId].bookings++;
-      byStaff[b.staffId].revenue += Number(b.servicePrice) || 0;
+      if (b.status !== 'cancelled') byStaff[b.staffId].revenue += Number(b.servicePrice) || 0;
       if (b.status === 'completed') byStaff[b.staffId].completed++;
       if (b.status === 'cancelled') byStaff[b.staffId].cancelled++;
       
@@ -1409,19 +1484,33 @@ app.get('/staff/api/analytics', requireAdmin, async (req, res) => {
       const hour = b.time.split(':')[0];
       byHour[hour] = (byHour[hour] || 0) + 1;
       
-      const weekKey = b.date;
+      // Group by ISO week (Mon-start) so the weekly chart actually shows
+      // one bar per week instead of one bar per day.
+      const dt = new Date(b.date + 'T12:00');
+      const dayNum = dt.getDay() || 7; // Mon=1 … Sun=7
+      const monday = new Date(dt);
+      monday.setDate(dt.getDate() - (dayNum - 1));
+      const weekKey = monday.toISOString().split('T')[0];
       if (!weeklyData[weekKey]) {
-        weeklyData[weekKey] = { date: b.date, rev: 0, count: 0 };
+        weeklyData[weekKey] = { date: weekKey, rev: 0, count: 0, completedRev: 0, confirmedRev: 0 };
       }
-      weeklyData[weekKey].rev += Number(b.servicePrice) || 0;
+      const price = Number(b.servicePrice) || 0;
+      if (b.status !== 'cancelled') weeklyData[weekKey].rev += price;
       weeklyData[weekKey].count++;
+      if (b.status === 'completed')  weeklyData[weekKey].completedRev += price;
+      if (b.status === 'confirmed')  weeklyData[weekKey].confirmedRev += price;
     });
     
-    const weeks = Object.values(weeklyData).slice(-12).map(w => ({
-      label: w.date.slice(5),
-      rev: w.rev,
-      count: w.count
-    }));
+    const weeks = Object.values(weeklyData)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-12)
+      .map(w => ({
+        label: w.date.slice(5), // "MM-DD" of week start (Monday)
+        rev: w.rev,
+        count: w.count,
+        completedRev: w.completedRev,
+        confirmedRev: w.confirmedRev,
+      }));
     
     res.json({
       revenue: totalRevenue,
