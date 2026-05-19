@@ -239,11 +239,40 @@ api('GET', '/api/config/public').then(function (r) {
   var hasCoords  = c.lat != null && c.lng != null;
   var hasAddress = !!(c.address && c.address.trim());
 
-  // Update today's hours from config
-  if (c.workingHours && c.workingHours.start && c.workingHours.end) {
-    var el = document.getElementById('todayHours');
-    if (el) el.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
-  }
+  // Update today's hours from config — but only if today is a working day.
+  // Falls back to "Closed today" otherwise so customers aren't misled.
+  (function showTodayHours() {
+    var hoursEl = document.getElementById('todayHours');
+    var openEl  = document.querySelector('.today-open .open-word');
+    if (!hoursEl) return;
+    // Compute ISO weekday for today using the shop timezone when available.
+    // ISO: Mon=1 … Sun=7 (matches workingDays storage).
+    var tz = c.timezone || undefined;
+    var dow;
+    try {
+      var wd = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(new Date());
+      var map = { Sun: 7, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      dow = map[wd] || new Date().getDay() || 7;
+    } catch (e) {
+      var d = new Date().getDay();
+      dow = d === 0 ? 7 : d;
+    }
+    var workDays = Array.isArray(c.workingDays) ? c.workingDays : [1,2,3,4,5,6];
+    var isOpen = workDays.indexOf(dow) !== -1;
+    if (isOpen && c.workingHours && c.workingHours.start && c.workingHours.end) {
+      hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
+      if (openEl) {
+        openEl.textContent = LANG === 'el' ? 'Ανοιχτά' : 'Open';
+        openEl.style.color = '';
+      }
+    } else {
+      hoursEl.textContent = '';
+      if (openEl) {
+        openEl.textContent = LANG === 'el' ? 'Κλειστά σήμερα' : 'Closed today';
+        openEl.style.color = 'var(--er)';
+      }
+    }
+  })();
 
   if (hasCoords) {
     var visitBox = document.getElementById('visitBox');

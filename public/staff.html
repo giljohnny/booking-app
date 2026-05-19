@@ -20,6 +20,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <style>
+/* Mobile fix — prevent any rogue child element from forcing horizontal
+   scroll / browser zoom-out on phones < 380px wide. */
+html, body { overflow-x: hidden; }
+.app { max-width: 100%; }
+@media (max-width: 460px) {
+  .pane { padding: 1rem 0.7rem; }
+  .stat-grid { gap: 0.4rem; }
+  .stat-card { padding: 0.6rem 0.5rem; }
+  .stat-num { font-size: 1.4rem !important; }
+  .card { padding: 0.8rem 0.7rem !important; }
+}
 body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); }
 .app { max-width: 1100px; margin: 0 auto; background: var(--paper); min-height: 100vh; }
 
@@ -520,6 +531,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   <nav class="staff-tabs" id="tabBar">
     <button class="staff-tab on" data-pane="bookings" data-en="Bookings" data-el="Ραντεβού">Bookings</button>
     <button class="staff-tab" data-pane="manual" data-en="+ Manual Book" data-el="+ Χειρ. Κράτηση">+ Manual Book</button>
+    <button class="staff-tab" data-pane="waitlist" data-en="Waitlist" data-el="Λίστα Αναμονής">Waitlist</button>
     <button class="staff-tab adm" data-pane="services" data-en="Services" data-el="Υπηρεσίες">Services</button>
     <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Stylists">Staff</button>
     <button class="staff-tab adm" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
@@ -662,6 +674,16 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <div id="custList"><div class="spinner"></div></div>
   </section>
 
+  <!-- ── WAITLIST PANE ─────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-waitlist" style="display:none">
+    <h3 class="h2" style="margin-bottom:0.5rem" data-en="Waitlist" data-el="Λίστα Αναμονής">Waitlist</h3>
+    <p class="muted" style="margin-bottom:1rem;font-size:0.85rem"
+       data-en="Customers waiting for a slot to open up. Cancellations notify them automatically."
+       data-el="Πελάτες που περιμένουν να ανοίξει ένα slot. Όταν ακυρωθεί κάποιο, ειδοποιούνται αυτόματα.">
+      Customers waiting for a slot to open up. Cancellations notify them automatically.</p>
+    <div id="waitlistBox"><div class="spinner"></div></div>
+  </section>
+
   <!-- ── SETTINGS PANE ─────────────────────────────────────────────────── -->
   <section class="pane" id="pane-settings" style="display:none">
     <h3 class="h2" style="margin-bottom:1rem" data-en="Business Settings" data-el="Ρυθμίσεις">Business Settings</h3>
@@ -711,6 +733,23 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
         <div class="checkrow" id="cfg_days"></div>
       </div>
       <button class="btn" id="saveCfgBtn" data-en="Save Settings" data-el="Αποθήκευση">Save Settings</button>
+    </div>
+
+    <!-- Locations management — admin can add multi-location support -->
+    <div class="card" style="max-width:600px;margin-top:1.2rem">
+      <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:0.4rem"
+          data-en="Locations" data-el="Τοποθεσίες">Locations</h4>
+      <p class="muted" style="font-size:0.78rem;margin-bottom:0.8rem"
+         data-en="Add branches or rooms. Staff get assigned a default location in their profile."
+         data-el="Προσθέστε υποκαταστήματα ή χώρους. Οι stylists λαμβάνουν προεπιλεγμένη τοποθεσία στο προφίλ τους.">
+        Add branches or rooms. Staff get assigned a default location in their profile.</p>
+      <div id="locList"><p class="muted" style="font-size:0.85rem">…</p></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.8rem;flex-wrap:wrap">
+        <button class="btn btn-ghost" id="addLocBtn" style="width:auto"
+                data-en="+ Add Location" data-el="+ Προσθήκη">+ Add Location</button>
+        <button class="btn" id="saveLocBtn" style="width:auto"
+                data-en="Save Locations" data-el="Αποθήκευση Τοποθεσιών">Save Locations</button>
+      </div>
     </div>
   </section>
 
@@ -789,7 +828,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 
       <p class="muted" style="margin-bottom:0.5rem" data-en="Send a test email:" data-el="Στείλτε δοκιμαστικό email:">Send a test email:</p>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-        <input type="email" id="em_test_to" placeholder="test@example.com" style="flex:1;min-width:200px;background:var(--w);border:1.5px solid var(--bo);border-radius:10px;padding:0.65rem 0.9rem">
+        <input type="email" id="em_test_to" placeholder="test@example.com" style="flex:1;min-width:0;background:var(--w);border:1.5px solid var(--bo);border-radius:10px;padding:0.65rem 0.9rem">
         <button class="btn btn-ghost" id="testEmailBtn" style="width:auto" data-en="Send Test" data-el="Αποστολή">Send Test</button>
       </div>
     </div>
@@ -836,7 +875,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <!-- Weekly chart -->
     <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Weekly Revenue" data-el="Εβδομαδιαία Έσοδα">Weekly Revenue</h4>
     <div style="background:var(--w);border:1px solid var(--bo);border-radius:12px;padding:1rem;overflow-x:auto;position:relative">
-      <canvas id="an_chart" style="width:100%;min-width:300px;height:180px;display:block"></canvas>
+      <canvas id="an_chart" style="width:100%;height:180px;display:block"></canvas>
       <div id="an_tooltip" style="display:none;position:absolute;background:var(--tx);color:var(--w);padding:4px 8px;border-radius:6px;font-size:0.75rem;pointer-events:none;z-index:9"></div>
     </div>
     <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Hover/tap bars for details. Confirmed + completed only." data-el="Hover/πατήστε ράβδους για λεπτομέρειες. Μόνο επιβεβαιωμένες.">Hover/tap bars for details.</p>
@@ -897,12 +936,13 @@ for (var i = 0; i < tabs.length; i++) {
 function onTabOpen(pane) {
   if (pane === 'bookings')  loadBookings();
   if (pane === 'manual')    initManual();
+  if (pane === 'waitlist')  loadWaitlistView();
   if (pane === 'services')  loadServices();
   if (pane === 'staff')     loadStaffPane();
   if (pane === 'customers') loadCustomers();
   if (pane === 'settings')  loadSettings();
   if (pane === 'email')     loadEmailConfig();
-  if (pane === 'analytics') loadAnalytics();
+  if (pane === 'analytics') loadAnalyticsV2();
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -2186,11 +2226,10 @@ function closeModal() {
       if (badge) badge.style.display = 'none';
     });
   });
-  // Poll for unread
+  // Poll for unread — use the cheap count endpoint, not the full list
   function checkNotifs() {
-    api('GET', '/staff/api/notifications').then(function (r) {
-      var items = (r.ok && Array.isArray(r.data)) ? r.data : [];
-      var unread = items.filter(function (n) { return !n.readAt; }).length;
+    api('GET', '/staff/api/notifications/unread-count').then(function (r) {
+      var unread = (r.ok && r.data && typeof r.data.count === 'number') ? r.data.count : 0;
       var badge = document.getElementById('notifBadge');
       if (badge) {
         badge.style.display = unread > 0 ? 'flex' : 'none';
@@ -2203,12 +2242,28 @@ function closeModal() {
 })();
 
 // ── Mobile: day-view only ───────────────────────────────────────────────
+// Hide week/month toggles on mobile and force into day view if they were
+// previously persisted. Listens to resize so rotating the device also works.
 (function enforceMobileDayView() {
-  if (window.innerWidth >= 720) return;
-  // Hide week/month toggles on mobile
   var style = document.createElement('style');
-  style.textContent = '@media(max-width:719px){.view-toggle .vt-btn:not([data-view="day"]){display:none !important;}.cal-header{font-size:1rem !important;}}';
+  style.textContent =
+    '@media(max-width:719px){' +
+      '.view-toggle button[data-view="calendar"],' +
+      '.view-toggle button[data-view="month"]{display:none !important;}' +
+      '.cal-header{font-size:1rem !important;}' +
+    '}';
   document.head.appendChild(style);
+  function checkMobile() {
+    if (window.innerWidth < 720 && (bkView === 'calendar' || bkView === 'month')) {
+      bkView = 'list';
+      try { localStorage.setItem(BK_VIEW_KEY, bkView); } catch (e) {}
+      applyViewToggleUI();
+      loadBookings();
+    }
+  }
+  checkMobile();
+  window.addEventListener('resize', checkMobile);
+  window.addEventListener('orientationchange', checkMobile);
 })();
 
 // ── Analytics V2 (interactive, richer data) ─────────────────────────────

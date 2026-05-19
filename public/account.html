@@ -118,6 +118,12 @@
       <label data-en="Email" data-el="Email">Email</label>
       <input type="email" id="ed_email" disabled style="background:var(--paperDp);color:var(--mu)">
     </div>
+    <div style="display:flex;align-items:flex-start;gap:0.5rem;margin:0.6rem 0 1rem">
+      <input type="checkbox" id="ed_marketing" style="margin-top:3px;width:18px;height:18px;flex-shrink:0">
+      <label for="ed_marketing" style="font-size:0.82rem;color:var(--mu);cursor:pointer"
+             data-en="Receive offers, coupons, and news via email/SMS"
+             data-el="Να λαμβάνω προσφορές, κουπόνια και νέα μέσω email/SMS">Receive offers, coupons, and news via email/SMS</label>
+    </div>
     <button class="btn" id="saveProfileBtn" data-en="Save Changes" data-el="Αποθήκευση">Αποθήκευση</button>
   </div>
 
@@ -160,6 +166,7 @@ api('GET', '/api/me').then(function (r) {
     document.getElementById('ed_name').value  = r.data.name  || '';
     document.getElementById('ed_phone').value = r.data.phone || '';
     document.getElementById('ed_email').value = r.data.email || '';
+    document.getElementById('ed_marketing').checked = !!r.data.marketingConsent;
   }
 });
 
@@ -181,7 +188,11 @@ document.getElementById('saveProfileBtn').addEventListener('click', function () 
   if (!name) { toast(t('Name required.', 'Συμπληρώστε όνομα.'), 'err'); return; }
   btn.disabled = true;
   setLangText(btn, 'Saving…', 'Αποθήκευση…');
-  api('PUT', '/api/me', { name: name, phone: phone }).then(function (r) {
+  api('PUT', '/api/me', {
+    name: name,
+    phone: phone,
+    marketingConsent: document.getElementById('ed_marketing').checked,
+  }).then(function (r) {
     btn.disabled = false;
     setLangText(btn, 'Save Changes', 'Αποθήκευση');
     if (r.ok) {

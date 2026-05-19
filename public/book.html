@@ -530,7 +530,7 @@
 <script>
 window.renderTopbar('YOUR BUSINESS');
 window.renderTabnav('book');
-var state={svcs:[],stafflist:[],selectedSvc:null,selectedStaff:null,selectedDate:null,selectedTime:null,selectedAvail:null,workDays:[1,2,3,4,5,6],cart:JSON.parse(sessionStorage.getItem('waitcart')||'[]'),carouselIdx:0};
+var state={svcs:[],stafflist:[],selectedSvc:null,selectedStaff:null,selectedDate:null,selectedTime:null,selectedAvail:null,workDays:[1,2,3,4,5,6],locations:[],cart:JSON.parse(sessionStorage.getItem('waitcart')||'[]'),carouselIdx:0};
 function saveCart(){sessionStorage.setItem('waitcart',JSON.stringify(state.cart));}
 (function(){var p=new URLSearchParams(location.search);
   if(p.get('booked')==='1'){toast(LANG==='el'?'Κράτηση επιβεβαιώθηκε ✓':'Booking confirmed ✓','ok');pushNotif({title:LANG==='el'?'Κράτηση Επιβεβαιώθηκε':'Booking Confirmed',body:LANG==='el'?'Το ραντεβού σας κρατήθηκε.':'Your appointment has been booked.',kind:'ok',url:'/my-bookings'});}
@@ -917,6 +917,16 @@ document.getElementById('cartCloseBtn').addEventListener('click',function(){docu
 document.getElementById('cartModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on');});
 document.getElementById('cartConfirmBtn').addEventListener('click',function(){if(!state.cart.length)return;var btn=this;btn.disabled=true;btn.textContent=LANG==='el'?'Αποθήκευση…':'Saving…';api('POST','/api/waitlist/batch',{items:state.cart.map(function(c){return{serviceId:c.serviceId,staffId:c.staffId,date:c.date,time:c.time};})}).then(function(r){btn.disabled=false;btn.textContent=LANG==='el'?'Επιβεβαίωση Λίστας':'Confirm Waitlist';if(r.ok){var skipped=(r.data.skipped||[]).length;state.cart=[];saveCart();updateFab();document.getElementById('cartModal').classList.remove('on');if(skipped)toast((LANG==='el'?'Αποθηκεύτηκε. '+skipped+' παραλείφθηκαν.':'Saved. '+skipped+' skipped.'),'ok');location.href='/my-bookings?wait=1';}else{toast(r.data.error||'Failed','err');}});});
 api('GET','/api/config/public').then(function(r){if(r.ok&&r.data&&Array.isArray(r.data.workingDays))state.workDays=r.data.workingDays;});
+api('GET','/api/locations').then(function(r){
+  if(r.ok&&Array.isArray(r.data)){
+    state.locations=r.data;
+    // If the carousel was rendered before locations arrived, redraw so
+    // the per-stylist location chip appears.
+    if(state.stafflist.length && document.getElementById('pane-stf').style.display!=='none'){
+      renderCarousel();
+    }
+  }
+});
 api('GET','/api/bookings/services').then(function(r){if(r.ok&&Array.isArray(r.data)){state.svcs=r.data;renderSvcs();}});
 document.addEventListener('langchanged',function(){
   // Always refresh service cards (they may use name_en/name_el)
