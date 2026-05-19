@@ -1,22 +1,30 @@
-// analytics.js – full analytics (chart, stats)
-import { api, LANG, escapeHtml } from './core.js';
+// analytics.js — full analytics (chart, stats).
+import { lang, api, escapeHtml } from './core.js';
+
+let _anInited = false;
 
 export async function loadAnalyticsV2() {
   const today = new Date();
-  const from = new Date(today); from.setDate(today.getDate() - 90);
+  const from  = new Date(today); from.setDate(today.getDate() - 90);
   const fromEl = document.getElementById('an_from');
-  const toEl = document.getElementById('an_to');
+  const toEl   = document.getElementById('an_to');
   if (!fromEl.value) fromEl.value = from.toISOString().split('T')[0];
-  if (!toEl.value) toEl.value = today.toISOString().split('T')[0];
+  if (!toEl.value)   toEl.value   = today.toISOString().split('T')[0];
   fetchAnalytics(fromEl.value, toEl.value);
-  document.getElementById('an_go').addEventListener('click', () => {
-    fetchAnalytics(document.getElementById('an_from').value, document.getElementById('an_to').value);
-  });
+  if (!_anInited) {
+    _anInited = true;
+    document.getElementById('an_go').addEventListener('click', () => {
+      fetchAnalytics(document.getElementById('an_from').value, document.getElementById('an_to').value);
+    });
+  }
 }
 
 async function fetchAnalytics(fromDate, toDate) {
   document.getElementById('an_staffCards').innerHTML = '<div class="spinner"></div>';
-  ['an_totalRev','an_totalBk','an_avgRev','an_cancelled','an_noshow','an_newcust'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = '…'; });
+  ['an_totalRev','an_totalBk','an_avgRev','an_cancelled','an_noshow','an_newcust'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '…';
+  });
   const r = await api('GET', `/staff/api/analytics?from=${fromDate}&to=${toDate}`);
   if (r.status === 401) { location.href = '/staff/login'; return; }
   if (!r.ok) {
@@ -25,15 +33,15 @@ async function fetchAnalytics(fromDate, toDate) {
   }
   const d = r.data;
   document.getElementById('an_totalRev').textContent = '€' + (d.revenue || 0).toFixed(0);
-  document.getElementById('an_totalBk').textContent = d.total || 0;
-  document.getElementById('an_avgRev').textContent = d.total ? '€' + (d.revenue / (d.completed + d.confirmed || 1)).toFixed(1) : '—';
+  document.getElementById('an_totalBk').textContent  = d.total || 0;
+  document.getElementById('an_avgRev').textContent   = d.total ? '€' + (d.revenue / (d.completed + d.confirmed || 1)).toFixed(1) : '—';
   document.getElementById('an_cancelled').textContent = d.cancelled || 0;
-  document.getElementById('an_noshow').textContent = d.noShow || 0;
-  document.getElementById('an_newcust').textContent = d.newCustomers || 0;
+  document.getElementById('an_noshow').textContent    = d.noShow || 0;
+  document.getElementById('an_newcust').textContent   = d.newCustomers || 0;
 
-  // Source
+  // ── Source ─────────────────────────────────────────────────────────────
   const srcKeys = Object.keys(d.bySource || {});
-  const totalSrc = srcKeys.reduce((s,k) => s+(d.bySource[k]||0),0);
+  const totalSrc = srcKeys.reduce((s,k) => s + (d.bySource[k]||0), 0);
   document.getElementById('an_source').innerHTML = srcKeys.length ? srcKeys.map(k => {
     const pct = totalSrc ? Math.round(d.bySource[k]/totalSrc*100) : 0;
     return `<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3rem"><span style="font-size:0.85rem;min-width:60px">${escapeHtml(k)}</span>
@@ -41,22 +49,22 @@ async function fetchAnalytics(fromDate, toDate) {
       <span class="muted" style="font-size:0.8rem;min-width:36px;text-align:right">${pct}%</span></div>`;
   }).join('') : '<p class="muted">—</p>';
 
-  // Staff cards
+  // ── Staff cards ────────────────────────────────────────────────────────
   const staffArr = Object.keys(d.byStaff || {}).map(k => ({ id:k, ...d.byStaff[k] })).sort((a,b) => b.revenue - a.revenue);
   const maxRev = staffArr.length ? staffArr[0].revenue : 1;
   document.getElementById('an_staffCards').innerHTML = staffArr.length ? staffArr.map(s => {
-    const pct = maxRev>0?Math.round(s.revenue/maxRev*100):0;
+    const pct = maxRev > 0 ? Math.round(s.revenue/maxRev*100) : 0;
     return `<div style="background:var(--w);border:1px solid var(--bo);border-radius:10px;padding:.7rem .9rem;margin-bottom:.4rem">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem">
         <span style="font-weight:500;font-size:0.92rem">${escapeHtml(s.name)}</span>
         <span style="font-family:var(--serif);font-size:1.15rem;color:var(--blue)">€${s.revenue.toFixed(0)}</span>
       </div>
       <div style="height:5px;background:var(--cr);border-radius:3px"><div style="height:100%;width:${pct}%;background:var(--blue);border-radius:3px"></div></div>
-      <div style="font-size:.72rem;color:var(--mu);margin-top:.25rem">${s.bookings} ${LANG==='el'?'κρατ.':', '}  ✓${s.completed} ✗${s.cancelled}</div>
+      <div style="font-size:.72rem;color:var(--mu);margin-top:.25rem">${s.bookings} ${lang()==='el'?'κρατ.':', '}  ✓${s.completed} ✗${s.cancelled}</div>
     </div>`;
   }).join('') : '<p class="muted">No data yet.</p>';
 
-  // Services
+  // ── Services ───────────────────────────────────────────────────────────
   const svcArr = Object.keys(d.byService || {}).map(k => ({ id:k, ...d.byService[k] })).sort((a,b) => b.count - a.count);
   document.getElementById('an_svcCards').innerHTML = svcArr.length ? svcArr.map(s => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0;border-bottom:1px solid var(--bo)">
@@ -65,21 +73,25 @@ async function fetchAnalytics(fromDate, toDate) {
     </div>
   `).join('') : '<p class="muted">—</p>';
 
-  // Busiest day & hour
-  const dayNames = LANG==='el'?['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  // ── Busiest day & hour ─────────────────────────────────────────────────
+  const dayNames = lang()==='el'?['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const dow = d.byDow || [];
   const maxDow = Math.max(...dow, 1);
   const hourKeys = Object.keys(d.byHour || {}).sort();
   const maxHour = Math.max(...Object.values(d.byHour || {}), 1);
-  const dayBars = dow.map((v,i) => `<div class="busy-bar"><div class="busy-bar-val">${v||''}</div><div class="busy-bar-fill" style="height:${Math.max(6, (v/maxDow)*100)}%${v===maxDow?'':'opacity:0.55'}"></div><div class="busy-bar-lbl">${dayNames[i]}</div></div>`).join('');
-  const hourBars = hourKeys.map(k => `<div class="busy-bar busy-bar-hour"><div class="busy-bar-val">${d.byHour[k]||''}</div><div class="busy-bar-fill" style="height:${Math.max(6, (d.byHour[k]/maxHour)*100)}%"></div><div class="busy-bar-lbl">${k}</div></div>`).join('');
+  const dayBars = dow.map((v,i) =>
+    `<div class="busy-bar"><div class="busy-bar-val">${v||''}</div><div class="busy-bar-fill" style="height:${Math.max(6, (v/maxDow)*100)}%${v===maxDow?'':'opacity:0.55'}"></div><div class="busy-bar-lbl">${dayNames[i]}</div></div>`
+  ).join('');
+  const hourBars = hourKeys.map(k =>
+    `<div class="busy-bar busy-bar-hour"><div class="busy-bar-val">${d.byHour[k]||''}</div><div class="busy-bar-fill" style="height:${Math.max(6, (d.byHour[k]/maxHour)*100)}%"></div><div class="busy-bar-lbl">${k}</div></div>`
+  ).join('');
   document.getElementById('an_busy').innerHTML = `
     <div class="busy-grid">
-      <div class="busy-panel"><div class="busy-panel-title">${LANG==='el'?'Ανά ημέρα':'By day of week'}</div><div class="busy-bars">${dayBars||'<p class="muted">—</p>'}</div></div>
-      <div class="busy-panel"><div class="busy-panel-title">${LANG==='el'?'Ανά ώρα':'By hour'}</div><div class="busy-bars busy-bars-scroll">${hourBars||'<p class="muted">—</p>'}</div></div>
+      <div class="busy-panel"><div class="busy-panel-title">${lang()==='el'?'Ανά ημέρα':'By day of week'}</div><div class="busy-bars">${dayBars||'<p class="muted">—</p>'}</div></div>
+      <div class="busy-panel"><div class="busy-panel-title">${lang()==='el'?'Ανά ώρα':'By hour'}</div><div class="busy-bars busy-bars-scroll">${hourBars||'<p class="muted">—</p>'}</div></div>
     </div>`;
 
-  // Weekly chart
+  // ── Weekly chart ───────────────────────────────────────────────────────
   drawChart(d.weeks || []);
 }
 
@@ -88,7 +100,7 @@ function drawChart(weeks) {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const W = canvas.offsetWidth || 600, H = 220;
-  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.width  = W * dpr; canvas.height = H * dpr;
   canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
@@ -98,10 +110,10 @@ function drawChart(weeks) {
   let maxV = weeks.reduce((m,w) => Math.max(m, (w.completedRev||0)+(w.confirmedRev||0), w.rev||0), 1);
   // grid lines
   ctx.strokeStyle = 'rgba(28,20,50,0.08)';
-  ctx.fillStyle = '#807a90';
-  ctx.font = '10px Geist Mono, monospace';
-  ctx.textAlign = 'right';
-  for (let gi=0; gi<=4; gi++) {
+  ctx.fillStyle   = '#807a90';
+  ctx.font        = '10px Geist Mono, monospace';
+  ctx.textAlign   = 'right';
+  for (let gi = 0; gi <= 4; gi++) {
     const gy = pad.top + ch - (gi/4)*ch;
     ctx.beginPath(); ctx.moveTo(pad.left, gy); ctx.lineTo(pad.left+cw, gy); ctx.stroke();
     ctx.fillText('€' + Math.round(maxV * gi / 4), pad.left - 6, gy + 3);
@@ -110,10 +122,10 @@ function drawChart(weeks) {
   const anySplit = weeks.some(w => w.completedRev != null || w.confirmedRev != null);
   if (anySplit) {
     ctx.fillStyle = '#5b7a3e'; ctx.fillRect(pad.left, 14-9, 12, 10);
-    ctx.fillStyle = '#3d3850'; ctx.fillText(LANG==='el'?'Ολοκληρωμένα (έσοδα)':'Completed (accrued)', pad.left+18, 14);
+    ctx.fillStyle = '#3d3850'; ctx.fillText(lang()==='el'?'Ολοκληρωμένα (έσοδα)':'Completed (accrued)', pad.left+18, 14);
     ctx.fillStyle = 'rgba(74,58,134,0.5)'; ctx.fillRect(pad.left+180, 14-9, 12, 10);
     ctx.strokeStyle = 'rgba(74,58,134,0.85)'; ctx.strokeRect(pad.left+180.5, 14-9+0.5, 11, 9);
-    ctx.fillStyle = '#3d3850'; ctx.fillText(LANG==='el'?'Επιβεβ. (πρόβλεψη)':'Confirmed (forecast)', pad.left+180+18, 14);
+    ctx.fillStyle = '#3d3850'; ctx.fillText(lang()==='el'?'Επιβεβ. (πρόβλεψη)':'Confirmed (forecast)', pad.left+180+18, 14);
   }
   const barW = Math.max(6, cw / weeks.length - 6);
   canvas._bars = [];
@@ -141,22 +153,24 @@ function drawChart(weeks) {
   canvas.onmousemove = canvas.onclick = (e) => {
     const rect = canvas.getBoundingClientRect();
     const mx = (e.clientX - rect.left) * (canvas.width/dpr / rect.width);
-    const my = (e.clientY - rect.top) * (canvas.height/dpr / rect.height);
+    const my = (e.clientY - rect.top)  * (canvas.height/dpr / rect.height);
     const tip = document.getElementById('an_tooltip');
     const hit = (canvas._bars || []).find(b => mx >= b.x && mx <= b.x+b.w && my >= b.y && my <= b.y+b.h);
     if (hit) {
       tip.style.display = 'block';
       if (hit.done != null) {
         tip.innerHTML = `<div style="font-weight:500;margin-bottom:2px">${escapeHtml(hit.data.label)}</div>
-          <div>${LANG==='el'?'Ολοκλ.':'Done'}: €${(hit.done||0).toFixed(0)}</div>
-          <div>${LANG==='el'?'Επιβεβ.':'Conf.'}: €${(hit.fcst||0).toFixed(0)}</div>
-          <div style="opacity:0.7;margin-top:2px">${hit.data.count||0} ${LANG==='el'?'κρατ.':'bookings'}</div>`;
+          <div>${lang()==='el'?'Ολοκλ.':'Done'}: €${(hit.done||0).toFixed(0)}</div>
+          <div>${lang()==='el'?'Επιβεβ.':'Conf.'}: €${(hit.fcst||0).toFixed(0)}</div>
+          <div style="opacity:0.7;margin-top:2px">${hit.data.count||0} ${lang()==='el'?'κρατ.':'bookings'}</div>`;
       } else {
         tip.textContent = `${hit.data.label}: €${(hit.data.rev||0).toFixed(0)} (${hit.data.count||0})`;
       }
       tip.style.left = Math.min(e.clientX - rect.left + 8, rect.width - 140) + 'px';
-      tip.style.top = (e.clientY - rect.top - 50) + 'px';
-    } else { tip.style.display = 'none'; }
+      tip.style.top  = (e.clientY - rect.top - 50) + 'px';
+    } else {
+      tip.style.display = 'none';
+    }
   };
   canvas.onmouseleave = () => { document.getElementById('an_tooltip').style.display = 'none'; };
 }

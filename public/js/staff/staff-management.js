@@ -1,6 +1,6 @@
-// staff-management.js
-import { api, toast, LANG, escapeHtml, escapeAttr, ME, SVCS, STAFFLIST, ASSIGN, STAFF_SCHEDULES, STAFF_STATS, SHOP_CFG, _locations } from './core.js';
-import { loadServices } from './services.js'; // to refresh services list
+// staff-management.js — admin pane: per-staff services, schedules, profile.
+// All cross-module state is read/written via the shared `state` object.
+import { state, lang, api, toast, escapeHtml, escapeAttr } from './core.js';
 
 export async function loadStaffPane() {
   const box = document.getElementById('stfList');
@@ -12,210 +12,216 @@ export async function loadStaffPane() {
     api('GET', '/staff/api/staff-schedules'),
     api('GET', '/staff/api/staff-stats'),
     api('GET', '/staff/api/config'),
-    api('GET', '/staff/api/locations')
+    api('GET', '/staff/api/locations'),
   ]);
   if (staffRes.status === 401) { location.href = '/staff/login'; return; }
   if (!staffRes.ok) {
     box.innerHTML = `<p class="muted" style="color:var(--er)">${staffRes.data?.error || 'Failed to load.'}</p>`;
     return;
   }
-  window.STAFFLIST = staffRes.data || [];
-  window.SVCS = svcRes.ok ? svcRes.data : [];
-  window.ASSIGN = assignRes.ok ? assignRes.data : {};
-  window.STAFF_SCHEDULES = schedRes.ok ? schedRes.data : {};
-  window.STAFF_STATS = statsRes.ok ? statsRes.data : {};
-  window.SHOP_CFG = cfgRes.ok ? cfgRes.data : {};
-  window._locations = locRes.ok && Array.isArray(locRes.data) ? locRes.data : [];
+  state.STAFFLIST       = staffRes.data || [];
+  state.SVCS            = svcRes.ok    ? svcRes.data    : [];
+  state.ASSIGN          = assignRes.ok ? assignRes.data : {};
+  state.STAFF_SCHEDULES = schedRes.ok  ? schedRes.data  : {};
+  state.STAFF_STATS     = statsRes.ok  ? statsRes.data  : {};
+  state.SHOP_CFG        = cfgRes.ok    ? cfgRes.data    : {};
+  state.LOCATIONS       = (locRes.ok && Array.isArray(locRes.data)) ? locRes.data : [];
   renderStaffPane();
 }
 
 function renderStaffPane() {
   const box = document.getElementById('stfList');
-  if (!STAFFLIST.length) {
-    box.innerHTML = `<p class="muted">${LANG === 'el' ? 'Δεν υπάρχουν stylists.' : 'No staff members.'}</p>`;
+  if (!state.STAFFLIST.length) {
+    box.innerHTML = `<p class="muted">${lang() === 'el' ? 'Δεν υπάρχουν stylists.' : 'No staff members.'}</p>`;
     return;
   }
-  const shopDays = SHOP_CFG.workingDays || [1,2,3,4,5,6];
-  const shopStart = SHOP_CFG.workingHours?.start || '09:00';
-  const shopEnd = SHOP_CFG.workingHours?.end || '19:00';
-  const dayNames = LANG === 'el' ? ['','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ'] : ['','Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  box.innerHTML = STAFFLIST.map(s => {
-    const stats = STAFF_STATS[s.id] || { bookings:0, avgRating:null, reviewCount:0 };
-    const sched = STAFF_SCHEDULES[s.id] || {};
+  const shopDays  = state.SHOP_CFG.workingDays || [1,2,3,4,5,6];
+  const shopStart = state.SHOP_CFG.workingHours?.start || '09:00';
+  const shopEnd   = state.SHOP_CFG.workingHours?.end   || '19:00';
+  const dayNames  = lang() === 'el'
+    ? ['','Δευ','Τρι','Τετ','Πεμ','Παρ','Σαβ','Κυρ']
+    : ['','Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+  box.innerHTML = state.STAFFLIST.map(s => {
+    const stats          = state.STAFF_STATS[s.id]     || { bookings:0, avgRating:null, reviewCount:0 };
+    const sched          = state.STAFF_SCHEDULES[s.id] || {};
     const hasCustomSched = !!(sched.workingDays || sched.workingHours);
-    const schedDays = sched.workingDays || shopDays;
-    const schedStart = sched.workingHours?.start || shopStart;
-    const schedEnd = sched.workingHours?.end || shopEnd;
-    const ratingStr = stats.avgRating != null ? `★ ${stats.avgRating.toFixed(1)} (${stats.reviewCount})` : (LANG === 'el' ? 'Χωρίς' : 'None');
-    const assigned = ASSIGN[s.id] || [];
-    const chips = SVCS.map(svc => {
+    const schedDays      = sched.workingDays            || shopDays;
+    const schedStart     = sched.workingHours?.start    || shopStart;
+    const schedEnd       = sched.workingHours?.end      || shopEnd;
+    const ratingStr      = stats.avgRating != null
+      ? `★ ${stats.avgRating.toFixed(1)} (${stats.reviewCount})`
+      : (lang() === 'el' ? 'Χωρίς' : 'None');
+    const assigned = state.ASSIGN[s.id] || [];
+    const chips = state.SVCS.map(svc => {
       const on = assigned.includes(svc.id);
-      const name = LANG === 'el' && svc.name_el ? svc.name_el : svc.name_en;
+      const name = lang() === 'el' && svc.name_el ? svc.name_el : svc.name_en;
       return `<span class="checkchip${on ? ' on' : ''}" data-stf="${s.id}" data-svc="${svc.id}">${escapeHtml(name)}</span>`;
     }).join('');
     let dayChips = '';
-    for (let d=1; d<=7; d++) {
+    for (let d = 1; d <= 7; d++) {
       const on = schedDays.includes(d);
       dayChips += `<span class="checkchip${on ? ' on' : ''}" data-stf-day="${s.id}" data-day="${d}">${dayNames[d]}</span>`;
     }
+    const loc = state.LOCATIONS.find(l => l.id === s.locationId);
     const profileHtml = `<div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.5rem">
       ${s.photo ? `<img src="${escapeAttr(s.photo)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover">` : ''}
       ${s.email ? `<span class="muted" style="font-size:0.78rem">✉ ${escapeHtml(s.email)}</span>` : ''}
-      ${(() => { const loc = _locations.find(l=>l.id===s.locationId); return loc ? `<span class="muted" style="font-size:0.78rem">📍 ${escapeHtml(loc.name)}</span>` : ''; })()}
-      <button class="btn-link" style="font-size:0.76rem" data-edit-profile="${s.id}">${LANG === 'el' ? '✏ Προφίλ' : '✏ Profile'}</button>
+      ${loc ? `<span class="muted" style="font-size:0.78rem">📍 ${escapeHtml(loc.name)}</span>` : ''}
+      <button class="btn-link" style="font-size:0.76rem" data-edit-profile="${s.id}">${lang() === 'el' ? '✏ Προφίλ' : '✏ Profile'}</button>
     </div>`;
     return `<div class="stf-mgmt-card" data-stf-card="${s.id}">
       <div class="stf-mgmt-header"><div><div class="stf-mgmt-name">${escapeHtml(s.name)}</div><div class="stf-mgmt-role">${s.role}</div></div>
-      ${s.id !== ME?.id ? `<button class="stf-remove-btn" data-stf-rm="${s.id}" data-name="${escapeAttr(s.name)}">${LANG === 'el' ? 'Αφαίρεση' : 'Remove'}</button>` : ''}</div>
+      ${s.id !== state.ME?.id ? `<button class="stf-remove-btn" data-stf-rm="${s.id}" data-name="${escapeAttr(s.name)}">${lang() === 'el' ? 'Αφαίρεση' : 'Remove'}</button>` : ''}</div>
       ${profileHtml}
       <div class="stf-mgmt-stats">
-        <div class="stf-stat"><div class="stf-stat-val">${stats.bookings}</div><div class="stf-stat-lbl">${LANG === 'el' ? 'Κρατήσεις' : 'Bookings'}</div></div>
-        <div class="stf-stat"><div class="stf-stat-val" style="${stats.avgRating!=null?'color:var(--gold)':''}">${ratingStr}</div><div class="stf-stat-lbl">${LANG === 'el' ? 'Βαθμολογία' : 'Rating'}</div></div>
+        <div class="stf-stat"><div class="stf-stat-val">${stats.bookings}</div><div class="stf-stat-lbl">${lang() === 'el' ? 'Κρατήσεις' : 'Bookings'}</div></div>
+        <div class="stf-stat"><div class="stf-stat-val" style="${stats.avgRating!=null?'color:var(--gold)':''}">${ratingStr}</div><div class="stf-stat-lbl">${lang() === 'el' ? 'Βαθμολογία' : 'Rating'}</div></div>
       </div>
-      <div class="stf-section-title">${LANG === 'el' ? 'Υπηρεσίες' : 'Services'}</div>
+      <div class="stf-section-title">${lang() === 'el' ? 'Υπηρεσίες' : 'Services'}</div>
       <div class="checkrow">${chips}</div>
-      <div class="stf-section-title">${LANG === 'el' ? 'Ωράριο' : 'Schedule'}</div>
-      <button class="stf-sched-toggle" data-stf-sched="${s.id}">${hasCustomSched ? (LANG === 'el' ? 'Ατομικό ωράριο ✓' : 'Custom schedule ✓') : (LANG === 'el' ? 'Ορισμός ατομικού ωραρίου' : 'Set individual schedule')}</button>
+      <div class="stf-section-title">${lang() === 'el' ? 'Ωράριο' : 'Schedule'}</div>
+      <button class="stf-sched-toggle" data-stf-sched="${s.id}">${hasCustomSched ? (lang() === 'el' ? 'Ατομικό ωράριο ✓' : 'Custom schedule ✓') : (lang() === 'el' ? 'Ορισμός ατομικού ωραρίου' : 'Set individual schedule')}</button>
       <div class="stf-sched-body${hasCustomSched ? ' open' : ''}" id="sched-body-${s.id}">
-        <div class="stf-schedule-row"><label>${LANG === 'el' ? 'Ώρες' : 'Hours'}:</label><input type="time" data-stf-start="${s.id}" value="${escapeAttr(schedStart)}"><span>-</span><input type="time" data-stf-end="${s.id}" value="${escapeAttr(schedEnd)}"></div>
+        <div class="stf-schedule-row"><label>${lang() === 'el' ? 'Ώρες' : 'Hours'}:</label><input type="time" data-stf-start="${s.id}" value="${escapeAttr(schedStart)}"><span>-</span><input type="time" data-stf-end="${s.id}" value="${escapeAttr(schedEnd)}"></div>
         <div class="checkrow">${dayChips}</div>
-        <button class="stf-sched-toggle" data-stf-clear="${s.id}" style="color:var(--mu);font-size:0.66rem">${LANG === 'el' ? 'Επαναφορά σε προεπιλογή καταστήματος' : 'Reset to shop default'}</button>
+        <button class="stf-sched-toggle" data-stf-clear="${s.id}" style="color:var(--mu);font-size:0.66rem">${lang() === 'el' ? 'Επαναφορά σε προεπιλογή καταστήματος' : 'Reset to shop default'}</button>
       </div>
     </div>`;
   }).join('');
 
-  // bind service chips
+  // ── Bind service chips ────────────────────────────────────────────────
   box.querySelectorAll('.checkchip[data-stf][data-svc]').forEach(chip => {
     chip.addEventListener('click', () => {
       const stf = chip.getAttribute('data-stf'), svc = chip.getAttribute('data-svc');
-      if (!ASSIGN[stf]) ASSIGN[stf] = [];
-      const idx = ASSIGN[stf].indexOf(svc);
-      if (idx >= 0) ASSIGN[stf].splice(idx, 1);
-      else ASSIGN[stf].push(svc);
+      if (!state.ASSIGN[stf]) state.ASSIGN[stf] = [];
+      const idx = state.ASSIGN[stf].indexOf(svc);
+      if (idx >= 0) state.ASSIGN[stf].splice(idx, 1);
+      else state.ASSIGN[stf].push(svc);
       chip.classList.toggle('on');
     });
   });
-  // bind profile edit
+  // ── Bind profile-edit buttons ─────────────────────────────────────────
   box.querySelectorAll('[data-edit-profile]').forEach(btn => {
     btn.addEventListener('click', () => openProfileModal(btn.getAttribute('data-edit-profile')));
   });
-  // bind schedule toggles
+  // ── Bind schedule toggles ─────────────────────────────────────────────
   box.querySelectorAll('[data-stf-sched]').forEach(btn => {
     btn.addEventListener('click', () => {
       const body = document.getElementById(`sched-body-${btn.getAttribute('data-stf-sched')}`);
       if (body) body.classList.toggle('open');
     });
   });
-  // bind schedule day chips
+  // ── Bind schedule day chips ───────────────────────────────────────────
   box.querySelectorAll('[data-stf-day]').forEach(chip => {
     chip.addEventListener('click', () => {
       const stf = chip.getAttribute('data-stf-day');
       const day = parseInt(chip.getAttribute('data-day'));
-      if (!STAFF_SCHEDULES[stf]) STAFF_SCHEDULES[stf] = {};
-      if (!STAFF_SCHEDULES[stf].workingDays) STAFF_SCHEDULES[stf].workingDays = [...shopDays];
-      const arr = STAFF_SCHEDULES[stf].workingDays;
+      if (!state.STAFF_SCHEDULES[stf]) state.STAFF_SCHEDULES[stf] = {};
+      if (!state.STAFF_SCHEDULES[stf].workingDays) state.STAFF_SCHEDULES[stf].workingDays = [...shopDays];
+      const arr = state.STAFF_SCHEDULES[stf].workingDays;
       const idx = arr.indexOf(day);
       if (idx >= 0) arr.splice(idx, 1);
       else arr.push(day);
       chip.classList.toggle('on');
     });
   });
-  // bind time inputs
+  // ── Bind start/end time inputs ────────────────────────────────────────
   box.querySelectorAll('[data-stf-start]').forEach(inp => {
     inp.addEventListener('change', function() {
       const stf = this.getAttribute('data-stf-start');
-      if (!STAFF_SCHEDULES[stf]) STAFF_SCHEDULES[stf] = {};
-      if (!STAFF_SCHEDULES[stf].workingHours) STAFF_SCHEDULES[stf].workingHours = {};
-      STAFF_SCHEDULES[stf].workingHours.start = this.value;
+      if (!state.STAFF_SCHEDULES[stf]) state.STAFF_SCHEDULES[stf] = {};
+      if (!state.STAFF_SCHEDULES[stf].workingHours) state.STAFF_SCHEDULES[stf].workingHours = {};
+      state.STAFF_SCHEDULES[stf].workingHours.start = this.value;
     });
   });
   box.querySelectorAll('[data-stf-end]').forEach(inp => {
     inp.addEventListener('change', function() {
       const stf = this.getAttribute('data-stf-end');
-      if (!STAFF_SCHEDULES[stf]) STAFF_SCHEDULES[stf] = {};
-      if (!STAFF_SCHEDULES[stf].workingHours) STAFF_SCHEDULES[stf].workingHours = {};
-      STAFF_SCHEDULES[stf].workingHours.end = this.value;
+      if (!state.STAFF_SCHEDULES[stf]) state.STAFF_SCHEDULES[stf] = {};
+      if (!state.STAFF_SCHEDULES[stf].workingHours) state.STAFF_SCHEDULES[stf].workingHours = {};
+      state.STAFF_SCHEDULES[stf].workingHours.end = this.value;
     });
   });
-  // bind reset
+  // ── Bind reset-to-shop-default ────────────────────────────────────────
   box.querySelectorAll('[data-stf-clear]').forEach(btn => {
     btn.addEventListener('click', () => {
       const stf = btn.getAttribute('data-stf-clear');
-      delete STAFF_SCHEDULES[stf];
+      delete state.STAFF_SCHEDULES[stf];
       renderStaffPane();
-      toast(LANG === 'el' ? 'Ωράριο επαναφέρθηκε' : 'Schedule reset', 'ok');
+      toast(lang() === 'el' ? 'Ωράριο επαναφέρθηκε' : 'Schedule reset', 'ok');
     });
   });
-  // bind remove
+  // ── Bind remove-staff ─────────────────────────────────────────────────
   box.querySelectorAll('[data-stf-rm]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const stfId = btn.getAttribute('data-stf-rm');
-      const name = btn.getAttribute('data-name');
-      if (!confirm(LANG === 'el' ? `Σίγουρα θέλετε να αφαιρέσετε τον/την ${name};` : `Remove ${name}?`)) return;
+      const name  = btn.getAttribute('data-name');
+      if (!confirm(lang() === 'el' ? `Σίγουρα θέλετε να αφαιρέσετε τον/την ${name};` : `Remove ${name}?`)) return;
       btn.disabled = true;
       const r = await api('DELETE', `/staff/api/staff/${encodeURIComponent(stfId)}`);
-      if (r.ok) { toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok'); loadStaffPane(); }
-      else { toast(r.data?.error || 'Failed', 'err'); btn.disabled = false; }
+      if (r.ok) { toast(lang() === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok'); loadStaffPane(); }
+      else      { toast(r.data?.error || 'Failed', 'err'); btn.disabled = false; }
     });
   });
 
-  // Save button
+  // ── Save All Changes button ───────────────────────────────────────────
   const saveBtn = document.getElementById('saveStfBtn');
   if (saveBtn && !saveBtn._bound) {
     saveBtn._bound = true;
     saveBtn.addEventListener('click', async () => {
       saveBtn.disabled = true;
-      saveBtn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
-      // collect schedule times from open bodies
-      STAFFLIST.forEach(s => {
+      saveBtn.textContent = lang() === 'el' ? 'Αποθήκευση…' : 'Saving…';
+      // Collect schedule times from open bodies.
+      state.STAFFLIST.forEach(s => {
         const startEl = document.querySelector(`[data-stf-start="${s.id}"]`);
-        const endEl = document.querySelector(`[data-stf-end="${s.id}"]`);
-        const body = document.getElementById(`sched-body-${s.id}`);
+        const endEl   = document.querySelector(`[data-stf-end="${s.id}"]`);
+        const body    = document.getElementById(`sched-body-${s.id}`);
         if (startEl && endEl && body && body.classList.contains('open')) {
-          if (!STAFF_SCHEDULES[s.id]) STAFF_SCHEDULES[s.id] = {};
-          if (!STAFF_SCHEDULES[s.id].workingHours) STAFF_SCHEDULES[s.id].workingHours = {};
-          STAFF_SCHEDULES[s.id].workingHours.start = startEl.value;
-          STAFF_SCHEDULES[s.id].workingHours.end = endEl.value;
-          if (!STAFF_SCHEDULES[s.id].workingDays) STAFF_SCHEDULES[s.id].workingDays = [...shopDays];
+          if (!state.STAFF_SCHEDULES[s.id]) state.STAFF_SCHEDULES[s.id] = {};
+          if (!state.STAFF_SCHEDULES[s.id].workingHours) state.STAFF_SCHEDULES[s.id].workingHours = {};
+          state.STAFF_SCHEDULES[s.id].workingHours.start = startEl.value;
+          state.STAFF_SCHEDULES[s.id].workingHours.end   = endEl.value;
+          if (!state.STAFF_SCHEDULES[s.id].workingDays) state.STAFF_SCHEDULES[s.id].workingDays = [...shopDays];
         }
       });
       const [assignRes, schedRes] = await Promise.all([
-        api('PUT', '/staff/api/staff-services', ASSIGN),
-        api('PUT', '/staff/api/staff-schedules', STAFF_SCHEDULES)
+        api('PUT', '/staff/api/staff-services',  state.ASSIGN),
+        api('PUT', '/staff/api/staff-schedules', state.STAFF_SCHEDULES),
       ]);
       saveBtn.disabled = false;
-      saveBtn.textContent = LANG === 'el' ? 'Αποθήκευση Αλλαγών' : 'Save All Changes';
-      if (!assignRes.ok || !schedRes.ok) toast(LANG === 'el' ? 'Αποτυχία' : 'Failed', 'err');
-      else toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
+      saveBtn.textContent = lang() === 'el' ? 'Αποθήκευση Αλλαγών' : 'Save All Changes';
+      if (!assignRes.ok || !schedRes.ok) toast(lang() === 'el' ? 'Αποτυχία' : 'Failed', 'err');
+      else                                toast(lang() === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok');
     });
   }
 }
 
 async function openProfileModal(staffId) {
-  const staff = STAFFLIST.find(s => s.id === staffId);
+  const staff = state.STAFFLIST.find(s => s.id === staffId);
   if (!staff) return;
   const locRes = await api('GET', '/staff/api/locations');
-  const locs = locRes.ok && Array.isArray(locRes.data) ? locRes.data : [];
+  const locs   = (locRes.ok && Array.isArray(locRes.data)) ? locRes.data : [];
   const html = `<div style="padding:1.2rem">
-    <h3 style="margin-bottom:1rem">${LANG === 'el' ? 'Προφίλ' : 'Profile'}: ${escapeHtml(staff.name)}</h3>
+    <h3 style="margin-bottom:1rem">${lang() === 'el' ? 'Προφίλ' : 'Profile'}: ${escapeHtml(staff.name)}</h3>
     <div class="field"><label>Photo URL</label><input type="url" id="prof_photo" value="${escapeAttr(staff.photo || '')}" placeholder="https://..."></div>
-    <p class="muted" style="font-size:0.75rem;margin-top:-0.5rem;margin-bottom:0.6rem">${LANG === 'el' ? 'Προτεινόμενο μέγεθος: 400×500px (4:5).' : 'Recommended: 400×500px (4:5 portrait).'}</p>
-    <div class="field"><label>Email (${LANG === 'el' ? 'για ειδοποιήσεις' : 'for notifications'})</label><input type="email" id="prof_email" value="${escapeAttr(staff.email || '')}" placeholder="staff@email.com"></div>
-    <div class="field"><label>${LANG === 'el' ? 'Τοποθεσία' : 'Location'}</label><select id="prof_loc"><option value="">—</option>${locs.map(l => `<option value="${l.id}"${staff.locationId===l.id?' selected':''}>${escapeHtml(l.name)}</option>`).join('')}</select></div>
-    <button class="btn" id="prof_save">${LANG === 'el' ? 'Αποθήκευση' : 'Save'}</button>
+    <p class="muted" style="font-size:0.75rem;margin-top:-0.5rem;margin-bottom:0.6rem">${lang() === 'el' ? 'Προτεινόμενο μέγεθος: 400×500px (4:5).' : 'Recommended: 400×500px (4:5 portrait).'}</p>
+    <div class="field"><label>Email (${lang() === 'el' ? 'για ειδοποιήσεις' : 'for notifications'})</label><input type="email" id="prof_email" value="${escapeAttr(staff.email || '')}" placeholder="staff@email.com"></div>
+    <div class="field"><label>${lang() === 'el' ? 'Τοποθεσία' : 'Location'}</label><select id="prof_loc"><option value="">—</option>${locs.map(l => `<option value="${l.id}"${staff.locationId===l.id?' selected':''}>${escapeHtml(l.name)}</option>`).join('')}</select></div>
+    <button class="btn" id="prof_save">${lang() === 'el' ? 'Αποθήκευση' : 'Save'}</button>
   </div>`;
   showModal(html);
   document.getElementById('prof_save').addEventListener('click', async () => {
     const btn = document.getElementById('prof_save');
     btn.disabled = true;
     const r = await api('PUT', `/staff/api/staff/${staffId}/profile`, {
-      photo: document.getElementById('prof_photo').value,
-      email: document.getElementById('prof_email').value,
-      locationId: document.getElementById('prof_loc').value
+      photo:      document.getElementById('prof_photo').value,
+      email:      document.getElementById('prof_email').value,
+      locationId: document.getElementById('prof_loc').value,
     });
     btn.disabled = false;
-    if (r.ok) { toast(LANG === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok'); closeModal(); loadStaffPane(); }
-    else toast(r.data?.error || 'Error', 'err');
+    if (r.ok) { toast(lang() === 'el' ? 'Αποθηκεύτηκε' : 'Saved', 'ok'); closeModal(); loadStaffPane(); }
+    else      { toast(r.data?.error || 'Error', 'err'); }
   });
 }
 

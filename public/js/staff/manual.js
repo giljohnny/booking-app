@@ -1,5 +1,5 @@
-// manual.js – manual booking form, customer search, pre-fill support
-import { api, toast, LANG, todayIso, escapeHtml, escapeAttr, ME } from './core.js';
+// manual.js — manual booking form, customer search, pre-fill support.
+import { state, lang, api, toast, escapeHtml, escapeAttr, todayIso } from './core.js';
 
 let mbInited = false;
 let _mbCustomers = [];
@@ -15,94 +15,105 @@ export function openManualBookingFor(opts) {
 export function initManualTab() {
   if (!mbInited) {
     mbInited = true;
-    const nameInp = document.getElementById('mb_name');
+    const nameInp   = document.getElementById('mb_name');
     const suggestBox = document.getElementById('mb_name_suggest');
-    nameInp.addEventListener('input', () => {
-      clearTimeout(_mbSuggestDebounce);
-      const q = nameInp.value.trim().toLowerCase();
-      if (q.length < 2) { suggestBox.style.display = 'none'; return; }
-      _mbSuggestDebounce = setTimeout(() => {
-        const matches = _mbCustomers.filter(c =>
-          (c.name && c.name.toLowerCase().includes(q)) ||
-          (c.email && c.email.toLowerCase().includes(q))
-        ).slice(0, 8);
-        if (!matches.length) { suggestBox.style.display = 'none'; return; }
-        suggestBox.innerHTML = matches.map(c => `
-          <div class="mb-suggest-item" style="padding:0.55rem 0.8rem;cursor:pointer;border-bottom:1px solid var(--line);font-size:0.88rem"
-               data-name="${escapeAttr(c.name)}" data-email="${escapeAttr(c.email || '')}" data-phone="${escapeAttr(c.phone || '')}">
-            <div style="font-family:var(--serif)">${escapeHtml(c.name)}</div>
-            <div style="font-family:var(--mono);font-size:0.72rem;color:var(--mu)">${escapeHtml(c.email || '')}${c.phone ? ' · ' + escapeHtml(c.phone) : ''}</div>
-          </div>`).join('');
-        suggestBox.style.display = 'block';
-        suggestBox.querySelectorAll('.mb-suggest-item').forEach(item => {
-          item.addEventListener('click', () => {
-            document.getElementById('mb_name').value = item.getAttribute('data-name');
-            document.getElementById('mb_email').value = item.getAttribute('data-email');
-            document.getElementById('mb_phone').value = item.getAttribute('data-phone');
-            suggestBox.style.display = 'none';
+    if (nameInp && suggestBox) {
+      nameInp.addEventListener('input', () => {
+        clearTimeout(_mbSuggestDebounce);
+        const q = nameInp.value.trim().toLowerCase();
+        if (q.length < 2) { suggestBox.style.display = 'none'; return; }
+        _mbSuggestDebounce = setTimeout(() => {
+          const matches = _mbCustomers.filter(c =>
+            (c.name  && c.name.toLowerCase().includes(q)) ||
+            (c.email && c.email.toLowerCase().includes(q))
+          ).slice(0, 8);
+          if (!matches.length) { suggestBox.style.display = 'none'; return; }
+          suggestBox.innerHTML = matches.map(c => `
+            <div class="mb-suggest-item" style="padding:0.55rem 0.8rem;cursor:pointer;border-bottom:1px solid var(--line);font-size:0.88rem"
+                 data-name="${escapeAttr(c.name)}" data-email="${escapeAttr(c.email || '')}" data-phone="${escapeAttr(c.phone || '')}">
+              <div style="font-family:var(--serif)">${escapeHtml(c.name)}</div>
+              <div style="font-family:var(--mono);font-size:0.72rem;color:var(--mu)">${escapeHtml(c.email || '')}${c.phone ? ' · ' + escapeHtml(c.phone) : ''}</div>
+            </div>`).join('');
+          suggestBox.style.display = 'block';
+          suggestBox.querySelectorAll('.mb-suggest-item').forEach(item => {
+            item.addEventListener('click', () => {
+              document.getElementById('mb_name').value  = item.getAttribute('data-name');
+              document.getElementById('mb_email').value = item.getAttribute('data-email');
+              document.getElementById('mb_phone').value = item.getAttribute('data-phone');
+              suggestBox.style.display = 'none';
+            });
           });
-        });
-      }, 150);
+        }, 150);
+      });
+      nameInp.addEventListener('blur', () => setTimeout(() => suggestBox.style.display = 'none', 200));
+    }
+    const mbBtn = document.getElementById('mb_btn');
+    if (mbBtn) mbBtn.addEventListener('click', () => submitManualBooking(false));
+
+    // Reload slots when the date / staff / service inputs change.
+    ['mb_date', 'mb_stf', 'mb_svc'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', loadManualSlots);
     });
-    nameInp.addEventListener('blur', () => setTimeout(() => suggestBox.style.display = 'none', 200));
-    // Bind create button
-    document.getElementById('mb_btn').addEventListener('click', () => submitManualBooking(false));
   }
-  // Always reload options and apply prefill when tab opens
+  // Always reload options and apply prefill when tab opens.
   reloadManualOptions();
 }
 
 async function reloadManualOptions() {
-  // Wait for ME to be ready
+  // Wait for ME to be ready (auth response).
   let tries = 0;
-  while (!window.ME && tries < 40) { await new Promise(r => setTimeout(r, 100)); tries++; }
+  while (!state.ME && tries < 40) { await new Promise(r => setTimeout(r, 100)); tries++; }
   const [svcRes, stfRes] = await Promise.all([
     api('GET', '/staff/api/services'),
-    api('GET', '/staff/api/staff-list')
+    api('GET', '/staff/api/staff-list'),
   ]);
   if (svcRes.ok) {
     const sel = document.getElementById('mb_svc');
     sel.innerHTML = svcRes.data.map(s => {
-      const name = LANG === 'el' && s.name_el ? s.name_el : s.name_en;
+      const name = lang() === 'el' && s.name_el ? s.name_el : s.name_en;
       return `<option value="${s.id}">${escapeHtml(name)} · ${s.duration}min · €${s.price}</option>`;
     }).join('');
   }
   if (stfRes.ok) {
     let list = stfRes.data;
-    if (window.ME && window.ME.role !== 'admin') list = list.filter(s => s.id === window.ME.id);
+    if (state.ME && state.ME.role !== 'admin') list = list.filter(s => s.id === state.ME.id);
     const sel = document.getElementById('mb_stf');
     sel.innerHTML = list.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
   }
-  // Apply prefill
+  // Apply prefill (if any) — set fields before slots load.
   if (_mbPrefill) {
     const p = _mbPrefill;
-    if (p.date) document.getElementById('mb_date').value = p.date;
-    if (p.staffId) document.getElementById('mb_stf').value = p.staffId;
-    if (p.serviceId) document.getElementById('mb_svc').value = p.serviceId;
-    if (p.customerName) document.getElementById('mb_name').value = p.customerName;
+    if (p.date)          document.getElementById('mb_date').value  = p.date;
+    if (p.staffId)       document.getElementById('mb_stf').value   = p.staffId;
+    if (p.serviceId)     document.getElementById('mb_svc').value   = p.serviceId;
+    if (p.customerName)  document.getElementById('mb_name').value  = p.customerName;
     if (p.customerEmail) document.getElementById('mb_email').value = p.customerEmail;
     if (p.customerPhone) document.getElementById('mb_phone').value = p.customerPhone;
-    if (p.time) document.getElementById('mb_time').setAttribute('data-prefill-time', p.time);
+    if (p.time)          document.getElementById('mb_time').setAttribute('data-prefill-time', p.time);
     _mbPrefill = null;
   }
+  // Ensure mb_date has a value before requesting slots.
+  const dateEl = document.getElementById('mb_date');
+  if (dateEl && !dateEl.value) dateEl.value = todayIso();
   loadManualSlots();
-  // Load customer list for autocomplete
+  // Load customer list for autocomplete.
   const custRes = await api('GET', '/staff/api/customers/search');
   if (custRes.ok) _mbCustomers = custRes.data || [];
 }
 
 async function loadManualSlots() {
-  const date = document.getElementById('mb_date').value;
+  const date    = document.getElementById('mb_date').value;
   const staffId = document.getElementById('mb_stf').value;
-  const svcId = document.getElementById('mb_svc').value;
-  const sel = document.getElementById('mb_time');
+  const svcId   = document.getElementById('mb_svc').value;
+  const sel     = document.getElementById('mb_time');
   if (!date || !staffId) { sel.innerHTML = '<option value="">—</option>'; return; }
   sel.innerHTML = '<option value="">loading…</option>';
   const res = await api('GET', `/staff/api/slots?date=${date}&staffId=${staffId}&serviceId=${svcId}`);
   if (!res.ok) { sel.innerHTML = '<option>error</option>'; return; }
   const avail = (res.data || []).filter(s => s.available);
   if (!avail.length) {
-    sel.innerHTML = `<option value="">${LANG === 'el' ? 'καμία διαθέσιμη ώρα' : 'no times available'}</option>`;
+    sel.innerHTML = `<option value="">${lang() === 'el' ? 'καμία διαθέσιμη ώρα' : 'no times available'}</option>`;
     return;
   }
   sel.innerHTML = avail.map(s => `<option value="${s.time}">${s.time}</option>`).join('');
@@ -127,49 +138,48 @@ async function loadManualSlots() {
 function submitManualBooking(matchReal) {
   const btn = document.getElementById('mb_btn');
   const body = {
-    customerName:  document.getElementById('mb_name').value.trim(),
-    customerEmail: document.getElementById('mb_email').value.trim() || null,
-    customerPhone: document.getElementById('mb_phone').value.trim() || null,
-    serviceId:     document.getElementById('mb_svc').value,
-    staffId:       document.getElementById('mb_stf').value,
-    date:          document.getElementById('mb_date').value,
-    time:          document.getElementById('mb_time').value,
-    notes:         document.getElementById('mb_notes').value.trim(),
-    source:        document.getElementById('mb_source').value || undefined,
-    sendEmail:     document.getElementById('mb_sendEmail').checked,
+    customerName:      document.getElementById('mb_name').value.trim(),
+    customerEmail:     document.getElementById('mb_email').value.trim() || null,
+    customerPhone:     document.getElementById('mb_phone').value.trim() || null,
+    serviceId:         document.getElementById('mb_svc').value,
+    staffId:           document.getElementById('mb_stf').value,
+    date:              document.getElementById('mb_date').value,
+    time:              document.getElementById('mb_time').value,
+    notes:             document.getElementById('mb_notes').value.trim(),
+    source:            document.getElementById('mb_source').value || undefined,
+    sendEmail:         document.getElementById('mb_sendEmail').checked,
     matchRealCustomer: !!matchReal,
   };
   const err = document.getElementById('mb_err');
   err.style.display = 'none';
   if (!body.customerName || !body.serviceId || !body.staffId || !body.date || !body.time) {
-    err.textContent = LANG === 'el' ? 'Συμπληρώστε τα υποχρεωτικά πεδία.' : 'Please fill all required fields.';
+    err.textContent = lang() === 'el' ? 'Συμπληρώστε τα υποχρεωτικά πεδία.' : 'Please fill all required fields.';
     err.style.display = 'flex';
     return;
   }
   btn.disabled = true;
-  btn.textContent = LANG === 'el' ? 'Δημιουργία…' : 'Creating…';
+  btn.textContent = lang() === 'el' ? 'Δημιουργία…' : 'Creating…';
   api('POST', '/staff/api/bookings', body).then(r => {
     btn.disabled = false;
-    btn.textContent = LANG === 'el' ? 'Δημιουργία' : 'Create Booking';
+    btn.textContent = lang() === 'el' ? 'Δημιουργία' : 'Create Booking';
     if (r.ok) {
-      toast(LANG === 'el' ? 'Κράτηση δημιουργήθηκε ✓' : 'Booking created ✓', 'ok');
-      // reset form
-      document.getElementById('mb_name').value = '';
-      document.getElementById('mb_email').value = '';
-      document.getElementById('mb_phone').value = '';
-      document.getElementById('mb_notes').value = '';
-      document.getElementById('mb_source').value = '';
+      toast(lang() === 'el' ? 'Κράτηση δημιουργήθηκε ✓' : 'Booking created ✓', 'ok');
+      document.getElementById('mb_name').value      = '';
+      document.getElementById('mb_email').value     = '';
+      document.getElementById('mb_phone').value     = '';
+      document.getElementById('mb_notes').value     = '';
+      document.getElementById('mb_source').value    = '';
       document.getElementById('mb_sendEmail').checked = false;
       loadManualSlots();
       return;
     }
     if (r.status === 409 && r.data && r.data.code === 'EMAIL_OWNED_BY_REAL_USER') {
-      const msg = LANG === 'el'
+      const msg = lang() === 'el'
         ? 'Αυτό το email ανήκει σε εγγεγραμμένο πελάτη. Θέλετε να γίνει η κράτηση στον λογαριασμό του;'
         : 'This email belongs to a registered customer. Attach the booking to their account?';
       if (confirm(msg)) submitManualBooking(true);
       else {
-        err.textContent = LANG === 'el' ? 'Αλλάξτε το email ή επιβεβαιώστε για να συνεχίσετε.' : 'Change the email or confirm to continue.';
+        err.textContent = lang() === 'el' ? 'Αλλάξτε το email ή επιβεβαιώστε για να συνεχίσετε.' : 'Change the email or confirm to continue.';
         err.style.display = 'flex';
       }
       return;
@@ -178,8 +188,3 @@ function submitManualBooking(matchReal) {
     err.style.display = 'flex';
   });
 }
-
-['mb_date', 'mb_stf', 'mb_svc'].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener('change', loadManualSlots);
-});

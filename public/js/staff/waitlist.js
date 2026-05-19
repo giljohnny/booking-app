@@ -1,5 +1,5 @@
-// waitlist.js – draggable waitlist, book, remove
-import { api, toast, LANG, escapeHtml, escapeAttr } from './core.js';
+// waitlist.js — draggable waitlist, book, remove.
+import { lang, api, toast, escapeHtml, escapeAttr } from './core.js';
 import { openManualBookingFor } from './manual.js';
 
 let _waitlistItems = [];
@@ -18,13 +18,13 @@ export async function loadWaitlistView() {
 function renderWaitlist() {
   const box = document.getElementById('waitlistBox');
   if (!_waitlistItems.length) {
-    box.innerHTML = `<p class="muted">${LANG === 'el' ? 'Κανένας στη λίστα.' : 'No one on the waitlist.'}</p>`;
+    box.innerHTML = `<p class="muted">${lang() === 'el' ? 'Κανένας στη λίστα.' : 'No one on the waitlist.'}</p>`;
     return;
   }
-  const saveLbl = LANG === 'el' ? 'Αποθήκευση σειράς' : 'Save order';
-  const bookLbl = LANG === 'el' ? 'Κράτηση' : 'Book';
-  const rmLbl   = LANG === 'el' ? 'Αφαίρεση'  : 'Remove';
-  const dragHint = LANG === 'el' ? 'Σύρετε για αναδιάταξη' : 'Drag rows to reorder';
+  const saveLbl  = lang() === 'el' ? 'Αποθήκευση σειράς' : 'Save order';
+  const bookLbl  = lang() === 'el' ? 'Κράτηση'           : 'Book';
+  const rmLbl    = lang() === 'el' ? 'Αφαίρεση'          : 'Remove';
+  const dragHint = lang() === 'el' ? 'Σύρετε για αναδιάταξη' : 'Drag rows to reorder';
   const head = `<div class="wl-head">
     <span class="muted" style="font-size:0.8rem">${dragHint}</span>
     <button class="btn btn-sm" id="wlSaveOrderBtn" style="width:auto"${_waitlistDirty ? '' : ' disabled'}>${saveLbl}</button>
@@ -41,7 +41,7 @@ function renderWaitlist() {
         <div class="wl-meta">${escapeHtml(w.date || '')} · ${escapeHtml(w.time || '')}</div>
       </div>
       <div class="wl-actions">
-        <button class="btn btn-sm" data-act="book" data-i="${i}" style="width:auto">${bookLbl}</button>
+        <button class="btn btn-sm"           data-act="book"   data-i="${i}" style="width:auto">${bookLbl}</button>
         <button class="btn btn-sm btn-ghost" data-act="remove" data-i="${i}" style="width:auto;color:var(--er)">${rmLbl}</button>
       </div>
     </div>`;
@@ -50,18 +50,19 @@ function renderWaitlist() {
 
   const saveBtn = document.getElementById('wlSaveOrderBtn');
   saveBtn.addEventListener('click', async () => {
-    saveBtn.disabled = true;
-    saveBtn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
-    const r = await api('PUT', '/staff/api/waitlist/order', _waitlistItems.map((w,i) => ({ id: w.id, position: i })));
+    saveBtn.disabled    = true;
+    saveBtn.textContent = lang() === 'el' ? 'Αποθήκευση…' : 'Saving…';
+    const r = await api('PUT', '/staff/api/waitlist/order',
+      _waitlistItems.map((w, i) => ({ id: w.id, position: i })));
     if (r.ok) {
-      _waitlistDirty = false;
-      toast(LANG === 'el' ? 'Σειρά αποθηκεύτηκε' : 'Order saved', 'ok');
+      _waitlistDirty      = false;
+      toast(lang() === 'el' ? 'Σειρά αποθηκεύτηκε' : 'Order saved', 'ok');
       saveBtn.textContent = saveLbl;
-      saveBtn.disabled = true;
+      saveBtn.disabled    = true;
     } else {
       toast(r.data?.error || 'Failed', 'err');
       saveBtn.textContent = saveLbl;
-      saveBtn.disabled = false;
+      saveBtn.disabled    = false;
     }
   });
 
@@ -77,12 +78,12 @@ function renderWaitlist() {
           customerName: w.userName, customerEmail: w.userEmail, customerPhone: w.userPhone,
         });
       } else {
-        if (!confirm(LANG === 'el' ? 'Αφαίρεση από τη λίστα;' : 'Remove from waitlist?')) return;
+        if (!confirm(lang() === 'el' ? 'Αφαίρεση από τη λίστα;' : 'Remove from waitlist?')) return;
         const r = await api('DELETE', `/staff/api/waitlist/${encodeURIComponent(w.id)}`);
         if (r.ok) {
           _waitlistItems.splice(i, 1);
           renderWaitlist();
-          toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok');
+          toast(lang() === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok');
         } else {
           toast(r.data?.error || 'Failed', 'err');
         }
@@ -90,7 +91,7 @@ function renderWaitlist() {
     });
   });
 
-  // Drag-and-drop reordering
+  // Drag-and-drop reordering.
   let draggingIdx = null;
   box.querySelectorAll('.wl-row').forEach(row => {
     row.addEventListener('dragstart', (e) => {
@@ -98,9 +99,9 @@ function renderWaitlist() {
       row.classList.add('wl-dragging');
       try { e.dataTransfer.setData('text/plain', draggingIdx); } catch(_) {}
     });
-    row.addEventListener('dragend', () => { row.classList.remove('wl-dragging'); });
-    row.addEventListener('dragover', (e) => { e.preventDefault(); row.classList.add('wl-over'); });
-    row.addEventListener('dragleave', () => { row.classList.remove('wl-over'); });
+    row.addEventListener('dragend',   () => row.classList.remove('wl-dragging'));
+    row.addEventListener('dragover',  (e) => { e.preventDefault(); row.classList.add('wl-over'); });
+    row.addEventListener('dragleave', () => row.classList.remove('wl-over'));
     row.addEventListener('drop', (e) => {
       e.preventDefault();
       row.classList.remove('wl-over');
