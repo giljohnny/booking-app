@@ -1,4 +1,4 @@
-// analytics.js
+// analytics.js – full analytics (chart, stats)
 import { api, LANG, escapeHtml } from './core.js';
 
 export async function loadAnalyticsV2() {
@@ -17,7 +17,7 @@ export async function loadAnalyticsV2() {
 async function fetchAnalytics(fromDate, toDate) {
   document.getElementById('an_staffCards').innerHTML = '<div class="spinner"></div>';
   ['an_totalRev','an_totalBk','an_avgRev','an_cancelled','an_noshow','an_newcust'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = '…'; });
-  const r = await api(`/staff/api/analytics?from=${fromDate}&to=${toDate}`);
+  const r = await api('GET', `/staff/api/analytics?from=${fromDate}&to=${toDate}`);
   if (r.status === 401) { location.href = '/staff/login'; return; }
   if (!r.ok) {
     document.getElementById('an_staffCards').innerHTML = `<p class="muted" style="color:var(--er)">${r.data?.error || 'Failed'}</p>`;
