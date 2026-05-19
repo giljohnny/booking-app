@@ -63,6 +63,38 @@ function attachReqCache(req, _res, next) {
   next();
 }
 
+// Fire-and-forget: notify a staff member by email about a booking event,
+// if their staff record has an email address set. Never throws.
+async function notifyStaffByEmail(shopId, staffId, eventType, booking) {
+  try {
+    const staff = await db.getStaffById(shopId, staffId);
+    if (!staff || !staff.email) return;
+    const [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
+    const subjPrefix = ({
+      new_booking:    'New Booking',
+      cancelled:      'Booking Cancelled',
+      status_changed: 'Booking Updated',
+      waitlist_joined:'New Waitlist Entry',
+    })[eventType] || 'Booking Update';
+    // Reuse the existing customer email layout, but addressed to staff.
+    // We piggy-back on sendBookingConfirmation's template structure by passing
+    // a synthetic booking with userName=staff name + a notes preface.
+    const staffBooking = {
+      ...booking,
+      userName:  staff.name,
+      userEmail: staff.email,
+      notes:     `[${subjPrefix}] Customer: ${booking.userName || '—'}${booking.userPhone ? ' · ' + booking.userPhone : ''}${booking.notes ? '\nNote: ' + booking.notes : ''}`,
+    };
+    if (eventType === 'cancelled') {
+      await email.sendBookingCancellation(staffBooking, cfg.businessName + ' (Staff)', emailCfg);
+    } else {
+      await email.sendBookingConfirmation(staffBooking, cfg.businessName + ' (Staff)', emailCfg);
+    }
+  } catch (e) {
+    console.error('[email] staff notify failed:', e.message);
+  }
+}
+
 app.use(async (req, res, next) => {
   req.shopId =
     req.headers['x-shop-id'] ||
@@ -141,7 +173,12 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
           user.googleId = profile.id;
           user.avatar   = profile.photos?.[0]?.value || user.avatar;
           user.provider = 'google';
+          // Don't propagate marketingConsent here — leave it as DB has it.
+          // (saveUser only writes the column if marketingConsent is explicitly defined.)
+          const consentBackup = user.marketingConsent;
+          delete user.marketingConsent;
           await db.saveUser(user);
+          user.marketingConsent = consentBackup;
         } else {
           user = {
             id:        uuidv4(),
@@ -151,6 +188,7 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
             googleId:  profile.id,
             avatar:    profile.photos?.[0]?.value || null,
             provider:  'google',
+            marketingConsent: false,
             createdAt: new Date().toISOString(),
           };
           await db.saveUser(user);
@@ -297,7 +335,7 @@ app.get('/api/me', async (req, res) => {
 
 app.put('/api/me', requireUser, async (req, res) => {
   try {
-    const { name, phone } = req.body;
+    const { name, phone, marketingConsent } = req.body;
     const update = {};
     if (typeof name === 'string') {
       const trimmed = name.trim();
@@ -310,6 +348,9 @@ app.put('/api/me', requireUser, async (req, res) => {
       if (trimmed.length > 30)
         return res.status(400).json({ error: 'Phone too long.' });
       update.phone = trimmed || null;
+    }
+    if (typeof marketingConsent === 'boolean') {
+      update.marketingConsent = marketingConsent;
     }
     await db.updateUserFields(req.currentUser.id, update);
     const fresh = await db.getUserById(req.currentUser.id);
@@ -654,6 +695,10 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
       time: booking.time,
     });
   } catch (e) { console.error('[notification] Failed to create:', e.message); }
+
+  // Email the staff member if they have an address configured (fire-and-forget)
+  notifyStaffByEmail(shopId, booking.staffId, 'new_booking', booking)
+    .catch(e => console.error('[email] staff new-booking notify failed:', e.message));
   
   return { booking, svc, stf };
 }
@@ -795,6 +840,14 @@ app.delete('/api/bookings/:id', requireUser, async (req, res) => {
         .catch(e => console.error('[email] cancellation failed:', e.message));
     }
 
+    // Notify the assigned staff by email + in-app
+    notifyStaffByEmail(req.shopId, booking.staffId, 'cancelled', booking)
+      .catch(e => console.error('[email] staff cancel notify failed:', e.message));
+    db.createNotification(req.shopId, booking.staffId, 'booking_cancelled', {
+      bookingId: booking.id, customerName: booking.userName,
+      service: booking.serviceName, date: booking.date, time: booking.time,
+    }).catch(e => console.error('[notification] cancel failed:', e.message));
+
     triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
       .catch(e => console.error('[waitlist] trigger (user cancel) failed:', e.message));
 
@@ -899,6 +952,10 @@ app.patch('/staff/api/bookings/:id', requireStaff, async (req, res) => {
         email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
           .catch(e => console.error('[email] staff-cancel notification failed:', e.message));
       }
+      // Email assigned staff that THEIR booking got cancelled
+      notifyStaffByEmail(req.shopId, booking.staffId, 'cancelled', booking)
+        .catch(e => console.error('[email] staff cancel-by-staff notify failed:', e.message));
+
       triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
         .catch(e => console.error('[waitlist] trigger (staff cancel) failed:', e.message));
     }
@@ -1159,6 +1216,20 @@ app.get('/staff/api/locations', requireStaff, async (req, res) => {
     }
     console.error('[locations GET]', err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Public read-only — booking page lists staff locations to customers.
+// Returns only display-safe fields (no admin fields like maps_url manual).
+app.get('/api/locations', async (req, res) => {
+  try {
+    const locations = await db.getLocations(req.shopId);
+    res.json(locations.map(l => ({
+      id: l.id, name: l.name, address: l.address || '', phone: l.phone || null,
+    })));
+  } catch (err) {
+    // Graceful: missing table → empty list, customer just sees no location chip
+    res.json([]);
   }
 });
 
