@@ -28,6 +28,7 @@ var FLAG_GR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 18">' +
 
 function setLang(lang) {
   LANG = lang;
+  window.LANG = lang;          // keep ES-module consumers in sync
   localStorage.setItem('lang', lang);
   document.querySelectorAll('[data-en]').forEach(function (el) {
     var val = lang === 'el' ? el.getAttribute('data-el') : el.getAttribute('data-en');
@@ -82,6 +83,13 @@ function setLangText(el, en, el_) {
 }
 window.t = t;
 window.setLangText = setLangText;
+// Explicit exports for ES modules — top-level `var`/`function` in a classic
+// script become globals implicitly, but explicit is safer (strict-mode hosts,
+// future migrations, IDE tooling, etc.).
+window.setLang = setLang;
+window.LANG    = LANG;          // initial value; setLang() updates window.LANG
+window.FLAG_GB = FLAG_GB;
+window.FLAG_GR = FLAG_GR;
 
 // ── API helper ─────────────────────────────────────────────────────────────
 // 15-second timeout so the UI never spins forever on a hung request.
@@ -121,6 +129,7 @@ function api(method, url, body) {
     return { ok: false, status: 0, data: { error: msg } };
   });
 }
+window.api = api;             // expose for ES-module consumers
 
 // ── Toast queue (prevents stacking) ───────────────────────────────────────
 var _toastQueue = [];
@@ -129,6 +138,7 @@ function toast(msg, kind) {
   _toastQueue.push({ msg: msg, kind: kind || 'ok' });
   if (!_toastActive) _nextToast();
 }
+window.toast = toast;         // expose for ES-module consumers
 function _nextToast() {
   if (!_toastQueue.length) { _toastActive = false; return; }
   _toastActive = true;
