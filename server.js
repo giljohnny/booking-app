@@ -129,6 +129,64 @@ app.use(session({
   },
 }));
 if (passport) { app.use(passport.initialize()); app.use(passport.session()); }
+
+// ── CSRF (double-submit cookie pattern) ───────────────────────────────────
+// On each request: parse cookies, ensure the session has a CSRF token,
+// mirror it to a readable cookie so the client JS can echo it back in
+// `x-csrf-token`. On state-changing requests: require header to match.
+// Exempt: auth endpoints (no session yet) and Google OAuth callback.
+const crypto = require('crypto');
+const CSRF_COOKIE = 'csrf_token';
+const CSRF_EXEMPT = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/logout',
+  '/staff/login',
+  '/auth/google',
+  '/auth/google/callback',
+  '/api/reviews/submit',   // token-gated already (one-time URL)
+]);
+// 1. Lightweight cookie parser — runs before CSRF middleware reads req.cookies.
+//    Avoids pulling in cookie-parser just for one cookie.
+app.use((req, _res, next) => {
+  if (!req.cookies) {
+    req.cookies = {};
+    const raw = req.headers.cookie || '';
+    raw.split(';').forEach(p => {
+      const i = p.indexOf('=');
+      if (i > 0) req.cookies[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+    });
+  }
+  next();
+});
+// 2. Issue / refresh the CSRF token (paired with the session).
+app.use((req, res, next) => {
+  if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(24).toString('hex');
+  }
+  // Mirror to a JS-readable cookie. NOT httpOnly — the whole point is the
+  // browser's JS reads it and echoes it in a header.
+  if (req.cookies[CSRF_COOKIE] !== req.session.csrfToken) {
+    res.cookie(CSRF_COOKIE, req.session.csrfToken, {
+      httpOnly: false,
+      secure:   IS_PROD,
+      sameSite: 'lax',
+      maxAge:   7 * 24 * 60 * 60 * 1000,
+    });
+  }
+  next();
+});
+// 3. Enforce on state-changing requests.
+app.use((req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  if (CSRF_EXEMPT.has(req.path)) return next();
+  const header = req.headers['x-csrf-token'];
+  if (!header || header !== req.session.csrfToken) {
+    return res.status(403).json({ error: 'CSRF token invalid or missing.' });
+  }
+  next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 const rlBuckets = new Map();
@@ -1665,9 +1723,55 @@ async function runReviewEmailJob() {
   }
 }
 
+// ── 24-hour booking reminder job ────────────────────────────────────────
+const REMINDER_POLL_MINUTES = parseInt(process.env.REMINDER_POLL_MINUTES) || 15;
+
+async function runReminderJob() {
+  try {
+    const due = await db.getBookingsPendingReminder();
+    if (!due.length) return;
+    console.log('[reminder-job] Sending', due.length, 'reminder(s)');
+
+    // Group by shop so we fetch each shop's config + email config once.
+    const byShop = new Map();
+    for (const b of due) {
+      if (!byShop.has(b.shopId)) byShop.set(b.shopId, []);
+      byShop.get(b.shopId).push(b);
+    }
+    for (const [shopId, bookings] of byShop) {
+      let cfg, emailCfg;
+      try {
+        [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
+      } catch (e) {
+        console.error('[reminder-job] config load failed for', shopId, e.message);
+        continue;
+      }
+      for (const booking of bookings) {
+        if (!booking.userEmail || db.isPlaceholderEmail(booking.userEmail)) {
+          // Walk-in / no real email — still mark sent so we don't keep retrying
+          await db.markReminderSent(shopId, booking.id).catch(() => {});
+          continue;
+        }
+        try {
+          await email.sendBookingReminder(booking, cfg.businessName, emailCfg);
+          await db.markReminderSent(shopId, booking.id);
+        } catch (e) {
+          console.error('[reminder-job] Send failed for', booking.id, ':', e.message);
+          // No retry counter for reminders — they're tiny + the next poll
+          // will pick the booking up again anyway, until the appointment passes.
+        }
+      }
+    }
+  } catch (e) {
+    console.error('[reminder-job] Top-level error:', e.message);
+  }
+}
+
 if (process.env.NODE_ENV !== 'test') {
   setInterval(runReviewEmailJob, REVIEW_EMAIL_POLL_MINUTES * 60 * 1000).unref();
   setTimeout(runReviewEmailJob, 30 * 1000).unref();
+  setInterval(runReminderJob, REMINDER_POLL_MINUTES * 60 * 1000).unref();
+  setTimeout(runReminderJob, 45 * 1000).unref();
 }
 
 function servePublic(file) {
