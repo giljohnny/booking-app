@@ -70,21 +70,21 @@
 .carousel-track {
   position: relative;
   user-select: none;
-  height: 420px;
+  height: 520px;
 }
 @media (min-width: 720px) {
-  .carousel-track { height: 460px; }
+  .carousel-track { height: 600px; }
 }
 @media (max-width: 380px) {
-  .carousel-track { height: 380px; }
+  .carousel-track { height: 460px; }
 }
 
 /* Each card is absolutely positioned; states (.center/.prev/.next/.far)
    set the transform that moves them around the perspective plane. */
 .staff-card-3d {
   position: absolute; top: 0; left: 50%;
-  width: 240px;
-  margin-left: -120px;
+  width: 300px;
+  margin-left: -150px;
   transition:
     transform 0.5s cubic-bezier(.22,.68,0,1.15),
     opacity   0.35s ease,
@@ -92,8 +92,11 @@
   cursor: pointer;
   transform-style: preserve-3d;
 }
+@media (min-width: 720px) {
+  .staff-card-3d { width: 340px; margin-left: -170px; }
+}
 @media (max-width: 380px) {
-  .staff-card-3d { width: 210px; margin-left: -105px; }
+  .staff-card-3d { width: 260px; margin-left: -130px; }
 }
 .staff-card-3d .card-inner {
   background: var(--cardBg);
@@ -143,25 +146,25 @@
 
 /* TEXT — minimal, tight. Smaller than the photo. ──────────────────── */
 .staff-card-3d .card-body {
-  padding: 0.7rem 0.85rem 0.85rem;
+  padding: 0.85rem 1rem 1rem;
   text-align: left;
 }
 .staff-card-3d .c-name {
   font-family: var(--sans); font-weight: 500;
-  font-size: 1.05rem; line-height: 1.15;
+  font-size: 1.2rem; line-height: 1.15;
   letter-spacing: -0.01em; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .staff-card-3d .c-title {
-  font-family: var(--mono); font-size: 0.6rem;
+  font-family: var(--mono); font-size: 0.65rem;
   letter-spacing: 0.18em; text-transform: uppercase; color: var(--mu);
-  margin-top: 3px;
+  margin-top: 4px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .staff-card-3d .c-rating {
   display: flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 0.74rem; color: var(--ink);
-  margin-top: 5px;
+  font-family: var(--mono); font-size: 0.8rem; color: var(--ink);
+  margin-top: 6px;
 }
 .staff-card-3d .c-rating .stars { color: var(--purple); }
 .staff-card-3d .c-rating .count { color: var(--mu); font-size: 0.66rem; }
@@ -381,53 +384,6 @@
   letter-spacing: 0.2em; text-transform: uppercase; color: var(--mu);
   display: block; margin-top: 0.4rem;
 }
-
-/* ── Sticky confirm bar (desktop fix for "Confirm hidden at 100% zoom"):
-   when the user has reached the time step AND picked a time, a slim bar
-   appears at the bottom of the viewport with the Confirm button. NOT a
-   summary/cart — just the action, always reachable. */
-.confirm-stick {
-  position: fixed;
-  left: 0; right: 0;
-  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom));
-  z-index: 40;
-  background: var(--paper);
-  border-top: 1px solid var(--lineHard);
-  padding: 0.75rem 1.2rem calc(0.75rem + env(safe-area-inset-bottom));
-  display: none;
-  align-items: center; gap: 1rem;
-  box-shadow: 0 -10px 28px rgba(10,10,13,0.08);
-  transform: translateY(110%);
-  transition: transform 0.25s cubic-bezier(.2,.6,.2,1);
-}
-.confirm-stick.on {
-  display: flex;
-  transform: none;
-}
-.confirm-stick .cs-info {
-  flex: 1; min-width: 0;
-  display: flex; flex-direction: column; gap: 2px;
-}
-.confirm-stick .cs-when {
-  font-family: var(--sans); font-weight: 500; font-size: 0.98rem;
-  letter-spacing: -0.005em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.confirm-stick .cs-when em { font-style: normal; color: var(--purple); }
-.confirm-stick .cs-meta {
-  font-family: var(--mono); font-size: 0.64rem;
-  letter-spacing: 0.04em; color: var(--mu);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.confirm-stick .btn {
-  width: auto; flex-shrink: 0;
-  padding: 0.75rem 1.4rem;
-  min-height: 46px;
-}
-@media (min-width: 720px) {
-  .confirm-stick { left: 50%; transform: translateX(-50%) translateY(110%); max-width: 560px; width: 100%; border: 1px solid var(--lineHard); }
-  .confirm-stick.on { transform: translateX(-50%); }
-}
 </style>
 </head>
 <body>
@@ -494,17 +450,6 @@
               data-en="Confirm Booking" data-el="Επιβεβαίωση Κράτησης">Confirm Booking</button>
     </div>
   </section>
-
-  <!-- Minimal sticky confirm bar: shown when a time is picked, so the
-       Confirm action is always reachable even on a short desktop window. -->
-  <div class="confirm-stick" id="confirmStick" aria-hidden="true">
-    <div class="cs-info">
-      <span class="cs-when" id="csWhen"></span>
-      <span class="cs-meta" id="csMeta"></span>
-    </div>
-    <button class="btn" id="confirmStickBtn"
-            data-en="Confirm Booking" data-el="Επιβεβαίωση Κράτησης">Confirm Booking</button>
-  </div>
 
   <button class="cart-fab" id="cartFab">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6 h15 l-2 9 H8 z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M6 6 L4 3 H2"/></svg>
@@ -769,6 +714,32 @@ function bindCarouselEvents(){
   });
 }
 var calViewMonth=null;var calViewYear=null;
+// True when ISO `iso` falls on a day the SELECTED stylist doesn't work, OR
+// inside one of their time-off ranges. We accept several common shapes for
+// the staff record — workingDays (ISO Mon=1…Sun=7), timeOff as either an
+// array of ISO dates or array of {start,end} ranges. If none of these are
+// present we conservatively return false (= treat as available), so the
+// behaviour matches the old code on backends that don't expose this data.
+function isStaffOffOn(iso){
+  var st=state.selectedStaff;if(!st)return false;
+  // Per-stylist working days
+  if(Array.isArray(st.workingDays)&&st.workingDays.length){
+    var d=new Date(iso+'T12:00');
+    var dow=d.getDay();var isoDow=dow===0?7:dow;
+    if(st.workingDays.indexOf(isoDow)===-1)return true;
+  }
+  // Time off — supports flat date array or [{start,end}] ranges
+  var off=st.timeOff||st.daysOff||st.unavailableDates;
+  if(Array.isArray(off)){
+    for(var i=0;i<off.length;i++){
+      var e=off[i];
+      if(typeof e==='string'){if(e===iso)return true;}
+      else if(e&&e.start&&e.end){if(iso>=e.start&&iso<=e.end)return true;}
+      else if(e&&e.date){if(e.date===iso)return true;}
+    }
+  }
+  return false;
+}
 function loadDates(){
   var box=document.getElementById('calPicker');
   var today=new Date();var todayIso=today.toISOString().split('T')[0];
@@ -804,13 +775,14 @@ function loadDates(){
     var iso=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
     var dow=dt.getDay();var isoDow=dow===0?7:dow;
     var closed=state.workDays.indexOf(isoDow)===-1;
+    var staffOff=isStaffOffOn(iso);
     var isPast=iso<todayIso;
     var isToday=iso===todayIso;
     var isSel=state.selectedDate===iso;
     var cls='cal-day';
     if(isToday)cls+=' today';
     if(isSel)cls+=' on';
-    if(closed||isPast)cls+=' disabled';
+    if(closed||isPast||staffOff)cls+=' disabled';
     html+='<div class="'+cls+'" data-date="'+iso+'">'+d+'</div>';
   }
   // Trailing blanks
@@ -864,13 +836,6 @@ function showConfirm(){
   var card=document.getElementById('confirmCard');
   card.style.display='block';
 
-  // Sticky bar — small recap + Confirm. Always reachable.
-  var stick=document.getElementById('confirmStick');
-  document.getElementById('csWhen').innerHTML=fmtDateLong(state.selectedDate)+' · <em>'+state.selectedTime+'</em>';
-  document.getElementById('csMeta').textContent=svcName+' · '+state.selectedStaff.name;
-  stick.classList.add('on');
-  stick.setAttribute('aria-hidden','false');
-
   // Scroll the inline card into view so user sees the picks (mobile + desktop)
   setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'nearest'});},50);
 }
@@ -878,17 +843,14 @@ function showConfirm(){
 function hideConfirm(){
   var card=document.getElementById('confirmCard');
   if(card)card.style.display='none';
-  var stick=document.getElementById('confirmStick');
-  if(stick){stick.classList.remove('on');stick.setAttribute('aria-hidden','true');}
 }
 
 function doConfirm(){
   var btn=document.getElementById('confirmBtn');
-  var stickBtn=document.getElementById('confirmStickBtn');
   if(!(state.selectedSvc&&state.selectedStaff&&state.selectedDate&&state.selectedTime))return;
-  btn.disabled=true;stickBtn.disabled=true;
+  btn.disabled=true;
   var label=LANG==='el'?'Κράτηση…':'Booking…';
-  btn.textContent=label;stickBtn.textContent=label;
+  btn.textContent=label;
   api('POST','/api/bookings',{
     serviceId:state.selectedSvc.id,
     staffId:state.selectedStaff.id,
@@ -898,16 +860,15 @@ function doConfirm(){
   }).then(function(r){
     if(r.ok){location.href='/my-bookings?booked=1';}
     else{
-      btn.disabled=false;stickBtn.disabled=false;
+      btn.disabled=false;
       var lbl=LANG==='el'?'Επιβεβαίωση Κράτησης':'Confirm Booking';
-      btn.textContent=lbl;stickBtn.textContent=lbl;
+      btn.textContent=lbl;
       toast(r.data.error||(LANG==='el'?'Αποτυχία κράτησης':'Booking failed'),'err');
       if(r.status===409)loadSlots();
     }
   });
 }
 document.getElementById('confirmBtn').addEventListener('click',doConfirm);
-document.getElementById('confirmStickBtn').addEventListener('click',doConfirm);
 function inCart(time){return state.cart.some(function(c){return c.serviceId===state.selectedSvc.id&&c.staffId===state.selectedStaff.id&&c.date===state.selectedDate&&c.time===time;});}
 function toggleCart(time){if(!state.selectedSvc||!state.selectedStaff||!state.selectedDate)return;var idx=state.cart.findIndex(function(c){return c.serviceId===state.selectedSvc.id&&c.staffId===state.selectedStaff.id&&c.date===state.selectedDate&&c.time===time;});if(idx>=0){state.cart.splice(idx,1);toast(LANG==='el'?'Αφαιρέθηκε':'Removed');}else{if(state.cart.length>=20){toast(LANG==='el'?'Μέγιστο 20 στη λίστα':'Max 20 in waitlist','err');return;}state.cart.push({serviceId:state.selectedSvc.id,serviceName_en:state.selectedSvc.name_en,serviceName_el:state.selectedSvc.name_el,staffId:state.selectedStaff.id,staffName:state.selectedStaff.name,date:state.selectedDate,time:time});toast(LANG==='el'?'+ Στη λίστα αναμονής':'+ Added to waitlist');}saveCart();updateFab();}
 function updateFab(){document.getElementById('cartBadge').textContent=state.cart.length;document.getElementById('cartFab').classList.toggle('on',state.cart.length>0);}

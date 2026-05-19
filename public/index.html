@@ -119,7 +119,14 @@
 
 .map-fallback { padding: 1rem; text-align: left; }
 
-body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); }
+/* Bottom padding: account for the fixed tab-nav AND leave breathing room so
+   the last card (map + Open in Maps button) is fully scrollable into view
+   on desktop. Without the extra margin the map footer sat directly above
+   the tab nav and the action button was clipped. */
+body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 2.5rem); }
+@media (min-width: 720px) {
+  body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 3.5rem); }
+}
 </style>
 </head>
 <body>
@@ -239,33 +246,62 @@ api('GET', '/api/config/public').then(function (r) {
   var hasCoords  = c.lat != null && c.lng != null;
   var hasAddress = !!(c.address && c.address.trim());
 
-  // Update today's hours from config — but only if today is a working day.
-  // Falls back to "Closed today" otherwise so customers aren't misled.
+  // Update today's hours from config. We show "Open <start — end>" only when
+  // BOTH conditions hold: today is a working day AND the current time is
+  // within working hours. Otherwise the badge reads "Closed" (or "Closed today"
+  // when the shop won't open at all today).
   (function showTodayHours() {
     var hoursEl = document.getElementById('todayHours');
     var openEl  = document.querySelector('.today-open .open-word');
     if (!hoursEl) return;
-    // Compute ISO weekday for today using the shop timezone when available.
+    // Compute ISO weekday + current HH:MM for the shop timezone when available.
     // ISO: Mon=1 … Sun=7 (matches workingDays storage).
     var tz = c.timezone || undefined;
-    var dow;
+    var dow, nowMins;
     try {
       var wd = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(new Date());
       var map = { Sun: 7, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
       dow = map[wd] || new Date().getDay() || 7;
+      var hm = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+      var hmParts = hm.split(':');
+      nowMins = (+hmParts[0]) * 60 + (+hmParts[1]);
     } catch (e) {
-      var d = new Date().getDay();
-      dow = d === 0 ? 7 : d;
+      var d = new Date();
+      var jd = d.getDay();
+      dow = jd === 0 ? 7 : jd;
+      nowMins = d.getHours() * 60 + d.getMinutes();
     }
     var workDays = Array.isArray(c.workingDays) ? c.workingDays : [1,2,3,4,5,6];
-    var isOpen = workDays.indexOf(dow) !== -1;
-    if (isOpen && c.workingHours && c.workingHours.start && c.workingHours.end) {
+    var isWorkDay = workDays.indexOf(dow) !== -1;
+    var hasHours = c.workingHours && c.workingHours.start && c.workingHours.end;
+
+    function parseHM(s) {
+      var p = String(s).split(':');
+      return (+p[0]) * 60 + (+p[1]);
+    }
+
+    var withinHours = false;
+    if (isWorkDay && hasHours) {
+      var startM = parseHM(c.workingHours.start);
+      var endM   = parseHM(c.workingHours.end);
+      withinHours = nowMins >= startM && nowMins < endM;
+    }
+
+    if (withinHours) {
       hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
       if (openEl) {
         openEl.textContent = LANG === 'el' ? 'Ανοιχτά' : 'Open';
         openEl.style.color = '';
       }
+    } else if (isWorkDay && hasHours) {
+      // Working day, but outside today's hours (before opening or after closing).
+      hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
+      if (openEl) {
+        openEl.textContent = LANG === 'el' ? 'Κλειστά' : 'Closed';
+        openEl.style.color = 'var(--er)';
+      }
     } else {
+      // Day off entirely.
       hoursEl.textContent = '';
       if (openEl) {
         openEl.textContent = LANG === 'el' ? 'Κλειστά σήμερα' : 'Closed today';
