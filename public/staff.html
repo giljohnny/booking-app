@@ -34,6 +34,41 @@ html, body { overflow-x: hidden; }
 body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); }
 .app { max-width: 1100px; margin: 0 auto; background: var(--paper); min-height: 100vh; }
 
+/* ── Tablet / laptop improvements (admin sees wider layouts, barber
+     mobile UI stays pixel-for-pixel unchanged) ──────────────────────── */
+@media (min-width: 720px) {
+  .app { max-width: 1200px; }
+  .pane { padding: 1.8rem 2.2rem; }
+  /* Tabs can breathe — no need to scroll on most laptops */
+  .staff-tabs { padding: 0.5rem 1.6rem 0; justify-content: flex-start; gap: 0.2rem; }
+  .staff-tab  { padding: 0.7rem 1.3rem; font-size: 1.05rem; }
+  /* Day nav row: everything on one line */
+  .day-nav { flex-wrap: nowrap; gap: 1rem; }
+  .day-nav .day-lbl { font-size: 1.55rem; }
+  /* Bookings list: wider cards, more info visible */
+  .bk-row { padding: 0.7rem 1.2rem; }
+  .bk-row .bk-info .name { font-size: 1.05rem; }
+  /* Calendar week view: taller rows for readability */
+  .cal-body { max-height: 80vh; }
+  .cal-header .cal-staff-cell { padding: 0.8rem 0.6rem; font-size: 1.05rem; }
+  /* Stat cards: 3-across on tablet, 6-across on laptop */
+  .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+  .stat-card { padding: 0.8rem 0.9rem; }
+  .stat-num  { font-size: 1.8rem !important; }
+  /* Manual booking: constrain width, center it */
+  #pane-manual .card { max-width: 640px; margin: 0 auto; }
+  /* Customers + waitlist: better density */
+  #custList .card { padding: 0.7rem 1.1rem !important; }
+  .wl-row { padding: 0.7rem 1.1rem; }
+  /* Settings: two-column layout for pane-settings fields */
+  #pane-settings .card { max-width: 680px; }
+}
+@media (min-width: 1024px) {
+  .stat-grid { grid-template-columns: repeat(6, 1fr); }
+  /* Give the analytics pane a grid so summary stats sit beside staff cards */
+  #pane-analytics { max-width: 960px; margin: 0 auto; }
+}
+
 /* ── Top bar (staff) ────────────────────────────────────────────────── */
 .staff-top {
   background: linear-gradient(170deg, var(--purpleDp) 0%, var(--purpleDk) 100%);
@@ -116,6 +151,123 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   background: var(--cardBg);
   font-family: var(--mono); font-size: 0.85rem;
   color: var(--ink);
+}
+
+/* Admin slicer to filter calendar by stylist. Same look-and-feel as the
+   date input so the two inputs read as a single horizontal control set. */
+.staff-filter {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--lineHard);
+  background: var(--cardBg);
+  font-family: var(--sans); font-size: 0.85rem;
+  color: var(--ink);
+  max-width: 180px;
+  cursor: pointer;
+}
+.staff-filter:focus { outline: none; border-color: var(--gold); }
+
+/* ── Analytics: busy day/hour panels ─────────────────────────────────── */
+.busy-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.8rem;
+}
+@media (min-width: 720px) {
+  .busy-grid { grid-template-columns: 1fr 1.4fr; }
+}
+.busy-panel {
+  background: var(--cardBg);
+  border: 1px solid var(--line);
+  padding: 0.9rem 0.9rem 0.7rem;
+}
+.busy-panel-title {
+  font-family: var(--mono); font-size: 0.66rem;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--mu);
+  margin-bottom: 0.7rem;
+}
+.busy-bars {
+  display: flex; align-items: flex-end;
+  gap: 4px;
+  height: 110px;
+}
+.busy-bars-scroll {
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.busy-bar {
+  flex: 1;
+  min-width: 24px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end;
+  height: 100%;
+  position: relative;
+}
+.busy-bar.busy-bar-hour { min-width: 22px; flex: 0 0 22px; }
+.busy-bar-val {
+  font-family: var(--mono); font-size: 0.62rem;
+  color: var(--mu);
+  height: 14px; line-height: 14px;
+  margin-bottom: 2px;
+}
+.busy-bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--purple), var(--purpleDk));
+  min-height: 4px;
+  transition: height 0.4s ease;
+}
+.busy-bar-lbl {
+  font-family: var(--mono); font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: var(--mu);
+  margin-top: 4px;
+}
+
+/* ── Waitlist ────────────────────────────────────────────────────────── */
+.wl-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.6rem; gap: 0.6rem;
+}
+.wl-row {
+  display: grid;
+  grid-template-columns: 24px 28px 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.4rem;
+  background: var(--cardBg);
+  border: 1px solid var(--line);
+  cursor: grab;
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.wl-row:active { cursor: grabbing; }
+.wl-row:hover { border-color: var(--lineHard); }
+.wl-row.wl-dragging { opacity: 0.5; }
+.wl-row.wl-over { border-color: var(--purple); background: var(--purpleSoft); box-shadow: 0 0 0 2px var(--purpleSoft); }
+.wl-handle {
+  font-family: var(--mono); font-size: 1.1rem; color: var(--mu);
+  text-align: center; line-height: 1; user-select: none;
+}
+.wl-pos {
+  font-family: var(--mono); font-size: 0.78rem; color: var(--mu);
+  text-align: center;
+}
+.wl-info { min-width: 0; }
+.wl-name {
+  font-family: var(--serif); font-size: 1.02rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wl-meta {
+  font-family: var(--mono); font-size: 0.72rem;
+  color: var(--mu); letter-spacing: 0.04em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wl-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+.wl-actions .btn { padding: 0.4rem 0.7rem; min-height: 32px; font-size: 0.78rem; }
+@media (max-width: 560px) {
+  .wl-row { grid-template-columns: 24px 1fr; grid-template-rows: auto auto; }
+  .wl-pos { display: none; }
+  .wl-actions { grid-column: 1 / -1; justify-content: flex-end; }
 }
 
 /* ── Booking row (list view) ────────────────────────────────────────── */
@@ -296,6 +448,18 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     );
 }
 .cal-column:first-child { border-left: none; }
+/* Subtle cue that empty space is clickable for creating a new booking. */
+.cal-column { cursor: copy; }
+.cal-column:hover {
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(28,20,50,0.07) calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(28,20,50,0.07) var(--cal-slot-h, 36px)
+    );
+}
 
 .cal-now-line {
   position: absolute; left: 0; right: 0; height: 0;
@@ -548,6 +712,11 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
         <input type="date" id="dayPick">
         <button class="arrow-btn" id="nextDay">›</button>
         <button class="btn btn-sm btn-ghost" id="todayBtn" data-en="Today" data-el="Σήμερα">Today</button>
+        <!-- Admin-only: filter the calendar to a single stylist. Hidden for
+             non-admins (they already only see their own bookings server-side). -->
+        <select id="staffFilter" class="staff-filter" style="display:none">
+          <option value="" data-en="All stylists" data-el="Όλοι οι stylists">All stylists</option>
+        </select>
       </div>
       <div class="day-lbl" id="dayLbl"></div>
       <div class="view-toggle" role="tablist" aria-label="View mode">
@@ -875,10 +1044,10 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <!-- Weekly chart -->
     <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Weekly Revenue" data-el="Εβδομαδιαία Έσοδα">Weekly Revenue</h4>
     <div style="background:var(--w);border:1px solid var(--bo);border-radius:12px;padding:1rem;overflow-x:auto;position:relative">
-      <canvas id="an_chart" style="width:100%;height:180px;display:block"></canvas>
-      <div id="an_tooltip" style="display:none;position:absolute;background:var(--tx);color:var(--w);padding:4px 8px;border-radius:6px;font-size:0.75rem;pointer-events:none;z-index:9"></div>
+      <canvas id="an_chart" style="width:100%;height:220px;display:block"></canvas>
+      <div id="an_tooltip" style="display:none;position:absolute;background:var(--tx);color:var(--w);padding:6px 10px;border-radius:6px;font-size:0.75rem;pointer-events:none;z-index:9;line-height:1.4"></div>
     </div>
-    <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Hover/tap bars for details. Confirmed + completed only." data-el="Hover/πατήστε ράβδους για λεπτομέρειες. Μόνο επιβεβαιωμένες.">Hover/tap bars for details.</p>
+    <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Hover/tap bars for details. Green = completed (accrued), purple = confirmed (forecast)." data-el="Hover/πατήστε ράβδους για λεπτομέρειες. Πράσινο = ολοκληρωμένα, μωβ = επιβεβαιωμένα (πρόβλεψη).">Hover/tap bars for details.</p>
   </section>
 
 </div>
@@ -910,8 +1079,42 @@ api('GET', '/staff/api/me').then(function (r) {
       var admTabs = document.querySelectorAll('.staff-tab.adm');
       for (var i = 0; i < admTabs.length; i++) admTabs[i].style.display = 'none';
     }
+    // Admin gets the calendar staff-filter slicer.
+    if (r.data.role === 'admin') {
+      populateStaffFilter();
+    }
   }
 });
+
+// ── Staff filter (admin-only) ─────────────────────────────────────────────
+// Loads the staff list once, fills the slicer, and re-renders bookings when
+// the selected stylist changes. The filter value lives on the element itself
+// so every render path (day/week/month) can read it without state plumbing.
+function populateStaffFilter() {
+  var sel = document.getElementById('staffFilter');
+  if (!sel) return;
+  sel.style.display = '';
+  api('GET', '/staff/api/staff-list').then(function (r) {
+    if (!r.ok || !Array.isArray(r.data)) return;
+    var allLabel = LANG === 'el' ? 'Όλοι οι stylists' : 'All stylists';
+    sel.innerHTML = '<option value="">' + allLabel + '</option>' +
+      r.data.map(function (s) {
+        return '<option value="' + escapeAttr(s.id) + '">' + escapeHtml(s.name) + '</option>';
+      }).join('');
+  });
+  sel.addEventListener('change', function () {
+    // Re-render whichever view is active using already-fetched data when
+    // possible; week/month fetch on demand because their box may have stale
+    // cancelled-filter etc. — cheapest correct path is to reload.
+    if (bkView === 'list')      renderBookings(lastBookings);
+    else if (bkView === 'calendar') loadWeekBookings();
+    else                          loadMonthBookings();
+  });
+}
+function currentStaffFilter() {
+  var sel = document.getElementById('staffFilter');
+  return sel ? sel.value : '';
+}
 
 api('GET', '/api/config/public').then(function (r) {
   if (r.ok && r.data && r.data.businessName) {
@@ -1054,6 +1257,12 @@ function loadWeekBookings() {
 }
 
 function renderWeekCalendar(bks, weekStart) {
+  // Hide cancelled — they stay in storage/analytics but don't clutter the grid.
+  bks = (bks || []).filter(function (b) { return b.status !== 'cancelled'; });
+  // Admin slicer (no-op for non-admins, since their server response is
+  // already scoped to themselves).
+  var staffFilter = currentStaffFilter();
+  if (staffFilter) bks = bks.filter(function (b) { return b.staffId === staffFilter; });
   var box = document.getElementById('bookingsCalBox');
   ensureCalCfg().then(function (cfg) {
     var startMin = timeToMinutes(cfg.workingHours.start);
@@ -1097,7 +1306,9 @@ function renderWeekCalendar(bks, weekStart) {
           '<div class="cb-time">' + b.time + '</div>' +
           '</div>';
       }).join('');
-      columnsHtml += '<div class="cal-column" style="--cal-slot-h:' + slotH + 'px;' + (isToday ? 'background:rgba(184,137,61,0.04)' : '') + '">' + blocks + '</div>';
+      // Each column carries its ISO date so the click-to-create handler
+      // below can read it from the element without recomputing.
+      columnsHtml += '<div class="cal-column" data-day-iso="' + dayIso + '" style="--cal-slot-h:' + slotH + 'px;' + (isToday ? 'background:rgba(184,137,61,0.04)' : '') + '">' + blocks + '</div>';
     }
 
     // Time labels (hourly)
@@ -1122,10 +1333,36 @@ function renderWeekCalendar(bks, weekStart) {
       '</div>';
 
     box.querySelectorAll('.cal-block').forEach(function (el) {
-      el.addEventListener('click', function () {
+      el.addEventListener('click', function (ev) {
+        // Stop the click from bubbling to the column (would otherwise also
+        // trigger the click-to-create new-booking flow).
+        ev.stopPropagation();
         var id = el.getAttribute('data-id');
         var b = bks.find(function (x) { return x.id === id; });
         if (b) openCalModal(b);
+      });
+    });
+
+    // Click an empty area in a column → open Manual Booking pre-filled.
+    // We compute the time from the click's Y-offset within the column,
+    // snap it to the nearest 15-minute mark, and stash the picked stylist
+    // (if the admin slicer is active) so it's selected in the form too.
+    box.querySelectorAll('.cal-column').forEach(function (col) {
+      col.addEventListener('click', function (ev) {
+        if (ev.target.closest('.cal-block')) return; // existing booking → handled above
+        var rect = col.getBoundingClientRect();
+        var yWithin = ev.clientY - rect.top;
+        if (yWithin < 0) return;
+        var minsFromStart = (yWithin / totalH) * (endMin - startMin);
+        var absMins = startMin + minsFromStart;
+        absMins = Math.max(0, Math.min(24 * 60 - 15, Math.round(absMins / 15) * 15));
+        var hh = String(Math.floor(absMins / 60)).padStart(2, '0');
+        var mm = String(absMins % 60).padStart(2, '0');
+        openManualBookingFor({
+          date: col.getAttribute('data-day-iso'),
+          time: hh + ':' + mm,
+          staffId: currentStaffFilter() || null,
+        });
       });
     });
   });
@@ -1162,6 +1399,9 @@ function loadMonthBookings() {
     if (r.status === 401) { location.href = '/staff/login'; return; }
     if (!r.ok) { box.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
     var bks = r.data || [];
+    // Admin slicer
+    var staffFilter = currentStaffFilter();
+    if (staffFilter) bks = bks.filter(function (b) { return b.staffId === staffFilter; });
     // Group by date
     var byDate = {};
     bks.forEach(function (b) {
@@ -1233,6 +1473,13 @@ function renderBookings(bks) {
 
 // ── List view (the original) ────────────────────────────────────────────
 function renderBookingsList(bks) {
+  // Cancelled bookings are excluded from the calendar/list views — they
+  // still exist in storage and continue to feed analytics, but they don't
+  // clutter the daily schedule. Same treatment in the week + month views.
+  bks = (bks || []).filter(function (b) { return b.status !== 'cancelled'; });
+  // Admin slicer: keep only the picked stylist's rows when one is selected.
+  var staffFilter = currentStaffFilter();
+  if (staffFilter) bks = bks.filter(function (b) { return b.staffId === staffFilter; });
   if (!bks.length) {
     document.getElementById('bookingsBox').innerHTML =
       '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted">' +
@@ -1433,9 +1680,29 @@ function askReviewConfirm(cb) {
 var mbInited = false;
 var _mbCustomers = [];
 var _mbSuggestDebounce = null;
+// Optional pre-fill values applied the next time the Manual tab opens.
+// Set by openManualBookingFor() — e.g. click-to-create in the week view,
+// or "Book this" from the waitlist. Cleared after use.
+var _mbPrefill = null;
+
+// Switch to the Manual Booking tab and pre-fill the form with the supplied
+// date/time/staffId/etc. Used by the week-view click-to-create flow and the
+// waitlist "Book this" button. Anything not supplied is left as the user's
+// previous value so they can still tweak before submitting.
+function openManualBookingFor(opts) {
+  _mbPrefill = opts || {};
+  // Activate the manual tab through the existing tab machinery so the
+  // pane shows and initManual() / reloadManualOptions() fire normally.
+  var tab = document.querySelector('.staff-tab[data-pane="manual"]');
+  if (tab) tab.click();
+}
 
 function initManual() {
-  document.getElementById('mb_date').value = todayIso();
+  // If no prefill is requested, default the date to today (keeps existing
+  // behaviour). When a prefill is queued we set fields below instead.
+  if (!_mbPrefill || !_mbPrefill.date) {
+    document.getElementById('mb_date').value = todayIso();
+  }
   reloadManualOptions();
   // Reload customer list for autocomplete each time tab is opened
   api('GET', '/staff/api/customers/search').then(function (r) {
@@ -1479,7 +1746,25 @@ function initManual() {
   });
 }
 
+// Wait until ME is loaded so the admin/non-admin filter applies correctly.
+// Without this, the manual tab could open before /staff/api/me resolves and
+// the role check below would silently no-op (treating an admin as non-admin
+// would be the worst-case, but the inverse is also possible right after
+// page load).
+function _whenMeReady(cb) {
+  if (ME) { cb(); return; }
+  var tries = 0;
+  var poll = setInterval(function () {
+    tries++;
+    if (ME || tries > 40) { // ~4s ceiling
+      clearInterval(poll);
+      cb();
+    }
+  }, 100);
+}
+
 function reloadManualOptions() {
+  _whenMeReady(function () {
   Promise.all([
     api('GET', '/staff/api/services'),
     api('GET', '/staff/api/staff-list'),
@@ -1494,13 +1779,34 @@ function reloadManualOptions() {
     if (rs[1].ok) {
       var stfSel = document.getElementById('mb_stf');
       var list = rs[1].data;
-      // Non-admins can only book for themselves
+      // Non-admins can only book for themselves. Admins see the full list —
+      // if an admin sees only themselves here, the server endpoint
+      // /staff/api/staff-list is filtering by caller and needs to return
+      // every staff member for admin callers.
       if (ME && ME.role !== 'admin') list = list.filter(function (s) { return s.id === ME.id; });
       stfSel.innerHTML = list.map(function (s) {
         return '<option value="' + s.id + '">' + escapeHtml(s.name) + '</option>';
       }).join('');
     }
+    // Apply any queued prefill (from click-to-create or waitlist promote).
+    // Done here so the <select> options actually exist before we try to set
+    // a value on them.
+    if (_mbPrefill) {
+      var p = _mbPrefill;
+      if (p.date)         document.getElementById('mb_date').value  = p.date;
+      if (p.staffId)      document.getElementById('mb_stf').value   = p.staffId;
+      if (p.serviceId)    document.getElementById('mb_svc').value   = p.serviceId;
+      if (p.customerName) document.getElementById('mb_name').value  = p.customerName;
+      if (p.customerEmail)document.getElementById('mb_email').value = p.customerEmail;
+      if (p.customerPhone)document.getElementById('mb_phone').value = p.customerPhone;
+      // The time field is a <select> populated by loadManualSlots(); we
+      // stash the desired time so the loader can select it once slots
+      // arrive. Cleared inside loadManualSlots after it tries.
+      if (p.time) document.getElementById('mb_time').setAttribute('data-prefill-time', p.time);
+    }
     loadManualSlots();
+    _mbPrefill = null;
+  });
   });
 }
 ['mb_date', 'mb_stf', 'mb_svc'].forEach(function (id) {
@@ -1524,6 +1830,27 @@ function loadManualSlots() {
     sel.innerHTML = avail.map(function (s) {
       return '<option value="' + s.time + '">' + s.time + '</option>';
     }).join('');
+    // Apply queued time pre-fill from openManualBookingFor() if it matches
+    // an available slot. Falls back to the closest available time so the
+    // staff member doesn't have to hunt for the right row.
+    var wantedTime = sel.getAttribute('data-prefill-time');
+    if (wantedTime) {
+      sel.removeAttribute('data-prefill-time');
+      var exact = avail.find(function (s) { return s.time === wantedTime; });
+      if (exact) {
+        sel.value = wantedTime;
+      } else {
+        // Pick the available slot whose start time is closest to wanted.
+        var wMin = (function (t) { var p = t.split(':'); return (+p[0])*60+(+p[1]); })(wantedTime);
+        var best = avail.reduce(function (acc, s) {
+          var m = (function (t) { var p = t.split(':'); return (+p[0])*60+(+p[1]); })(s.time);
+          var d = Math.abs(m - wMin);
+          if (!acc || d < acc.d) return { time: s.time, d: d };
+          return acc;
+        }, null);
+        if (best) sel.value = best.time;
+      }
+    }
   });
 }
 
@@ -1917,9 +2244,16 @@ function loadCustomers() {
       return;
     }
     document.getElementById('custList').innerHTML = list.map(function (c) {
+      // Phone shown beneath email when the server returns it. If the field
+      // isn't present, the row stays compact instead of showing an empty
+      // dash. Server must include `phone` on /staff/api/customers for this
+      // to appear (otherwise the layout falls back to email-only).
+      var phoneHtml = c.phone
+        ? '<div class="card-sub" style="margin-top:2px"><a href="tel:' + escapeAttr(c.phone) + '" style="color:var(--purple)">' + escapeHtml(c.phone) + '</a></div>'
+        : '';
       return '<div class="card"><div class="card-row"><div>' +
         '<div class="card-title">' + escapeHtml(c.name) + '</div>' +
-        '<div class="card-sub">' + escapeHtml(c.email) + '</div></div>' +
+        '<div class="card-sub">' + escapeHtml(c.email) + '</div>' + phoneHtml + '</div>' +
         '<div style="text-align:right">' +
         '<div class="card-price" style="font-size:1.2rem">' + c.count + '</div>' +
         '<div class="card-sub">' + (LANG === 'el' ? 'τελευταίο' : 'last') + ' ' + c.last + '</div>' +
@@ -2090,19 +2424,160 @@ document.getElementById('testEmailBtn').addEventListener('click', function () {
 //  ANALYTICS (admin only)
 // ─────────────────────────────────────────────────────────────────────────
 // ── Waitlist view ─────────────────────────────────────────────────────────
+// Reorderable list (first come, first served by default but staff can drag
+// rows up/down). Phone is shown when available. Each row gets two actions:
+// "Book" — opens Manual Booking pre-filled with the entry's date/time/etc.,
+// "Remove" — drops the entry from the waitlist (the underlying DELETE
+// endpoint must exist server-side; see flag at end).
+var _waitlistItems = [];
+var _waitlistDirty = false;
+
 function loadWaitlistView() {
   var box = document.getElementById('waitlistBox');
   box.innerHTML = '<div class="spinner"></div>';
   api('GET', '/staff/api/waitlist').then(function (r) {
     if (!r.ok) { box.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
-    var items = r.data || [];
-    if (!items.length) { box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Κανένας στη λίστα.' : 'No one on the waitlist.') + '</p>'; return; }
-    box.innerHTML = items.map(function (w) {
-      return '<div class="card" style="margin-bottom:0.5rem;padding:0.8rem 1rem"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:500">' +
-        escapeHtml(w.userName || w.userEmail || '?') + '</div><div class="muted" style="font-size:0.82rem">' +
-        escapeHtml(w.staffName || '') + ' · ' + escapeHtml(w.serviceName || '') + '</div></div>' +
-        '<div style="text-align:right;font-size:0.85rem"><div>' + escapeHtml(w.date) + '</div><div class="muted">' + escapeHtml(w.time) + '</div></div></div></div>';
-    }).join('');
+    _waitlistItems = r.data || [];
+    _waitlistDirty = false;
+    renderWaitlist();
+  });
+}
+
+function renderWaitlist() {
+  var box = document.getElementById('waitlistBox');
+  if (!_waitlistItems.length) {
+    box.innerHTML = '<p class="muted">' + (LANG === 'el' ? 'Κανένας στη λίστα.' : 'No one on the waitlist.') + '</p>';
+    return;
+  }
+  var saveLbl = LANG === 'el' ? 'Αποθήκευση σειράς' : 'Save order';
+  var bookLbl = LANG === 'el' ? 'Κράτηση' : 'Book';
+  var rmLbl   = LANG === 'el' ? 'Αφαίρεση'  : 'Remove';
+  var dragHint = LANG === 'el' ? 'Σύρετε για αναδιάταξη' : 'Drag rows to reorder';
+
+  // Top bar with save-order button (disabled until user changes the order).
+  var head =
+    '<div class="wl-head">' +
+      '<span class="muted" style="font-size:0.8rem">' + dragHint + '</span>' +
+      '<button class="btn btn-sm" id="wlSaveOrderBtn" style="width:auto"' +
+        (_waitlistDirty ? '' : ' disabled') + '>' + saveLbl + '</button>' +
+    '</div>';
+
+  var rows = _waitlistItems.map(function (w, i) {
+    var displayName = w.userName || w.userEmail || '?';
+    var phoneHtml = w.userPhone
+      ? ' · <a href="tel:' + escapeAttr(w.userPhone) + '" style="color:var(--purple)">' + escapeHtml(w.userPhone) + '</a>'
+      : '';
+    return '' +
+      '<div class="wl-row" draggable="true" data-idx="' + i + '">' +
+        '<div class="wl-handle" aria-label="Drag">≡</div>' +
+        '<div class="wl-pos">' + (i + 1) + '</div>' +
+        '<div class="wl-info">' +
+          '<div class="wl-name">' + escapeHtml(displayName) + phoneHtml + '</div>' +
+          '<div class="wl-meta">' + escapeHtml(w.staffName || '') + ' · ' + escapeHtml(w.serviceName || '') + '</div>' +
+          '<div class="wl-meta">' + escapeHtml(w.date || '') + ' · ' + escapeHtml(w.time || '') + '</div>' +
+        '</div>' +
+        '<div class="wl-actions">' +
+          '<button class="btn btn-sm" data-act="book" data-i="' + i + '" style="width:auto">' + bookLbl + '</button>' +
+          '<button class="btn btn-sm btn-ghost" data-act="remove" data-i="' + i + '" style="width:auto;color:var(--er)">' + rmLbl + '</button>' +
+        '</div>' +
+      '</div>';
+  }).join('');
+
+  box.innerHTML = head + '<div id="wlList">' + rows + '</div>';
+
+  // Save-order button — POSTs the new ordering to the server. The endpoint
+  // is PUT /staff/api/waitlist/order with body [{id, position}, …]. If your
+  // server doesn't have this route yet, see the flag at the end.
+  var saveBtn = document.getElementById('wlSaveOrderBtn');
+  saveBtn.addEventListener('click', function () {
+    saveBtn.disabled = true;
+    saveBtn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+    api('PUT', '/staff/api/waitlist/order', _waitlistItems.map(function (w, i) {
+      return { id: w.id, position: i };
+    })).then(function (r) {
+      if (r.ok) {
+        _waitlistDirty = false;
+        toast(LANG === 'el' ? 'Σειρά αποθηκεύτηκε' : 'Order saved', 'ok');
+        saveBtn.textContent = saveLbl;
+        saveBtn.disabled = true;
+      } else {
+        toast((r.data && r.data.error) || 'Failed', 'err');
+        saveBtn.textContent = saveLbl;
+        saveBtn.disabled = false;
+      }
+    });
+  });
+
+  // Row action buttons (Book / Remove)
+  box.querySelectorAll('.wl-actions button').forEach(function (b) {
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var i = parseInt(b.getAttribute('data-i'), 10);
+      var w = _waitlistItems[i];
+      if (!w) return;
+      if (b.getAttribute('data-act') === 'book') {
+        // Pre-fill the manual-booking form. The waitlist entry is NOT
+        // removed here — it'll stay until the booking actually saves, at
+        // which point you can hit Remove (or, ideally, the server clears
+        // it automatically when it sees a matching booking get created).
+        openManualBookingFor({
+          date: w.date,
+          time: w.time,
+          staffId: w.staffId,
+          serviceId: w.serviceId,
+          customerName:  w.userName  || '',
+          customerEmail: w.userEmail || '',
+          customerPhone: w.userPhone || '',
+        });
+      } else {
+        // Remove: DELETE /staff/api/waitlist/:id. Confirm first to avoid
+        // accidental clicks. If your server lacks this route, see the flag.
+        if (!confirm(LANG === 'el' ? 'Αφαίρεση από τη λίστα;' : 'Remove from waitlist?')) return;
+        api('DELETE', '/staff/api/waitlist/' + encodeURIComponent(w.id)).then(function (r) {
+          if (r.ok) {
+            _waitlistItems.splice(i, 1);
+            renderWaitlist();
+            toast(LANG === 'el' ? 'Αφαιρέθηκε' : 'Removed', 'ok');
+          } else {
+            toast((r.data && r.data.error) || 'Failed', 'err');
+          }
+        });
+      }
+    });
+  });
+
+  // Drag-and-drop reordering. Uses native HTML5 DnD for simplicity — works
+  // on desktop and mid-tier mobile browsers. We track the picked-up index
+  // on the dataset and splice the array on drop.
+  var draggingIdx = null;
+  box.querySelectorAll('.wl-row').forEach(function (row) {
+    row.addEventListener('dragstart', function (e) {
+      draggingIdx = parseInt(row.getAttribute('data-idx'), 10);
+      row.classList.add('wl-dragging');
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(draggingIdx)); } catch (_e) {}
+    });
+    row.addEventListener('dragend', function () {
+      row.classList.remove('wl-dragging');
+      box.querySelectorAll('.wl-row').forEach(function (r) { r.classList.remove('wl-over'); });
+    });
+    row.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      row.classList.add('wl-over');
+    });
+    row.addEventListener('dragleave', function () {
+      row.classList.remove('wl-over');
+    });
+    row.addEventListener('drop', function (e) {
+      e.preventDefault();
+      row.classList.remove('wl-over');
+      var toIdx = parseInt(row.getAttribute('data-idx'), 10);
+      if (draggingIdx == null || draggingIdx === toIdx) return;
+      var moved = _waitlistItems.splice(draggingIdx, 1)[0];
+      _waitlistItems.splice(toIdx, 0, moved);
+      _waitlistDirty = true;
+      draggingIdx = null;
+      renderWaitlist(); // rebuild positions + re-enables Save button
+    });
   });
 }
 
@@ -2340,19 +2815,50 @@ function fetchAnalytics(fromDate, toDate) {
       }).join('');
     } else { svcBox.innerHTML = '<p class="muted">—</p>'; }
 
-    // Busiest day & hour
+    // Busiest day & hour — redesigned as two paneled mini-charts side by
+    // side on laptop/tablet and stacked on mobile. Each panel has its own
+    // sub-title and proper padding so labels never collide with bars.
     var dayNames = LANG==='el'?['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
     var busyBox = document.getElementById('an_busy');
     var dow = d.byDow || [];
     var maxDow = Math.max.apply(null, dow.length ? dow : [0]) || 1;
     var hourKeys = Object.keys(d.byHour || {}).sort();
     var maxHour = hourKeys.reduce(function(m,k){return Math.max(m,d.byHour[k]);},0) || 1;
-    busyBox.innerHTML = '<div style="margin-bottom:0.6rem"><div style="display:flex;gap:3px;align-items:flex-end;height:50px">' +
-      dow.map(function(v,i){var h=Math.max(4,v/maxDow*50);return '<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:'+h+'px;background:var(--blue);border-radius:3px 3px 0 0;opacity:'+(v===maxDow?'1':'0.5')+'"></div><span style="font-size:0.65rem;color:var(--mu);margin-top:2px">'+dayNames[i]+'</span></div>';}).join('') +
-      '</div></div>' +
-      '<div><div style="display:flex;gap:2px;align-items:flex-end;height:40px;flex-wrap:nowrap;overflow-x:auto">' +
-      hourKeys.map(function(k){var v=d.byHour[k];var h=Math.max(3,v/maxHour*40);return '<div style="min-width:20px;display:flex;flex-direction:column;align-items:center"><div style="width:14px;height:'+h+'px;background:var(--blue);border-radius:2px 2px 0 0;opacity:'+(v===maxHour?'1':'0.4')+'"></div><span style="font-size:0.6rem;color:var(--mu);margin-top:1px">'+k+'</span></div>';}).join('') +
-      '</div></div>';
+    var dayTitle  = LANG === 'el' ? 'Ανά ημέρα'  : 'By day of week';
+    var hourTitle = LANG === 'el' ? 'Ανά ώρα'    : 'By hour';
+
+    var dayBars = dow.map(function (v, i) {
+      var pct = Math.max(6, (v / maxDow) * 100);
+      var isMax = v === maxDow && v > 0;
+      return '<div class="busy-bar">' +
+        '<div class="busy-bar-val">' + (v || '') + '</div>' +
+        '<div class="busy-bar-fill" style="height:' + pct + '%;' + (isMax ? '' : 'opacity:0.55') + '"></div>' +
+        '<div class="busy-bar-lbl">' + dayNames[i] + '</div>' +
+      '</div>';
+    }).join('');
+
+    var hourBars = hourKeys.map(function (k) {
+      var v = d.byHour[k];
+      var pct = Math.max(6, (v / maxHour) * 100);
+      var isMax = v === maxHour && v > 0;
+      return '<div class="busy-bar busy-bar-hour">' +
+        '<div class="busy-bar-val">' + (v || '') + '</div>' +
+        '<div class="busy-bar-fill" style="height:' + pct + '%;' + (isMax ? '' : 'opacity:0.55') + '"></div>' +
+        '<div class="busy-bar-lbl">' + k + '</div>' +
+      '</div>';
+    }).join('');
+
+    busyBox.innerHTML =
+      '<div class="busy-grid">' +
+        '<div class="busy-panel">' +
+          '<div class="busy-panel-title">' + dayTitle + '</div>' +
+          '<div class="busy-bars">' + (dayBars || '<p class="muted" style="font-size:0.8rem">—</p>') + '</div>' +
+        '</div>' +
+        '<div class="busy-panel">' +
+          '<div class="busy-panel-title">' + hourTitle + '</div>' +
+          '<div class="busy-bars busy-bars-scroll">' + (hourBars || '<p class="muted" style="font-size:0.8rem">—</p>') + '</div>' +
+        '</div>' +
+      '</div>';
 
     // Weekly chart
     _anWeeks = d.weeks || [];
@@ -2365,57 +2871,133 @@ function drawChart(weeks) {
   if (!canvas) return;
   var dpr = window.devicePixelRatio || 1;
   var W = canvas.offsetWidth || 600;
-  var H = 180;
+  var H = 220;
   canvas.width  = W * dpr;
   canvas.height = H * dpr;
   canvas.style.width  = W + 'px';
   canvas.style.height = H + 'px';
   var ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
 
-  var pad = { top: 16, right: 12, bottom: 40, left: 46 };
+  var pad = { top: 30, right: 12, bottom: 44, left: 52 };
   var cw = W - pad.left - pad.right;
   var ch = H - pad.top - pad.bottom;
-  var maxV = Math.max.apply(null, weeks.map(function (w) { return w.rev; })) || 1;
 
-  ctx.strokeStyle = 'rgba(26,86,219,0.08)';
+  // We expect each `w` to optionally carry split fields:
+  //   w.completedRev — revenue from status=completed in that week (ACCRUED)
+  //   w.confirmedRev — revenue from status=confirmed in that week (FORECAST)
+  // Server can use whichever names — we also accept w.actualRev / w.forecastRev.
+  // If neither pair is present we fall back to plotting w.rev as a single bar
+  // labelled "Total" so the chart still works on older backends.
+  function pickSplit(w) {
+    var done = (w.completedRev != null ? w.completedRev :
+                w.actualRev    != null ? w.actualRev    : null);
+    var fcst = (w.confirmedRev != null ? w.confirmedRev :
+                w.forecastRev  != null ? w.forecastRev  : null);
+    return { done: done, fcst: fcst };
+  }
+  var anySplit = weeks.some(function (w) {
+    var s = pickSplit(w); return s.done != null || s.fcst != null;
+  });
+
+  // Max value: sum of stacked segments (or total rev if not split).
+  var maxV = weeks.reduce(function (m, w) {
+    if (anySplit) {
+      var s = pickSplit(w);
+      return Math.max(m, (s.done || 0) + (s.fcst || 0));
+    }
+    return Math.max(m, w.rev || 0);
+  }, 0) || 1;
+
+  // Gridlines + Y-axis labels
+  ctx.strokeStyle = 'rgba(28,20,50,0.08)';
   ctx.lineWidth = 1;
+  ctx.fillStyle = '#807a90';
+  ctx.font = '10px Geist Mono, monospace';
+  ctx.textAlign = 'right';
   for (var gi = 0; gi <= 4; gi++) {
     var gy = pad.top + ch - (gi / 4) * ch;
     ctx.beginPath(); ctx.moveTo(pad.left, gy); ctx.lineTo(pad.left + cw, gy); ctx.stroke();
-    ctx.fillStyle = '#9090b0';
-    ctx.font = '10px sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('€' + Math.round(maxV * gi / 4), pad.left - 4, gy + 3);
+    ctx.fillText('€' + Math.round(maxV * gi / 4), pad.left - 6, gy + 3);
   }
 
-  var barW = Math.max(4, cw / weeks.length - 4);
-  var grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
-  grad.addColorStop(0, 'rgba(26,86,219,0.85)');
-  grad.addColorStop(1, 'rgba(26,86,219,0.25)');
-  ctx.fillStyle = grad;
+  // Legend (top of chart) — only shown when we actually have split data.
+  if (anySplit) {
+    var legendY = 14;
+    ctx.textAlign = 'left';
+    ctx.font = '10px Geist Mono, monospace';
 
-  // Store bar rects for tooltip
+    // "Completed (accrued)" swatch
+    ctx.fillStyle = '#5b7a3e';
+    ctx.fillRect(pad.left, legendY - 9, 12, 10);
+    ctx.fillStyle = '#3d3850';
+    ctx.fillText(LANG === 'el' ? 'Ολοκληρωμένα (έσοδα)' : 'Completed (accrued)', pad.left + 18, legendY);
+
+    // "Confirmed (forecast)" swatch
+    var fcstX = pad.left + 180;
+    ctx.fillStyle = 'rgba(74,58,134,0.5)';
+    ctx.fillRect(fcstX, legendY - 9, 12, 10);
+    ctx.strokeStyle = 'rgba(74,58,134,0.85)';
+    ctx.strokeRect(fcstX + 0.5, legendY - 9 + 0.5, 11, 9);
+    ctx.fillStyle = '#3d3850';
+    ctx.fillText(LANG === 'el' ? 'Επιβεβ. (πρόβλεψη)' : 'Confirmed (forecast)', fcstX + 18, legendY);
+  }
+
+  // Bars
+  var barW = Math.max(6, cw / weeks.length - 6);
   canvas._bars = [];
   weeks.forEach(function (w, i) {
-    var bh = ch * (w.rev / maxV);
     var bx = pad.left + i * (cw / weeks.length) + (cw / weeks.length - barW) / 2;
-    var by = pad.top + ch - bh;
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(bx, by, barW, bh, 3) : ctx.rect(bx, by, barW, bh);
-    ctx.fill();
-    canvas._bars.push({ x: bx, y: by, w: barW, h: bh, data: w });
 
-    ctx.fillStyle = '#9090b0';
-    ctx.font = '9px sans-serif';
+    if (anySplit) {
+      var s = pickSplit(w);
+      var doneVal = s.done || 0;
+      var fcstVal = s.fcst || 0;
+      var doneH = ch * (doneVal / maxV);
+      var fcstH = ch * (fcstVal / maxV);
+      var baseY = pad.top + ch;
+
+      // Bottom (accrued / completed) — solid green
+      if (doneH > 0) {
+        ctx.fillStyle = '#5b7a3e';
+        ctx.fillRect(bx, baseY - doneH, barW, doneH);
+      }
+      // Top (forecast / confirmed) — semi-transparent purple, sits above
+      if (fcstH > 0) {
+        ctx.fillStyle = 'rgba(74,58,134,0.5)';
+        ctx.fillRect(bx, baseY - doneH - fcstH, barW, fcstH);
+        // Add a thin border on the forecast portion so it reads as "pending"
+        ctx.strokeStyle = 'rgba(74,58,134,0.85)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 0.5, baseY - doneH - fcstH + 0.5, barW - 1, fcstH - 1);
+      }
+      canvas._bars.push({
+        x: bx, y: baseY - doneH - fcstH, w: barW, h: doneH + fcstH,
+        data: w, done: doneVal, fcst: fcstVal,
+      });
+    } else {
+      // Fallback — old single-bar mode
+      var bh = ch * ((w.rev || 0) / maxV);
+      var by = pad.top + ch - bh;
+      var grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
+      grad.addColorStop(0, 'rgba(74,58,134,0.85)');
+      grad.addColorStop(1, 'rgba(74,58,134,0.25)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx, by, barW, bh);
+      canvas._bars.push({ x: bx, y: by, w: barW, h: bh, data: w });
+    }
+
+    // X-axis label
+    ctx.fillStyle = '#807a90';
+    ctx.font = '9px Geist Mono, monospace';
     ctx.textAlign = 'center';
     if (i % 2 === 0 || weeks.length <= 8) {
-      ctx.fillText(w.label, bx + barW / 2, pad.top + ch + 14);
+      ctx.fillText(w.label, bx + barW / 2, pad.top + ch + 16);
     }
-    ctx.fillStyle = grad;
   });
 
-  // Interactive tooltip on hover/tap
+  // Tooltip with split breakdown when available
   canvas.onmousemove = canvas.onclick = function (e) {
     var rect = canvas.getBoundingClientRect();
     var mx = (e.clientX - rect.left) * (canvas.width / dpr / rect.width);
@@ -2424,9 +3006,18 @@ function drawChart(weeks) {
     var hit = (canvas._bars || []).find(function (b) { return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h; });
     if (hit) {
       tip.style.display = 'block';
-      tip.textContent = hit.data.label + ': €' + hit.data.rev.toFixed(0) + ' (' + hit.data.count + ')';
-      tip.style.left = Math.min(e.clientX - rect.left + 8, rect.width - 120) + 'px';
-      tip.style.top = (e.clientY - rect.top - 28) + 'px';
+      if (hit.done != null || hit.fcst != null) {
+        var doneL = LANG === 'el' ? 'Ολοκλ.' : 'Done';
+        var fcstL = LANG === 'el' ? 'Επιβεβ.' : 'Conf.';
+        tip.innerHTML = '<div style="font-weight:500;margin-bottom:2px">' + escapeHtml(hit.data.label) + '</div>' +
+          '<div>' + doneL + ': €' + (hit.done || 0).toFixed(0) + '</div>' +
+          '<div>' + fcstL + ': €' + (hit.fcst || 0).toFixed(0) + '</div>' +
+          '<div style="opacity:0.7;margin-top:2px">' + (hit.data.count || 0) + ' ' + (LANG === 'el' ? 'κρατ.' : 'bookings') + '</div>';
+      } else {
+        tip.textContent = hit.data.label + ': €' + (hit.data.rev || 0).toFixed(0) + ' (' + (hit.data.count || 0) + ')';
+      }
+      tip.style.left = Math.min(e.clientX - rect.left + 8, rect.width - 140) + 'px';
+      tip.style.top = (e.clientY - rect.top - 50) + 'px';
     } else {
       tip.style.display = 'none';
     }
