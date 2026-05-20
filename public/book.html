@@ -408,7 +408,7 @@
   </section>
 
   <section id="pane-stf" class="pane" style="display:none">
-    <button class="btn-back" onclick="show(1)" data-en="← Back" data-el="← Πίσω">← Back</button>
+    <button class="btn-back" data-back-step="1" data-en="← Back" data-el="← Πίσω">← Back</button>
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Choose your stylist" data-el="Διαλέξτε στυλίστα">Choose your stylist</h2>
     <p class="muted" style="margin-bottom:0.4rem;font-size:0.9rem"
        data-en="Tap a card to choose."
@@ -417,13 +417,13 @@
   </section>
 
   <section id="pane-date" class="pane" style="display:none">
-    <button class="btn-back" onclick="show(2)" data-en="← Back" data-el="← Πίσω">← Back</button>
+    <button class="btn-back" data-back-step="2" data-en="← Back" data-el="← Πίσω">← Back</button>
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Pick a date" data-el="Πότε σας βολεύει;">Pick a date</h2>
     <div class="cal-picker" id="calPicker"></div>
   </section>
 
   <section id="pane-time" class="pane" style="display:none">
-    <button class="btn-back" onclick="show(3)" data-en="← Back" data-el="← Πίσω">← Back</button>
+    <button class="btn-back" data-back-step="3" data-en="← Back" data-el="← Πίσω">← Back</button>
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Pick a time" data-el="Επιλέξτε ώρα">Pick a time</h2>
     <div id="slotsBox"><div class="spinner"></div></div>
     <div class="legend">
@@ -511,6 +511,9 @@ function show(step, opts) {
   });
   window.scrollTo({top:0,behavior:'smooth'});
 
+  // Re-bind back buttons (they get recreated when panes change)
+  bindBackButtons();
+
   if (opts.fromPopstate) { _currentStep = step; return; }
   if (step === _currentStep) return;
 
@@ -530,6 +533,24 @@ function show(step, opts) {
   } catch (_e) {
     _currentStep = step; // history API blocked — degrade gracefully
   }
+}
+
+// Bind click handlers to all back buttons using data-back-step attribute
+function bindBackButtons() {
+  document.querySelectorAll('.btn-back').forEach(function(btn) {
+    // Remove old listener if exists (using stored reference)
+    if (btn._backClickHandler) {
+      btn.removeEventListener('click', btn._backClickHandler);
+    }
+    // Create and store new handler
+    btn._backClickHandler = function() {
+      var targetStep = parseInt(btn.getAttribute('data-back-step'));
+      if (!isNaN(targetStep)) {
+        show(targetStep);
+      }
+    };
+    btn.addEventListener('click', btn._backClickHandler);
+  });
 }
 
 // Browser back/forward (and our own history.back() above) lands here.
@@ -609,7 +630,7 @@ function renderCarousel(){
     var initials=(s.name||'?').split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();
     var title=(LANG==='el'&&s.title_el)?s.title_el:(s.title_en||s.title||'');
     var photoHtml=s.photo
-      ? '<img src="'+esc(s.photo)+'" alt="'+esc(s.name)+'" onerror="this.style.display=\'none\'">'+esc(initials)
+      ? '<img src="'+esc(s.photo)+'" alt="'+esc(s.name)+'" data-staff-photo="true">'+esc(initials)
       : esc(initials);
     var ratingChip=(s.rating!=null&&s.reviewCount>0)
       ? '<div class="c-rating"><span class="stars">★</span> '+Number(s.rating).toFixed(1)+
@@ -653,6 +674,16 @@ function renderCarousel(){
 
   updateCarousel();
   bindCarouselEvents();
+  bindImageErrorHandlers();
+}
+
+// Bind error handlers for staff photos (replaces inline onerror)
+function bindImageErrorHandlers() {
+  document.querySelectorAll('img[data-staff-photo]').forEach(function(img) {
+    img.addEventListener('error', function() {
+      this.style.display = 'none';
+    });
+  });
 }
 
 function updateCarousel(){
@@ -1062,6 +1093,8 @@ document.addEventListener('langchanged',function(){
     openCart();
   }
 });
+// Initial binding of back buttons
+bindBackButtons();
 updateFab();
 </script>
 </body>
