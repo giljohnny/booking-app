@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a1244">
+<meta name="theme-color" content="#0a0a0d">
 <link rel="icon" type="image/svg+xml" href="/icons/omega.svg">
 <link rel="apple-touch-icon" href="/icons/omega.svg">
 <meta property="og:type" content="website">
@@ -25,127 +25,135 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin="">
 <style>
-/* Hero entry */
-.hero { animation: heroIn .5s ease both; }
-.hero h1 { animation: heroIn .5s .1s ease both; }
-.hero p   { animation: heroIn .5s .2s ease both; }
-.hero .hero-next { animation: heroIn .5s .3s ease both; }
-.hero-sun { animation: sunIn .6s .1s ease both; }
-@keyframes heroIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes sunIn  { from { opacity: 0; transform: scale(0.6) rotate(-20deg); } to { opacity: 0.85; transform: none; } }
+/* ── Hero entry animations ──────────────────────────────────────────── */
+.hero          { animation: fadeUp .45s ease both; }
+.hero h1       { animation: fadeUp .45s .08s ease both; }
+.hero p        { animation: fadeUp .45s .16s ease both; }
+.hero-next     { animation: fadeUp .45s .24s ease both; }
 
-.hero-sun {
-  position: absolute; top: 20px; right: 18px;
-  width: 56px; height: 56px;
-  opacity: 0.85;
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
 }
-.hero-sun svg { width: 100%; height: 100%; }
 
-/* "Today" block — sits below the aegean panel on cream */
-.today-block { padding: 1.2rem 0 0.4rem; }
-.today-open {
-  display: flex; align-items: baseline; gap: 12px;
-  margin-top: 6px;
+/* ── Today block ────────────────────────────────────────────────────── */
+.today-block {
+  padding: 1.4rem 0 0.2rem;
+  animation: fadeUp .45s .32s ease both;
 }
-.today-open .open-word {
-  font-family: var(--serif); font-style: italic; font-size: 1.9rem; color: var(--purple);
+.today-row {
+  display: flex; align-items: baseline; gap: 10px; margin-top: 5px;
 }
-.today-open .open-hours { font-family: var(--mono); font-size: 0.85rem; color: var(--mu); }
+.today-status {
+  font-family: var(--sans);
+  font-size: 1.7rem; font-weight: 300; letter-spacing: -0.018em;
+  color: var(--ink);
+}
+.today-status.closed { color: var(--er); }
+.today-hours {
+  font-family: var(--mono); font-size: 0.8rem; color: var(--mu);
+  letter-spacing: 0.06em;
+}
 
-/* Visit block */
-.visit-grid {
-  display: grid; grid-template-columns: 1fr 100px;
-  gap: 14px; margin-top: 0.8rem;
-  align-items: stretch;
+/* ── Visit / Map section ─────────────────────────────────────────────── */
+.visit-section {
+  margin-top: 1.6rem;
+  animation: fadeUp .45s .4s ease both;
 }
-.visit-addr-text {
-  font-family: var(--serif); font-size: 1.15rem; line-height: 1.25;
-  margin-top: 0.4rem;
-}
-.visit-phone {
-  font-family: var(--mono); font-size: 0.78rem; color: var(--mu); margin-top: 0.5rem;
-}
-.visit-phone a { color: var(--purple); }
-.visit-phone a:hover { color: var(--gold); }
 
-/* Map card */
+/* Map card — zero padding, overflow hidden, gold border removed */
 .map-card {
   padding: 0;
   overflow: hidden;
-  position: relative;
-  z-index: 1;
   background: var(--cardBg);
-  border: 1px solid var(--gold);
+  border: 1px solid var(--line);
+  margin-bottom: 0;
 }
 .map-frame {
-  width: 100%;
-  height: 154px;
+  width: 100%; height: 180px;
   background: var(--paperDp);
-  position: relative;
-  overflow: hidden;
+  position: relative; overflow: hidden;
 }
-@media (min-width: 720px) {
-  .map-frame { height: 224px; }
+#shopMap {
+  width: 100%; height: 100%;
+  position: relative; z-index: 1;
 }
-#shopMap { width: 100%; height: 100%; position: relative; z-index: 1; }
-.leaflet-control-container { z-index: 2; }
+/* Leaflet attribution + controls */
 .leaflet-control-attribution {
   background: rgba(250,250,246,0.85) !important;
-  color: #555 !important;
-  font-size: 9px !important;
-  padding: 0 3px !important;
-  z-index: 2;
+  color: #555 !important; font-size: 9px !important;
+  padding: 0 3px !important; z-index: 2;
 }
-.leaflet-map-pane { z-index: 1; }
+.leaflet-map-pane  { z-index: 1; }
 .leaflet-top, .leaflet-bottom { z-index: 2; }
 
 .map-footer {
-  padding: 0.9rem 1rem 1rem;
-  display: flex; flex-direction: column; gap: 0.5rem;
+  padding: 1rem 1.1rem 1.1rem;
+  display: flex; flex-direction: column; gap: 0.55rem;
   background: var(--cardBg);
 }
-.map-footer .addr-line {
-  font-size: 0.92rem; color: var(--ink);
-  font-family: var(--serif);
-  display: flex; align-items: flex-start; gap: 0.5rem;
-  line-height: 1.3;
+.map-addr {
+  display: flex; align-items: flex-start; gap: 0.55rem;
+  font-family: var(--sans); font-size: 0.95rem;
+  line-height: 1.35; color: var(--ink);
 }
-.map-footer .addr-line .pin { color: var(--gold); flex-shrink: 0; margin-top: 2px; }
-.map-footer .phone-line {
-  font-family: var(--mono); font-size: 0.76rem; color: var(--mu);
-  display: flex; align-items: center; gap: 0.5rem;
+.map-addr-pin { color: var(--purple); flex-shrink: 0; margin-top: 1px; font-size: 0.7rem; }
+.map-phone {
+  font-family: var(--mono); font-size: 0.74rem; color: var(--mu);
+  display: flex; align-items: center; gap: 0.45rem;
 }
-.map-footer .phone-line a { color: var(--purple); }
+.map-phone a { color: var(--purple); }
+.map-phone a:hover { color: var(--ink); }
 
-.map-fallback { padding: 1rem; text-align: left; }
+/* Address-only fallback */
+.addr-fallback {
+  margin-top: 1.6rem;
+  animation: fadeUp .45s .4s ease both;
+}
 
-/* Bottom padding: account for the fixed tab-nav AND leave breathing room so
-   the last card (map + Open in Maps button) is fully scrollable into view
-   on desktop. Without the extra margin the map footer sat directly above
-   the tab nav and the action button was clipped. */
-body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 2.5rem); }
+/* ── Desktop: larger map ─────────────────────────────────────────────── */
 @media (min-width: 720px) {
-  body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 3.5rem); }
+  .map-frame { height: 240px; }
+}
+
+/* ── Scroll fix — the ONLY padding-bottom override needed ───────────────
+   Replaces the old local body rule that used 2.5rem / 3.5rem (too small).
+   The base body rule in app.css handles mobile; these two rules add extra
+   breathing room so the map footer + "Open in Maps" button are always
+   fully scrollable above the fixed tab nav.                              */
+body {
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 3rem);
+}
+@media (min-width: 720px) {
+  body {
+    padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 4rem);
+  }
 }
 </style>
 </head>
 <body>
 
-<div class="screen screen-pad-bottom">
-  <section class="hero">
-    <span class="eyebrow">Athens · since 2014</span>
+<div class="screen">
+
+  <!-- ── Hero panel ──────────────────────────────────────────────────── -->
+  <section class="hero" aria-label="Welcome">
+    <span class="eyebrow" data-en="Athens · since 2014" data-el="Αθήνα · από το 2014">Athens · since 2014</span>
 
     <h1 data-en-html="The art of <em>looking</em><br>your finest"
-        data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
+        data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">
+      The art of <em>looking</em><br>your finest
+    </h1>
 
     <p data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
-       data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.">Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.</p>
+       data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.">
+      Cuts, color, and quiet rituals — booked in seconds, kept on time.
+    </p>
 
-    <a href="/book" class="hero-next" id="heroNext" aria-label="Book now">
+    <a href="/book" class="hero-next" aria-label="Book now">
       <div style="flex:1;min-width:0">
-        <div class="hn-label" data-en="Book your visit" data-el="Κλείστε ραντεβού">Κλείστε ραντεβού</div>
-        <div class="hn-when" data-en="Book Now" data-el="Κράτηση τώρα">Κράτηση τώρα</div>
-        <div class="hn-meta" data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · σε λιγότερο από ένα λεπτό</div>
+        <div class="hn-label" data-en="Book your visit" data-el="Κλείστε ραντεβού">Book your visit</div>
+        <div class="hn-when" data-en="Book Now" data-el="Κράτηση τώρα">Book Now</div>
+        <div class="hn-meta" data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · in under a minute</div>
       </div>
       <div class="hn-arrow" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
@@ -155,50 +163,53 @@ body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 2.5rem)
     </a>
   </section>
 
-  <!-- Today -->
+  <!-- ── Today's hours ────────────────────────────────────────────────── -->
   <div class="today-block">
-    <span class="eyebrow" data-en="Today" data-el="Σήμερα">Σήμερα</span>
-    <div class="today-open">
-      <span class="open-word" data-en="Open" data-el="Ανοιχτά">Ανοιχτά</span>
-      <span class="open-hours" id="todayHours">10:00 — 19:00</span>
+    <span class="eyebrow" data-en="Today" data-el="Σήμερα">Today</span>
+    <div class="today-row">
+      <span class="today-status" id="todayStatus">Open</span>
+      <span class="today-hours"  id="todayHours">—</span>
     </div>
   </div>
 
-  <!-- Map card (hidden until config loads + coords are present) -->
-  <div id="visitBox" style="display:none;margin-top:1.4rem">
-    <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε">Επισκεφθείτε · Visit Us</span>
+  <!-- ── Visit / map (shown when coords available) ─────────────────────── -->
+  <div id="visitBox" class="visit-section" style="display:none" aria-label="Visit us">
+    <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε μας">Visit Us</span>
     <div class="card map-card">
       <div class="map-frame">
         <div id="shopMap" aria-label="Map showing the shop location"></div>
       </div>
       <div class="map-footer">
-        <div class="addr-line">
-          <span class="pin" aria-hidden="true">◆</span>
+        <div class="map-addr">
+          <span class="map-addr-pin" aria-hidden="true">◆</span>
           <span id="bizAddr"></span>
         </div>
-        <div class="phone-line" id="phoneRow" style="display:none">
-          <span aria-hidden="true">☎</span>
+        <div class="map-phone" id="phoneRow" style="display:none">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.8a19.79 19.79 0 01-3.07-8.63A2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+          </svg>
           <a id="bizPhone" href="#"></a>
         </div>
-        <a id="directionsBtn" href="#" target="_blank" rel="noopener" class="btn-link"
-           style="margin-top:0.3rem"
-           data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Άνοιγμα στους Χάρτες</a>
+        <a id="directionsBtn" href="#" target="_blank" rel="noopener"
+           class="btn-link btn-link-gold" style="margin-top:0.2rem"
+           data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Open in Maps</a>
       </div>
     </div>
   </div>
 
-  <!-- Address-only fallback (no coordinates configured yet) -->
-  <div id="addrFallback" class="card map-fallback" style="display:none;margin-top:1.4rem">
-    <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε μας">Επισκεφθείτε μας</span>
-    <p id="bizAddrFb" style="font-family:var(--serif);font-size:1.1rem;margin:0.5rem 0 0.4rem"></p>
-    <p id="bizPhoneFb" class="muted" style="display:none;margin-bottom:0.6rem;font-family:var(--mono);font-size:0.78rem"></p>
-    <a id="directionsBtnFb" href="#" target="_blank" rel="noopener" class="btn-link"
-       data-en="Get Directions" data-el="Οδηγίες">Οδηγίες</a>
+  <!-- ── Address-only fallback (no coordinates) ─────────────────────────── -->
+  <div id="addrFallback" class="addr-fallback card" style="display:none">
+    <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε μας">Visit Us</span>
+    <p id="bizAddrFb" style="font-family:var(--sans);font-size:1rem;margin:0.5rem 0 0.4rem;line-height:1.4"></p>
+    <p id="bizPhoneFb" style="display:none;margin-bottom:0.7rem;font-family:var(--mono);font-size:0.78rem;color:var(--mu)"></p>
+    <a id="directionsBtnFb" href="#" target="_blank" rel="noopener"
+       class="btn-link btn-link-gold"
+       data-en="Get Directions" data-el="Οδηγίες">Get Directions</a>
   </div>
-</div>
+
+</div><!-- /.screen -->
 
 <script src="/app.js"></script>
-<!-- Leaflet JS - loaded with defer -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
         crossorigin="" defer></script>
@@ -206,128 +217,128 @@ body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 2.5rem)
 window.renderTopbar('YOUR BUSINESS');
 window.renderTabnav('home');
 
-// Build maps URL
+/* ── Helpers ─────────────────────────────────────────────────────────── */
 function buildMapsUrl(lat, lng, address) {
-  if (lat != null && lng != null) {
-    return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
-  }
-  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address || '');
+  return lat != null && lng != null
+    ? 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng
+    : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address || '');
 }
 
-var _mapInitTried = false;
+/* ── Map init (idempotent) ───────────────────────────────────────────── */
+var _mapInited = false;
 function tryInitMap(lat, lng, label) {
-  if (_mapInitTried) return;
-  if (typeof L === 'undefined') return;
-  _mapInitTried = true;
-  setTimeout(function() {
-    var container = document.getElementById('shopMap');
-    if (!container) return;
+  if (_mapInited || typeof L === 'undefined') return;
+  _mapInited = true;
+  setTimeout(function () {
+    var el = document.getElementById('shopMap');
+    if (!el) return;
     var map = L.map('shopMap', {
-      center: [lat, lng],
-      zoom: 16,
-      scrollWheelZoom: false,
-      tap: true,
-      attributionControl: true,
-      zoomControl: true,
+      center: [lat, lng], zoom: 16,
+      scrollWheelZoom: false, tap: true,
+      attributionControl: true, zoomControl: true,
     });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(map);
     L.marker([lat, lng]).addTo(map).bindPopup(label || 'Here').openPopup();
-    map.on('click', function () { window.open(buildMapsUrl(lat, lng, label), '_blank', 'noopener'); });
-    setTimeout(function() { map.invalidateSize(); }, 100);
-  }, 100);
+    map.on('click', function () {
+      window.open(buildMapsUrl(lat, lng, label), '_blank', 'noopener');
+    });
+    setTimeout(function () { map.invalidateSize(); }, 120);
+  }, 80);
 }
 
+/* ── Today's hours ───────────────────────────────────────────────────── */
+function renderTodayHours(c) {
+  var statusEl = document.getElementById('todayStatus');
+  var hoursEl  = document.getElementById('todayHours');
+  if (!statusEl || !hoursEl) return;
+
+  var tz = c.timezone || undefined;
+  var dow, nowMins;
+  try {
+    var wd = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(new Date());
+    var dayMap = { Sun:7, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 };
+    dow = dayMap[wd] || (new Date().getDay() || 7);
+    var hm = new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false
+    }).format(new Date()).split(':');
+    nowMins = (+hm[0]) * 60 + (+hm[1]);
+  } catch (_) {
+    var d = new Date();
+    dow = d.getDay() || 7;
+    nowMins = d.getHours() * 60 + d.getMinutes();
+  }
+
+  var workDays = Array.isArray(c.workingDays) ? c.workingDays : [1,2,3,4,5,6];
+  var isWorkDay = workDays.indexOf(dow) !== -1;
+  var wh = c.workingHours;
+  var hasHours = wh && wh.start && wh.end;
+
+  function toMins(s) { var p = String(s).split(':'); return (+p[0]) * 60 + (+p[1]); }
+
+  var open = false;
+  if (isWorkDay && hasHours) {
+    open = nowMins >= toMins(wh.start) && nowMins < toMins(wh.end);
+  }
+
+  if (isWorkDay && hasHours && open) {
+    statusEl.textContent = LANG === 'el' ? 'Ανοιχτά' : 'Open';
+    statusEl.className = 'today-status';
+    hoursEl.textContent = wh.start + ' — ' + wh.end;
+  } else if (isWorkDay && hasHours) {
+    /* working day but outside hours */
+    statusEl.textContent = LANG === 'el' ? 'Κλειστά' : 'Closed';
+    statusEl.className = 'today-status closed';
+    hoursEl.textContent = wh.start + ' — ' + wh.end;
+  } else {
+    /* day off */
+    statusEl.textContent = LANG === 'el' ? 'Κλειστά σήμερα' : 'Closed today';
+    statusEl.className = 'today-status closed';
+    hoursEl.textContent = '';
+  }
+
+  /* Re-run on language change */
+  document.addEventListener('langchanged', function () { renderTodayHours(c); }, { once: true });
+}
+
+/* ── Load public config ──────────────────────────────────────────────── */
 api('GET', '/api/config/public').then(function (r) {
   if (!r.ok || !r.data) return;
   var c = r.data;
+
+  renderTodayHours(c);
+
   var hasCoords  = c.lat != null && c.lng != null;
   var hasAddress = !!(c.address && c.address.trim());
 
-  // Update today's hours from config. We show "Open <start — end>" only when
-  // BOTH conditions hold: today is a working day AND the current time is
-  // within working hours. Otherwise the badge reads "Closed" (or "Closed today"
-  // when the shop won't open at all today).
-  (function showTodayHours() {
-    var hoursEl = document.getElementById('todayHours');
-    var openEl  = document.querySelector('.today-open .open-word');
-    if (!hoursEl) return;
-    // Compute ISO weekday + current HH:MM for the shop timezone when available.
-    // ISO: Mon=1 … Sun=7 (matches workingDays storage).
-    var tz = c.timezone || undefined;
-    var dow, nowMins;
-    try {
-      var wd = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(new Date());
-      var map = { Sun: 7, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-      dow = map[wd] || new Date().getDay() || 7;
-      var hm = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-      var hmParts = hm.split(':');
-      nowMins = (+hmParts[0]) * 60 + (+hmParts[1]);
-    } catch (e) {
-      var d = new Date();
-      var jd = d.getDay();
-      dow = jd === 0 ? 7 : jd;
-      nowMins = d.getHours() * 60 + d.getMinutes();
-    }
-    var workDays = Array.isArray(c.workingDays) ? c.workingDays : [1,2,3,4,5,6];
-    var isWorkDay = workDays.indexOf(dow) !== -1;
-    var hasHours = c.workingHours && c.workingHours.start && c.workingHours.end;
-
-    function parseHM(s) {
-      var p = String(s).split(':');
-      return (+p[0]) * 60 + (+p[1]);
-    }
-
-    var withinHours = false;
-    if (isWorkDay && hasHours) {
-      var startM = parseHM(c.workingHours.start);
-      var endM   = parseHM(c.workingHours.end);
-      withinHours = nowMins >= startM && nowMins < endM;
-    }
-
-    if (withinHours) {
-      hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
-      if (openEl) {
-        openEl.textContent = LANG === 'el' ? 'Ανοιχτά' : 'Open';
-        openEl.style.color = '';
-      }
-    } else if (isWorkDay && hasHours) {
-      // Working day, but outside today's hours (before opening or after closing).
-      hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
-      if (openEl) {
-        openEl.textContent = LANG === 'el' ? 'Κλειστά' : 'Closed';
-        openEl.style.color = 'var(--er)';
-      }
-    } else {
-      // Day off entirely.
-      hoursEl.textContent = '';
-      if (openEl) {
-        openEl.textContent = LANG === 'el' ? 'Κλειστά σήμερα' : 'Closed today';
-        openEl.style.color = 'var(--er)';
-      }
-    }
-  })();
-
   if (hasCoords) {
-    var visitBox = document.getElementById('visitBox');
-    visitBox.style.display = 'block';
+    /* Show map card */
+    document.getElementById('visitBox').style.display = 'block';
     document.getElementById('bizAddr').textContent = c.address || '';
     document.getElementById('directionsBtn').href = buildMapsUrl(c.lat, c.lng, c.address);
+
     if (c.phone) {
-      document.getElementById('phoneRow').style.display = 'flex';
-      var p = document.getElementById('bizPhone');
-      p.textContent = c.phone;
-      p.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
+      var row = document.getElementById('phoneRow');
+      var ph  = document.getElementById('bizPhone');
+      row.style.display = 'flex';
+      ph.textContent = c.phone;
+      ph.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
     }
+
+    /* Init map — Leaflet may or may not be loaded yet */
     if (typeof L !== 'undefined') {
       tryInitMap(c.lat, c.lng, c.businessName || c.address);
     } else {
-      var leafletScript = document.querySelector('script[src*="leaflet.js"]');
-      if (leafletScript) leafletScript.addEventListener('load', function () { tryInitMap(c.lat, c.lng, c.businessName || c.address); });
+      var ls = document.querySelector('script[src*="leaflet.js"]');
+      if (ls) ls.addEventListener('load', function () {
+        tryInitMap(c.lat, c.lng, c.businessName || c.address);
+      });
     }
+
   } else if (hasAddress) {
+    /* Show address-only fallback */
     document.getElementById('addrFallback').style.display = 'block';
     document.getElementById('bizAddrFb').textContent = c.address;
     document.getElementById('directionsBtnFb').href = buildMapsUrl(null, null, c.address);
