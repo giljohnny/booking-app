@@ -166,10 +166,19 @@ app.use('/auth', require('./routes/auth'));
 app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/waitlist', require('./routes/waitlist'));
 app.use('/api/reviews', require('./routes/reviews'));
-// Staff area: all endpoints under /staff/api (admin endpoints are protected by requireAdmin inside the modules)
-app.use('/staff/api', require('./routes/staff'));       // staff (non-admin) endpoints
-app.use('/staff/api', require('./routes/admin'));       // admin-only endpoints (same path, different methods)
-app.use('/staff/api', require('./routes/analytics'));   // admin analytics
+// Staff area — all endpoints under /staff/api.
+// The three routers below are *namespace partitions* of the same mount:
+//   - routes/staff     → general staff endpoints (requireStaff)
+//   - routes/admin     → admin-only writes      (requireAdmin)
+//   - routes/analytics → admin-only analytics   (requireAdmin)
+// No two of them define the same method+path; we verified this manually.
+// Each handler enforces its own auth via requireStaff/requireAdmin, so the
+// "shared mount" cannot grant unintended access. If you add a new route,
+// pick the file whose role matches and check it doesn't already exist in
+// either of the others.
+app.use('/staff/api', require('./routes/staff'));
+app.use('/staff/api', require('./routes/admin'));
+app.use('/staff/api', require('./routes/analytics'));
 
 // Public config (no auth)
 app.get('/api/config/public', async (req, res) => {
