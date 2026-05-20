@@ -239,7 +239,12 @@ async function renderWeekCalendar(bks, weekStart) {
       if (yWithin < 0) return;
       const minsFromStart = (yWithin / totalH) * (endMin - startMin);
       let absMins = startMin + minsFromStart;
-      absMins = Math.max(0, Math.min(24*60 - 15, Math.round(absMins / 15) * 15));
+      // Snap DOWN to the shop's configured slot duration (default 30) instead
+      // of rounding to nearest 15 — so clicking anywhere inside the 12:00 row
+      // gives 12:00, never 12:30. We use Math.floor + the configured grid so
+      // the prefilled time always matches a real bookable slot.
+      const snap = Math.max(5, (cfg.slotDuration || 30));
+      absMins = Math.max(0, Math.min(24*60 - snap, Math.floor(absMins / snap) * snap));
       const hh = String(Math.floor(absMins / 60)).padStart(2,'0');
       const mm = String(absMins % 60).padStart(2,'0');
       openManualBookingFor({

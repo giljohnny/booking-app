@@ -51,6 +51,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       populateStaffFilter();
     }
+    // Boot the notification bell once we know who we are.
+    initNotificationBell();
   });
 
   // ── Shop name in the header ──────────────────────────────────────────────
@@ -119,5 +121,123 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (bkView === 'calendar') loadWeekBookings();
       else                             loadMonthBookings();
     });
+  }
+
+  // ── Notification bell ─────────────────────────────────────────────────────
+  // Polls /staff/api/notifications/unread-count every 60s and updates the
+  // badge. Clicking the bell opens a panel listing recent notifications and
+  // marks everything read in one call. All notifications are scoped to the
+  // signed-in staff member by the API — no cross-staff leakage possible.
+  function initNotificationBell() {
+    const btn = document.getElementById('notifBtn');
+    const panel = document.getElementById('notifPanel');
+    const badge = document.getElementById('notifBadge');
+    const list = document.getElementById('notifList');
+    if (!btn || !panel || !badge || !list) return;
+
+    let pollTimer = null;
+
+    function refreshCount() {
+      api('GET', '/staff/api/notifications/unread-count').then(r => {
+        if (!r.ok) return;
+        const n = Number(r.data && r.data.count) || 0;
+        if (n > 0) {
+          badge.textContent = n > 99 ? '99+' : String(n);
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      });
+    }
+
+    function fmtTime(iso) {
+      try {
+        const d = new Date(iso);
+        const now = new Date();
+        const diff = (now - d) / 1000;
+        if (diff < 60)      return lang() === 'el' ? 'τώρα'           : 'just now';
+        if (diff < 3600)    return Math.floor(diff/60)   + (lang() === 'el' ? 'λ' : 'm');
+        if (diff < 86400)   return Math.floor(diff/3600) + (lang() === 'el' ? 'ώ' : 'h');
+        if (diff < 604800)  return Math.floor(diff/86400) + (lang() === 'el' ? 'η' : 'd');
+        return d.toLocaleDateString();
+      } catch (e) { return ''; }
+    }
+
+    function renderNotif(n) {
+      const p = n.payload || {};
+      let icon = '🔔', text = n.type;
+      if (n.type === 'new_booking') {
+        icon = '📅';
+        text = lang() === 'el'
+          ? `Νέα κράτηση: ${p.customerName || '—'} · ${p.service || ''} · ${p.date || ''} ${p.time || ''}`
+          : `New booking: ${p.customerName || '—'} · ${p.service || ''} · ${p.date || ''} ${p.time || ''}`;
+      } else if (n.type === 'booking_cancelled') {
+        icon = '❌';
+        text = lang() === 'el'
+          ? `Ακυρώθηκε: ${p.customerName || '—'} · ${p.date || ''} ${p.time || ''}`
+          : `Cancelled: ${p.customerName || '—'} · ${p.date || ''} ${p.time || ''}`;
+      } else if (n.type === 'booking_updated') {
+        icon = '✏️';
+        text = lang() === 'el'
+          ? `Ενημερώθηκε: ${p.customerName || '—'} · ${p.oldStatus || ''} → ${p.newStatus || ''}`
+          : `Updated: ${p.customerName || '—'} · ${p.oldStatus || ''} → ${p.newStatus || ''}`;
+      } else if (n.type === 'waitlist_promoted') {
+        icon = '📨';
+        const count = p.waitersNotified || 1;
+        text = lang() === 'el'
+          ? `Ειδοποίηση λίστας: ${count} πελάτες για ${p.date || ''} ${p.time || ''}`
+          : `Waitlist notified: ${count} customer${count === 1 ? '' : 's'} for ${p.date || ''} ${p.time || ''}`;
+      } else if (n.type === 'review_submitted') {
+        icon = '⭐';
+        const stars = '★'.repeat(p.rating || 0);
+        text = lang() === 'el'
+          ? `Νέα αξιολόγηση: ${stars} από ${p.customerName || 'πελάτη'}`
+          : `New review: ${stars} from ${p.customerName || 'customer'}`;
+      }
+      const unread = !n.readAt;
+      return `<div class="notif-item${unread ? ' unread' : ''}">
+        <div class="notif-ico">${icon}</div>
+        <div class="notif-body">
+          <div class="notif-text">${escapeHtml(text)}</div>
+          <div class="notif-time">${escapeHtml(fmtTime(n.createdAt))}</div>
+        </div>
+      </div>`;
+    }
+
+    function openPanel() {
+      panel.classList.add('on');
+      list.innerHTML = '<div class="muted" style="padding:1rem;text-align:center;font-size:0.85rem">' +
+                       (lang() === 'el' ? 'Φόρτωση…' : 'Loading…') + '</div>';
+      api('GET', '/staff/api/notifications').then(r => {
+        if (!r.ok) { list.innerHTML = '<div class="muted" style="padding:1rem;text-align:center">—</div>'; return; }
+        const items = Array.isArray(r.data) ? r.data : [];
+        if (!items.length) {
+          list.innerHTML = '<div class="muted" style="padding:1.4rem;text-align:center;font-size:0.85rem">' +
+                           (lang() === 'el' ? 'Καμία ειδοποίηση' : 'No notifications yet') + '</div>';
+        } else {
+          list.innerHTML = items.map(renderNotif).join('');
+        }
+        // Mark them read once the panel is open + rendered.
+        api('POST', '/staff/api/notifications/read').then(() => refreshCount());
+      });
+    }
+
+    function closePanel() { panel.classList.remove('on'); }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (panel.classList.contains('on')) closePanel();
+      else openPanel();
+    });
+    // Click-outside to close
+    document.addEventListener('click', (e) => {
+      if (!panel.classList.contains('on')) return;
+      if (panel.contains(e.target) || btn.contains(e.target)) return;
+      closePanel();
+    });
+
+    refreshCount();
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(refreshCount, 60 * 1000);
   }
 });

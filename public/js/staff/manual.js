@@ -76,8 +76,11 @@ async function reloadManualOptions() {
     }).join('');
   }
   if (stfRes.ok) {
-    let list = stfRes.data;
-    if (state.ME && state.ME.role !== 'admin') list = list.filter(s => s.id === state.ME.id);
+    // Every staff member can now create manual bookings for ANY stylist —
+    // covers the walk-in case where a customer arrives asking for Stylist X
+    // while a different staff member is at the desk. The booking is still
+    // attributed (booked_by_staff_id) to whoever created it.
+    const list = stfRes.data;
     const sel = document.getElementById('mb_stf');
     sel.innerHTML = list.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
   }
