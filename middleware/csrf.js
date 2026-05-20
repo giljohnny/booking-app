@@ -12,15 +12,28 @@ const CSRF_EXEMPT = new Set([
   '/api/reviews/submit',   // token-gated already
 ]);
 
-// Cookie parser middleware (simple, no external dep)
+// Cookie parser middleware (simple, no external dep).
+// Splits on `;` and takes the FIRST `=` per pair, so cookie values that
+// contain `=` (e.g. base64 padding) are preserved. decodeURIComponent is
+// guarded — malformed percent-encoding would otherwise throw and crash the
+// whole request.
 function parseCookies(req, _res, next) {
   if (!req.cookies) {
     req.cookies = {};
     const raw = req.headers.cookie || '';
-    raw.split(';').forEach(p => {
-      const i = p.indexOf('=');
-      if (i > 0) req.cookies[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
-    });
+    if (raw) {
+      const parts = raw.split(';');
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const eq = p.indexOf('=');
+        if (eq <= 0) continue;
+        const k = p.slice(0, eq).trim();
+        if (!k) continue;
+        const v = p.slice(eq + 1).trim();
+        try { req.cookies[k] = decodeURIComponent(v); }
+        catch (_e) { req.cookies[k] = v; }
+      }
+    }
   }
   next();
 }
