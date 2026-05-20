@@ -127,12 +127,26 @@ async function runReminderJob() {
   }
 }
 
+// Once-a-day GDPR cleanup of stale password reset tokens. Cheap query
+// (date-indexed); we still guard against table-missing in db.js.
+async function runPasswordResetPurgeJob() {
+  try {
+    const n = await db.purgeExpiredPasswordResets();
+    if (n > 0) console.log('[pwreset-purge] removed', n, 'expired token(s)');
+  } catch (e) {
+    console.error('[pwreset-purge] failed:', e.message);
+  }
+}
+
 function startJobs() {
   if (process.env.NODE_ENV !== 'test') {
     setInterval(runReviewEmailJob, REVIEW_EMAIL_POLL_MINUTES * 60 * 1000).unref();
     setTimeout(runReviewEmailJob, 30 * 1000).unref();
     setInterval(runReminderJob, REMINDER_POLL_MINUTES * 60 * 1000).unref();
     setTimeout(runReminderJob, 45 * 1000).unref();
+    // Purge expired password-reset tokens once a day; first run after 2 min.
+    setInterval(runPasswordResetPurgeJob, 24 * 60 * 60 * 1000).unref();
+    setTimeout(runPasswordResetPurgeJob, 2 * 60 * 1000).unref();
   }
 }
 
