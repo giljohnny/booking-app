@@ -43,6 +43,12 @@ router.post('/submit', reviewSubmitLimiter, async (req, res) => {
     if (existing.submittedAt) return res.status(410).json({ error: 'Review already submitted.' });
 
     await db.submitReview(String(token), r, c);
+    // Notify the staff member that a review just landed.
+    db.createNotification(existing.shopId, existing.staffId, 'review_submitted', {
+      bookingId: existing.bookingId, rating: Math.round(r),
+      customerName: existing.userName || null,
+      hasComment: !!c,
+    }).catch(e => console.error('[notification] review_submitted failed:', e.message));
     res.json({ ok: true });
   } catch (e) {
     console.error('Review submit error:', e);
@@ -89,6 +95,11 @@ router.post('/bookings/mine/:id/review', requireUser, reviewSubmitLimiter, async
 
     const review = await db.getOrCreateReviewForBooking(booking);
     await db.submitReview(review.token, r, c);
+    db.createNotification(req.shopId, booking.staffId, 'review_submitted', {
+      bookingId: booking.id, rating: Math.round(r),
+      customerName: booking.userName,
+      hasComment: !!c,
+    }).catch(e => console.error('[notification] review_submitted failed:', e.message));
     res.json({ ok: true });
   } catch (e) {
     if (e.code === 'BAD_RATING') return res.status(400).json({ error: e.message });

@@ -109,6 +109,114 @@ router.get('/logout', (req, res) => {
   });
 });
 
+// ── Forgot password ──────────────────────────────────────────────────────────
+// Generates a single-use, 60-minute token and emails a reset link. We ALWAYS
+// return success regardless of whether the email exists — prevents account
+// enumeration. The token is unguessable (256 bits of CSPRNG entropy).
+const email = require('../lib/email');
+const crypto = require('crypto');
+const forgotLimiter = rateLimit({ bucket: 'forgot', max: 5, windowMs: 60 * 60 * 1000 });
+
+router.post('/forgot', forgotLimiter, async (req, res) => {
+  try {
+    const rawEmail = (req.body && req.body.email) ? String(req.body.email) : '';
+    const email_lc = rawEmail.toLowerCase().trim();
+    // Always respond OK to avoid enumeration. Do the lookup + email send in
+    // the background so the response time isn't a timing oracle either.
+    res.json({ ok: true });
+
+    if (!email_lc || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email_lc)) return;
+
+    const user = await db.getUserByEmail(email_lc);
+    if (!user || !user.password) {
+      // No account, or account uses Google OAuth only — nothing to reset.
+      return;
+    }
+    const token = crypto.randomBytes(32).toString('hex');
+    try {
+      await db.createPasswordResetToken({ token, userId: user.id, email: email_lc });
+    } catch (e) {
+      console.error('[forgot] createPasswordResetToken failed:', e.message);
+      return;
+    }
+
+    // Build the reset link. Prefer APP_URL, fall back to the request host.
+    const appUrl = process.env.APP_URL || (req.protocol + '://' + req.get('host'));
+    const resetUrl = appUrl.replace(/\/+$/, '') + '/reset-password?token=' + encodeURIComponent(token);
+
+    // Use the shop's email config so the email comes from the shop's branded sender.
+    let biz = 'Your Business', emailCfg = null;
+    try {
+      const [cfg, ec] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
+      if (cfg && cfg.businessName) biz = cfg.businessName;
+      emailCfg = ec;
+    } catch (_e) {}
+
+    email.sendPasswordReset(email_lc, user.name, resetUrl, biz, emailCfg)
+      .catch(e => console.error('[forgot] sendPasswordReset failed:', e.message));
+  } catch (e) {
+    // We already responded ok:true — log only.
+    console.error('Forgot password error:', e);
+  }
+});
+
+// Verify a reset token without consuming it. Used by the reset page on load
+// so we can show "link expired" up-front instead of after the user types a
+// new password.
+router.get('/reset/verify', async (req, res) => {
+  try {
+    const token = String((req.query && req.query.token) || '').trim();
+    if (!token || token.length < 32 || token.length > 200) {
+      return res.status(400).json({ ok: false, error: 'Invalid token.' });
+    }
+    const row = await db.getPasswordResetByToken(token);
+    if (!row) return res.status(404).json({ ok: false, error: 'Invalid or expired link.' });
+    if (row.usedAt) return res.status(410).json({ ok: false, error: 'This link has already been used.' });
+    if (new Date(row.expiresAt) <= new Date()) {
+      return res.status(410).json({ ok: false, error: 'This link has expired. Request a new one.' });
+    }
+    return res.json({ ok: true, email: row.email });
+  } catch (e) {
+    console.error('Reset verify error:', e);
+    res.status(500).json({ ok: false, error: 'Could not verify link.' });
+  }
+});
+
+const resetLimiter = rateLimit({ bucket: 'reset', max: 10, windowMs: 60 * 60 * 1000 });
+router.post('/reset', resetLimiter, async (req, res) => {
+  try {
+    const { token, password } = req.body || {};
+    if (!token || typeof token !== 'string') return res.status(400).json({ error: 'Token required.' });
+    if (!password || typeof password !== 'string') return res.status(400).json({ error: 'Password required.' });
+    if (password.length < 8)  return res.status(400).json({ error: 'Password must be 8+ characters.' });
+    if (password.length > 200) return res.status(400).json({ error: 'Password too long.' });
+
+    const row = await db.getPasswordResetByToken(token);
+    if (!row)              return res.status(404).json({ error: 'Invalid or expired link.' });
+    if (row.usedAt)        return res.status(410).json({ error: 'This link has already been used.' });
+    if (new Date(row.expiresAt) <= new Date()) {
+      return res.status(410).json({ error: 'This link has expired. Request a new one.' });
+    }
+
+    const hash = await bcrypt.hash(password, 12);
+    await db.updateUserPassword(row.userId, hash);
+    await db.markPasswordResetUsed(token);
+
+    // Kill any existing session — force a fresh login with the new password.
+    if (req.session) {
+      req.session.destroy(() => {
+        res.clearCookie('connect.sid');
+        res.json({ ok: true, redirect: '/login' });
+      });
+      return;
+    }
+    res.json({ ok: true, redirect: '/login' });
+  } catch (e) {
+    console.error('Reset password error:', e);
+    res.status(500).json({ error: 'Reset failed. Please try again.' });
+  }
+});
+
 // Google OAuth routes (only if passport is configured)
 let passport, GoogleStrategy;
 try {

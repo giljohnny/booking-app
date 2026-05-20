@@ -64,6 +64,14 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
   };
   await db.saveBooking(booking);
 
+  // If this user was waitlisted for the exact slot they just booked, remove
+  // that waitlist row so they don't show as "still waiting". Best-effort —
+  // never let it fail the booking flow. (User-initiated bookings only; for
+  // walk-in / staff-created we still try, since the user id may legitimately
+  // map to a registered customer.)
+  db.removeWaitlistByUserSlot(shopId, booking.userId, booking.staffId, booking.date, booking.time)
+    .catch(e => console.error('[waitlist] cleanup on book failed:', e.message));
+
   // Create notification for staff
   try {
     await db.createNotification(shopId, booking.staffId, 'new_booking', {
@@ -105,8 +113,12 @@ router.post('/', requireUser, bookingLimiter, async (req, res) => {
       serviceId, staffId, date, time, notes, source: 'online',
     });
 
-    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
-    email.sendBookingConfirmation(booking, cfg.businessName, emailCfg)
+    const [cfg, emailCfg, location] = await Promise.all([
+      req.getConfigCached(),
+      db.getEmailConfig(req.shopId),
+      db.getStaffLocation(req.shopId, booking.staffId).catch(() => null),
+    ]);
+    email.sendBookingConfirmation(booking, cfg.businessName, emailCfg, location)
       .catch(e => console.error('[email] booking confirmation failed:', e.message));
 
     res.json({ ok: true, bookingId: booking.id });

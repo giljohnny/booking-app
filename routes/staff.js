@@ -209,13 +209,32 @@ router.post('/bookings', requireStaff, async (req, res) => {
     };
     await db.saveBooking(booking);
 
+    // If this user happened to be on the waitlist for the exact slot we just
+    // booked them into, remove that waitlist row. Fire-and-forget — never let
+    // it fail the booking response.
+    db.removeWaitlistByUserSlot(req.shopId, booking.userId, booking.staffId, booking.date, booking.time)
+      .catch(e => console.error('[waitlist] cleanup on staff-book failed:', e.message));
+
+    // Notify the assigned staff member (even if they're the one who booked it,
+    // they may have done so from a different shop session — and the bell
+    // doubles as an audit trail).
+    db.createNotification(req.shopId, booking.staffId, 'new_booking', {
+      bookingId: booking.id, customerName: booking.userName,
+      service: booking.serviceName, date: booking.date, time: booking.time,
+      bookedByStaffName: req.currentStaff.name,
+    }).catch(e => console.error('[notification] new_booking (manual) failed:', e.message));
+
     // Use the email on the booking row (which equals user.email — either the
     // real address the staff supplied, or the placeholder for walk-ins). The
     // old check looked at raw `customerEmail` for truthiness while the
     // placeholder check used user.email — those two could disagree.
     if (sendEmail && booking.userEmail && !db.isPlaceholderEmail(booking.userEmail)) {
-      const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
-      email.sendBookingConfirmation(booking, cfg.businessName, emailCfg).catch(e => console.error(e.message));
+      const [cfg, emailCfg, location] = await Promise.all([
+        req.getConfigCached(),
+        db.getEmailConfig(req.shopId),
+        db.getStaffLocation(req.shopId, booking.staffId).catch(() => null),
+      ]);
+      email.sendBookingConfirmation(booking, cfg.businessName, emailCfg, location).catch(e => console.error(e.message));
     }
     res.json({ ok: true, bookingId: booking.id });
   } catch (e) {
