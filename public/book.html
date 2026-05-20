@@ -493,7 +493,50 @@ function saveCart(){sessionStorage.setItem('waitcart',JSON.stringify(state.cart)
   if(p.get('booked')==='1'){toast(LANG==='el'?'Κράτηση επιβεβαιώθηκε ✓':'Booking confirmed ✓','ok');pushNotif({title:LANG==='el'?'Κράτηση Επιβεβαιώθηκε':'Booking Confirmed',body:LANG==='el'?'Το ραντεβού σας κρατήθηκε.':'Your appointment has been booked.',kind:'ok',url:'/my-bookings'});}
   if(p.get('wait')==='1'){toast(LANG==='el'?'Λίστα αναμονής αποθηκεύτηκε ✓':'Waitlist saved ✓','ok');pushNotif({title:LANG==='el'?'Λίστα Αναμονής':'Waitlist Saved',body:LANG==='el'?'Θα σας ειδοποιήσουμε μόλις ανοίξει κάποιο slot.':"We'll notify you when a slot opens.",kind:'info',url:'/my-bookings'});}
 })();
-function show(step){['svc','stf','date','time'].forEach(function(k,i){var pane=document.getElementById('pane-'+k);pane.style.display=(i+1===step)?'block':'none';if(i+1===step){pane.style.animation='none';void pane.offsetWidth;pane.style.animation='';}var s=document.getElementById('s'+(i+1));s.classList.toggle('on',i+1===step);s.classList.toggle('done',i+1<step);});window.scrollTo({top:0,behavior:'smooth'});}
+// Track current step so popstate (browser back) can route correctly.
+// Forward navigation (step → step+1) pushes a history entry; backward
+// navigation goes through history.back(), and popstate is the single
+// place that actually re-renders. This keeps the browser back button
+// and on-page "← Back" buttons perfectly in sync.
+var _currentStep = 1;
+function show(step, opts) {
+  opts = opts || {};
+  ['svc','stf','date','time'].forEach(function(k,i){
+    var pane = document.getElementById('pane-'+k);
+    pane.style.display = (i+1===step) ? 'block' : 'none';
+    if (i+1===step) { pane.style.animation='none'; void pane.offsetWidth; pane.style.animation=''; }
+    var s = document.getElementById('s'+(i+1));
+    s.classList.toggle('on',   i+1===step);
+    s.classList.toggle('done', i+1<step);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  if (opts.fromPopstate) { _currentStep = step; return; }
+  if (step === _currentStep) return;
+
+  try {
+    if (step > _currentStep) {
+      // First forward push: tag the initial entry as step 1 so back works.
+      if (_currentStep === 1 && !(history.state && history.state.bookStep)) {
+        history.replaceState({ bookStep: 1 }, '', location.href);
+      }
+      history.pushState({ bookStep: step }, '', location.href);
+      _currentStep = step;
+    } else {
+      // Backward — delegate to history.back(); popstate will repaint.
+      // We DON'T update _currentStep here; popstate does it.
+      history.back();
+    }
+  } catch (_e) {
+    _currentStep = step; // history API blocked — degrade gracefully
+  }
+}
+
+// Browser back/forward (and our own history.back() above) lands here.
+window.addEventListener('popstate', function (e) {
+  var s = (e.state && e.state.bookStep) ? e.state.bookStep : 1;
+  show(s, { fromPopstate: true });
+});
 function renderSvcs(){var box=document.getElementById('svcGrid');if(!state.svcs.length){box.innerHTML='<p class="muted">No services available.</p>';return;}box.innerHTML=state.svcs.map(function(s){var name=(LANG==='el'&&s.name_el)?s.name_el:(s.name_en||s.name);var on=state.selectedSvc&&state.selectedSvc.id===s.id?' on':'';return'<div class="card card-action svc-card'+on+'" data-id="'+esc(s.id)+'"><div class="card-row"><div><div class="card-title">'+esc(name)+'</div><div class="card-sub">'+esc(s.duration)+' min</div></div><div class="card-price">€'+esc(s.price)+'</div></div></div>';}).join('');box.querySelectorAll('.svc-card').forEach(function(card){card.addEventListener('click',function(){state.selectedSvc=state.svcs.find(function(s){return s.id===card.getAttribute('data-id');});state.selectedStaff=null;state.selectedDate=null;state.selectedTime=null;renderSvcs();loadStaff();show(2);});});}
 function loadStaff(){document.getElementById('stfCarousel').innerHTML='<div class="spinner" style="margin:2rem auto"></div>';api('GET','/api/bookings/staff?serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok)return;var list=Array.isArray(r.data)?r.data:[];state.stafflist=orderStaff(list);state.carouselIdx=0;renderCarousel();});}
 
