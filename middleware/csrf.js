@@ -7,7 +7,6 @@ const CSRF_EXEMPT = new Set([
   '/auth/login',
   '/auth/register',
   '/auth/logout',
-  '/staff/login',
   '/auth/google',
   '/auth/google/callback',
   '/api/reviews/submit',   // token-gated already
