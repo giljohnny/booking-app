@@ -77,15 +77,19 @@ async function shopIdMiddleware(req, res, next) {
 // CSP: keep it permissive enough for the existing inline scripts/styles in the
 // HTML pages, but no longer wide-open. Tighten further once inline handlers
 // are migrated out.
+// Third-party allowances:
+//   - https://unpkg.com           → Leaflet JS + CSS on the home page map
+//   - https://*.tile.openstreetmap.org → OSM map tiles
+//   - https://fonts.googleapis.com / https://fonts.gstatic.com → Google Fonts
 app.use(helmet({
   contentSecurityPolicy: {
     useDefaults: true,
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc:  ["'self'", "'unsafe-inline'"],
-      styleSrc:   ["'self'", "'unsafe-inline'", 'https:'],
+      scriptSrc:  ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
+      styleSrc:   ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://fonts.googleapis.com'],
       imgSrc:     ["'self'", 'data:', 'https:'],
-      fontSrc:    ["'self'", 'data:', 'https:'],
+      fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
       connectSrc: ["'self'"],
       frameAncestors: ["'none'"],
       objectSrc:  ["'none'"],
