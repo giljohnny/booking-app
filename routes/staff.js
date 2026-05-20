@@ -156,6 +156,98 @@ router.patch('/bookings/:id', requireStaff, async (req, res) => {
   }
 });
 
+// ──────────────────────────────────────────────────────────────
+// Reschedule (staff) — change date/time and optionally stylist
+// for an existing non-cancelled booking. The partial unique index on
+// (shop_id, staff_id, date, time) where status<>'cancelled' guarantees
+// race-safety; SLOT_TAKEN → 409.
+// ──────────────────────────────────────────────────────────────
+router.patch('/bookings/:id/reschedule', requireStaff, async (req, res) => {
+  try {
+    const { date, time, staffId } = req.body || {};
+    if (!date || !time) return res.status(400).json({ error: 'date and time required' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+
+    const booking = await db.getBookingById(req.shopId, req.params.id);
+    if (!booking) return res.status(404).json({ error: 'Not found.' });
+    if (booking.status === 'cancelled') return res.status(400).json({ error: 'Cannot reschedule a cancelled booking.' });
+    // Non-admins may only reschedule their own bookings.
+    if (req.currentStaff.role !== 'admin' && booking.staffId !== req.currentStaff.id) {
+      return res.status(403).json({ error: 'Forbidden.' });
+    }
+
+    const newStaffId = staffId || booking.staffId;
+    // No-op early return: same slot, same staff.
+    if (newStaffId === booking.staffId && date === booking.date && time === booking.time) {
+      return res.json({ ok: true, unchanged: true });
+    }
+
+    const staffList = await db.getStaffList(req.shopId);
+    const newStaff = staffList.find(s => s.id === newStaffId);
+    if (!newStaff) return res.status(404).json({ error: 'Stylist not found.' });
+
+    // Overlap check (best-effort; unique index is the real guarantee).
+    const existing = await db.getBookingsByDate(req.shopId, date);
+    const [nh, nm] = time.split(':').map(Number);
+    const newStart = nh * 60 + nm;
+    const newEnd   = newStart + (booking.serviceDuration || 30);
+    const conflict = existing.some(b => {
+      if (b.id === booking.id) return false; // ignore self
+      if (b.staffId !== newStaffId || b.status === 'cancelled') return false;
+      const [bh, bm] = b.time.split(':').map(Number);
+      const bStart = bh * 60 + bm;
+      const bEnd   = bStart + (b.serviceDuration || 30);
+      return newStart < bEnd && newEnd > bStart;
+    });
+    if (conflict) return res.status(409).json({ error: 'That slot is already booked.' });
+
+    try {
+      await db.updateBooking(req.shopId, {
+        ...booking,
+        date,
+        time,
+        staffId:   newStaff.id,
+        staffName: newStaff.name,
+        _reschedule: true,
+      });
+    } catch (err) {
+      if (err.code === 'SLOT_TAKEN') return res.status(409).json({ error: 'That slot is already booked.' });
+      throw err;
+    }
+
+    // Free the old slot's waitlist (someone might have been waiting on it).
+    triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
+      .catch(e => console.error('[waitlist] trigger (reschedule) failed:', e.message));
+
+    // Notify the (new) staff in-app.
+    db.createNotification(req.shopId, newStaff.id, 'booking_updated', {
+      bookingId: booking.id, customerName: booking.userName,
+      service: booking.serviceName,
+      date, time,
+      oldStatus: `${booking.date} ${booking.time}`,
+      newStatus: `${date} ${time}`,
+    }).catch(e => console.error('[notification] reschedule failed:', e.message));
+
+    // Email the customer (if they have a real address).
+    if (booking.userEmail && !db.isPlaceholderEmail(booking.userEmail)) {
+      const [cfg, emailCfg, location] = await Promise.all([
+        req.getConfigCached(),
+        db.getEmailConfig(req.shopId),
+        db.getStaffLocation(req.shopId, newStaff.id).catch(() => null),
+      ]);
+      const rescheduled = { ...booking, date, time, staffId: newStaff.id, staffName: newStaff.name };
+      email.sendBookingConfirmation(rescheduled, cfg.businessName + ' — Rescheduled', emailCfg, location)
+        .catch(e => console.error('[email] reschedule notify failed:', e.message));
+    }
+
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Reschedule error:', e);
+    res.status(500).json({ error: 'Reschedule failed.' });
+  }
+});
+
 router.post('/bookings', requireStaff, async (req, res) => {
   try {
     const { serviceId, staffId, date, time, customerName, customerEmail, notes, sendEmail, matchRealCustomer, customerPhone, source } = req.body;

@@ -1,8 +1,8 @@
-// routes/analytics.js - admin analytics (GET /staff/api/analytics)
+// routes/analytics.js - analytics. Admins see shop-wide; staff see own only.
 const express = require('express');
 const router = express.Router();
 const db = require('../lib/db');
-const { requireAdmin } = require('../middleware/auth');
+const { requireStaff } = require('../middleware/auth');
 
 // Compute day-of-week (0=Sun..6=Sat) for a YYYY-MM-DD date string as
 // interpreted in the given IANA timezone. Falls back to local time if Intl
@@ -19,19 +19,25 @@ function dayOfWeekInTz(isoDate, tz) {
   }
 }
 
-router.get('/analytics', requireAdmin, async (req, res) => {
+router.get('/analytics', requireStaff, async (req, res) => {
   try {
     const { from, to } = req.query;
     if (!from || !to) {
       return res.status(400).json({ error: 'from and to dates required' });
     }
 
-    const [bookings, staffList, services, cfg] = await Promise.all([
+    const isAdmin = req.currentStaff.role === 'admin';
+    const meId    = req.currentStaff.id;
+
+    const [allBookings, staffList, services, cfg] = await Promise.all([
       db.getAllBookingsInRange(req.shopId, from, to),
       db.getStaffList(req.shopId),
       db.getServices(req.shopId),
       db.getConfig(req.shopId),
     ]);
+    // Non-admins see ONLY their own bookings. Server-side filter — never
+    // rely on the client to scope this.
+    const bookings = isAdmin ? allBookings : allBookings.filter(b => b.staffId === meId);
     const tz = cfg.timezone || 'UTC';
 
     let totalRevenue = 0;
@@ -63,6 +69,11 @@ router.get('/analytics', requireAdmin, async (req, res) => {
       const source = b.source || 'online';
       bySource[source] = (bySource[source] || 0) + 1;
 
+      // Staff breakdown — only meaningful for admins (multiple stylists);
+      // for self-scoped view we still populate it (with just the one entry)
+      // so the client can label "Your performance" if it wants. For the
+      // sidebar "Revenue by Stylist" comparison we let the client hide the
+      // block when scope === 'self' anyway.
       if (!byStaff[b.staffId]) {
         const staff = staffList.find(s => s.id === b.staffId);
         byStaff[b.staffId] = {
@@ -98,9 +109,6 @@ router.get('/analytics', requireAdmin, async (req, res) => {
 
       // Weekly grouping (Monday as start), computed in the shop's timezone.
       const dayNum = dow === 0 ? 7 : dow; // Mon=1 ... Sun=7
-      // Build Monday's ISO date by subtracting days from this date's UTC midnight.
-      // We treat the date string as a plain calendar date — DST cannot shift a
-      // calendar date by a day under normal IANA zones.
       const [yy, mm, dd] = b.date.split('-').map(Number);
       const dt = new Date(Date.UTC(yy, mm - 1, dd, 12, 0, 0));
       dt.setUTCDate(dt.getUTCDate() - (dayNum - 1));
@@ -121,6 +129,21 @@ router.get('/analytics', requireAdmin, async (req, res) => {
       if (b.status === 'confirmed') weeklyData[weekKey].confirmedRev += price;
     }
 
+    // Compute customer list (top customers by visit count) — for non-admins
+    // this is essentially "my regulars". Capped at 20.
+    const custMap = new Map();
+    for (const b of bookings) {
+      if (b.status === 'cancelled') continue;
+      const k = b.userId;
+      const cur = custMap.get(k) || { id: k, name: b.userName, visits: 0, revenue: 0 };
+      cur.visits++;
+      cur.revenue += Number(b.servicePrice) || 0;
+      custMap.set(k, cur);
+    }
+    const topCustomers = Array.from(custMap.values())
+      .sort((a, b) => b.visits - a.visits || b.revenue - a.revenue)
+      .slice(0, 20);
+
     const weeks = Object.values(weeklyData)
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(-12)
@@ -133,6 +156,7 @@ router.get('/analytics', requireAdmin, async (req, res) => {
       }));
 
     res.json({
+      scope: isAdmin ? 'shop' : 'self',
       revenue: totalRevenue,
       total: totalBookings,
       confirmed,
@@ -146,6 +170,7 @@ router.get('/analytics', requireAdmin, async (req, res) => {
       byDow,
       byHour,
       weeks,
+      topCustomers,
     });
   } catch (e) {
     console.error('Analytics error:', e);

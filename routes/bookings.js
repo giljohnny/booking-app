@@ -155,6 +155,89 @@ router.get('/mine', requireUser, async (req, res) => {
   }
 });
 
+// Reschedule booking (customer) — change date/time only. The customer can
+// NOT switch stylist via this endpoint; if they want a different stylist
+// they cancel and rebook (so policy/availability for the new stylist is
+// re-checked end-to-end). The unique partial index on
+// (shop_id, staff_id, date, time) where status<>'cancelled' provides
+// race-safety; SLOT_TAKEN → 409.
+router.patch('/:id/reschedule', requireUser, bookingLimiter, async (req, res) => {
+  try {
+    const { date, time } = req.body || {};
+    if (!date || !time) return res.status(400).json({ error: 'date and time required' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+
+    const booking = await db.getBookingById(req.shopId, req.params.id);
+    if (!booking) return res.status(404).json({ error: 'Not found.' });
+    if (booking.userId !== req.currentUser.id) return res.status(403).json({ error: 'Forbidden.' });
+    if (booking.status === 'cancelled') return res.status(400).json({ error: 'Cannot reschedule a cancelled booking.' });
+    if (booking.status === 'completed') return res.status(400).json({ error: 'Cannot reschedule a completed booking.' });
+
+    // Must not reschedule into the past.
+    const newWhen = new Date(date + 'T' + time + ':00');
+    if (newWhen.getTime() < Date.now()) return res.status(400).json({ error: 'Pick a future time.' });
+
+    if (date === booking.date && time === booking.time) {
+      return res.json({ ok: true, unchanged: true });
+    }
+
+    // Overlap check.
+    const existing = await db.getBookingsByDate(req.shopId, date);
+    const [nh, nm] = time.split(':').map(Number);
+    const newStart = nh * 60 + nm;
+    const newEnd   = newStart + (booking.serviceDuration || 30);
+    const conflict = existing.some(b => {
+      if (b.id === booking.id) return false;
+      if (b.staffId !== booking.staffId || b.status === 'cancelled') return false;
+      const [bh, bm] = b.time.split(':').map(Number);
+      const bStart = bh * 60 + bm;
+      const bEnd   = bStart + (b.serviceDuration || 30);
+      return newStart < bEnd && newEnd > bStart;
+    });
+    if (conflict) return res.status(409).json({ error: 'That slot is already taken.' });
+
+    try {
+      await db.updateBooking(req.shopId, { ...booking, date, time, _reschedule: true });
+    } catch (err) {
+      if (err.code === 'SLOT_TAKEN') return res.status(409).json({ error: 'That slot is already taken.' });
+      throw err;
+    }
+
+    // Free the OLD slot for anyone on the waitlist for that exact time.
+    triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
+      .catch(e => console.error('[waitlist] trigger (customer reschedule) failed:', e.message));
+
+    // In-app notify the staff member.
+    db.createNotification(req.shopId, booking.staffId, 'booking_updated', {
+      bookingId: booking.id, customerName: booking.userName,
+      service: booking.serviceName,
+      date, time,
+      oldStatus: `${booking.date} ${booking.time}`,
+      newStatus: `${date} ${time}`,
+    }).catch(e => console.error('[notification] reschedule failed:', e.message));
+
+    // Confirmation email to the customer.
+    try {
+      const [cfg, emailCfg, location] = await Promise.all([
+        req.getConfigCached(),
+        db.getEmailConfig(req.shopId),
+        db.getStaffLocation(req.shopId, booking.staffId).catch(() => null),
+      ]);
+      if (booking.userEmail && !db.isPlaceholderEmail(booking.userEmail)) {
+        const rescheduled = { ...booking, date, time };
+        email.sendBookingConfirmation(rescheduled, cfg.businessName + ' — Rescheduled', emailCfg, location)
+          .catch(e => console.error('[email] customer reschedule notify failed:', e.message));
+      }
+    } catch (e) { console.error('[email] reschedule notify outer fail:', e.message); }
+
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Customer reschedule error:', e);
+    res.status(500).json({ error: 'Reschedule failed.' });
+  }
+});
+
 // Cancel booking
 router.delete('/:id', requireUser, async (req, res) => {
   try {
