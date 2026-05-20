@@ -95,9 +95,24 @@ window.FLAG_GR = FLAG_GR;
 // 15-second timeout so the UI never spins forever on a hung request.
 // Sends an x-csrf-token header (read from the csrf_token cookie set by the
 // server) on every state-changing request. The server enforces double-submit.
+// Parses document.cookie by splitting on `;` and trimming, which is robust to
+// whether browsers/proxies separate pairs with `; ` (the usual form) or just
+// `;`. Avoids constructing a RegExp from the cookie name entirely.
 function _readCookie(name) {
-  var m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
-  return m ? decodeURIComponent(m[1]) : '';
+  var raw = document.cookie || '';
+  if (!raw) return '';
+  var parts = raw.split(';');
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i];
+    var eq = p.indexOf('=');
+    if (eq < 0) continue;
+    var k = p.slice(0, eq).trim();
+    if (k === name) {
+      try { return decodeURIComponent(p.slice(eq + 1).trim()); }
+      catch (_e) { return p.slice(eq + 1).trim(); }
+    }
+  }
+  return '';
 }
 function api(method, url, body) {
   var opts = { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } };
