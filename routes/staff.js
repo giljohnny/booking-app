@@ -417,4 +417,39 @@ router.get('/notifications/unread-count', requireStaff, async (req, res) => {
   }
 });
 
+// ──────────────────────────────────────────────────────────────
+// Staff key rotation (any staff member can rotate their own key).
+// Required to limit blast radius of leaked staff keys — without rotation,
+// once a key is exposed it's exposed forever.
+// ──────────────────────────────────────────────────────────────
+const bcrypt = require('bcryptjs');
+router.post('/rotate-key', requireStaff, async (req, res) => {
+  try {
+    const { currentKey, newKey } = req.body || {};
+    if (!currentKey || !newKey) return res.status(400).json({ error: 'currentKey and newKey are required.' });
+    if (typeof newKey !== 'string' || newKey.length < 12 || newKey.length > 200) {
+      return res.status(400).json({ error: 'New key must be 12–200 characters.' });
+    }
+    if (newKey === currentKey) return res.status(400).json({ error: 'New key must differ from the current key.' });
+
+    // Verify current key against the staff row we already know belongs to the caller.
+    const allStaff = await db.getAllStaffForAuth(req.shopId);
+    const me = allStaff.find(s => s.id === req.currentStaff.id);
+    if (!me) return res.status(401).json({ error: 'Unauthorised.' });
+    let ok = false;
+    if (me.auth_key_hash) ok = await bcrypt.compare(currentKey, me.auth_key_hash);
+    else if (me.auth_key) ok = (me.auth_key === currentKey);
+    if (!ok) return res.status(401).json({ error: 'Current key is incorrect.' });
+
+    const hash = await bcrypt.hash(newKey, 12);
+    await db.updateStaffAuthHash(req.currentStaff.id, hash);
+    // Optionally clear the plaintext column if your schema still has one.
+    try { await db.getClient().from('staff').update({ auth_key: null }).eq('id', req.currentStaff.id); } catch (_e) {}
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Rotate key error:', e);
+    res.status(500).json({ error: 'Rotation failed.' });
+  }
+});
+
 module.exports = router;
