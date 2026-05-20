@@ -48,7 +48,7 @@ export function initManualTab() {
       nameInp.addEventListener('blur', () => setTimeout(() => suggestBox.style.display = 'none', 200));
     }
     const mbBtn = document.getElementById('mb_btn');
-    if (mbBtn) mbBtn.addEventListener('click', () => submitManualBooking(false));
+    if (mbBtn) mbBtn.addEventListener('click', () => submitManualBooking());
 
     // Reload slots when the date / staff / service inputs change.
     ['mb_date', 'mb_stf', 'mb_svc'].forEach(id => {
@@ -138,20 +138,19 @@ async function loadManualSlots() {
   }
 }
 
-function submitManualBooking(matchReal) {
+function submitManualBooking() {
   const btn = document.getElementById('mb_btn');
   const body = {
-    customerName:      document.getElementById('mb_name').value.trim(),
-    customerEmail:     document.getElementById('mb_email').value.trim() || null,
-    customerPhone:     document.getElementById('mb_phone').value.trim() || null,
-    serviceId:         document.getElementById('mb_svc').value,
-    staffId:           document.getElementById('mb_stf').value,
-    date:              document.getElementById('mb_date').value,
-    time:              document.getElementById('mb_time').value,
-    notes:             document.getElementById('mb_notes').value.trim(),
-    source:            document.getElementById('mb_source').value || undefined,
-    sendEmail:         document.getElementById('mb_sendEmail').checked,
-    matchRealCustomer: !!matchReal,
+    customerName:  document.getElementById('mb_name').value.trim(),
+    customerEmail: document.getElementById('mb_email').value.trim() || null,
+    customerPhone: document.getElementById('mb_phone').value.trim() || null,
+    serviceId:     document.getElementById('mb_svc').value,
+    staffId:       document.getElementById('mb_stf').value,
+    date:          document.getElementById('mb_date').value,
+    time:          document.getElementById('mb_time').value,
+    notes:         document.getElementById('mb_notes').value.trim(),
+    source:        document.getElementById('mb_source').value || undefined,
+    sendEmail:     document.getElementById('mb_sendEmail').checked,
   };
   const err = document.getElementById('mb_err');
   err.style.display = 'none';
@@ -176,18 +175,7 @@ function submitManualBooking(matchReal) {
       loadManualSlots();
       return;
     }
-    if (r.status === 409 && r.data && r.data.code === 'EMAIL_OWNED_BY_REAL_USER') {
-      const msg = lang() === 'el'
-        ? 'Αυτό το email ανήκει σε εγγεγραμμένο πελάτη. Θέλετε να γίνει η κράτηση στον λογαριασμό του;'
-        : 'This email belongs to a registered customer. Attach the booking to their account?';
-      if (confirm(msg)) submitManualBooking(true);
-      else {
-        err.textContent = lang() === 'el' ? 'Αλλάξτε το email ή επιβεβαιώστε για να συνεχίσετε.' : 'Change the email or confirm to continue.';
-        err.style.display = 'flex';
-      }
-      return;
-    }
-    err.textContent = r.data.error || 'Failed';
+    err.textContent = (r.data && r.data.error) || 'Failed';
     err.style.display = 'flex';
   });
 }
