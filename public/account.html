@@ -144,8 +144,12 @@
   </div>
 
   <div class="logout-section">
-    <button class="btn-link btn-link-danger" id="logoutBtn"
+    <button class="btn-link" id="exportBtn" style="display:block;margin:0 auto 0.8rem"
+            data-en="Download My Data" data-el="Λήψη Δεδομένων">Λήψη Δεδομένων · Download My Data</button>
+    <button class="btn-link btn-link-danger" id="logoutBtn" style="margin-bottom:0.6rem"
             data-en="Sign Out" data-el="Αποσύνδεση">Αποσύνδεση · Sign Out</button>
+    <button class="btn-link btn-link-danger" id="deleteBtn" style="display:block;margin:0 auto;opacity:0.7;font-size:0.78rem"
+            data-en="Delete My Account" data-el="Διαγραφή Λογαριασμού">Διαγραφή Λογαριασμού · Delete My Account</button>
   </div>
 </div>
 
@@ -218,6 +222,51 @@ document.getElementById('langInline').addEventListener('click', function () {
 document.getElementById('logoutBtn').addEventListener('click', function () {
   if (!confirm(t('Sign out?', 'Αποσύνδεση;'))) return;
   api('POST', '/auth/logout').then(function () { location.href = '/'; });
+});
+
+// GDPR: data export. Streams the user's data as a JSON download.
+document.getElementById('exportBtn').addEventListener('click', function () {
+  var btn = this;
+  btn.disabled = true;
+  var origLabel = btn.textContent;
+  btn.textContent = LANG === 'el' ? 'Προετοιμασία…' : 'Preparing…';
+  fetch('/api/me/export', { credentials: 'same-origin' }).then(function (r) {
+    if (!r.ok) { toast(LANG === 'el' ? 'Αποτυχία λήψης' : 'Download failed', 'err'); return; }
+    return r.blob().then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'my-data.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      toast(LANG === 'el' ? 'Λήψη ολοκληρώθηκε' : 'Download started', 'ok');
+    });
+  }).finally(function () { btn.disabled = false; btn.textContent = origLabel; });
+});
+
+// GDPR: account deletion (pseudonymisation). Irreversible.
+document.getElementById('deleteBtn').addEventListener('click', function () {
+  var warn = LANG === 'el'
+    ? 'Διαγραφή λογαριασμού;\n\nΑυτό θα αφαιρέσει το όνομα, email και τηλέφωνό σας. Οι κρατήσεις σας διατηρούνται για τα αρχεία του καταστήματος, αλλά δεν θα συνδέονται πλέον με εσάς. Δεν μπορεί να αναιρεθεί.'
+    : 'Delete your account?\n\nThis will remove your name, email and phone from our records. Past bookings are kept for the shop\'s records, but will no longer be linked to you. This cannot be undone.';
+  if (!confirm(warn)) return;
+  var confirmTxt = LANG === 'el' ? 'ΔΙΑΓΡΑΦΗ' : 'DELETE';
+  var typed = prompt(LANG === 'el'
+    ? 'Πληκτρολογήστε ' + confirmTxt + ' για επιβεβαίωση:'
+    : 'Type ' + confirmTxt + ' to confirm:');
+  if (typed !== confirmTxt) { toast(LANG === 'el' ? 'Ακυρώθηκε' : 'Cancelled'); return; }
+  var btn = this;
+  btn.disabled = true;
+  btn.textContent = LANG === 'el' ? 'Διαγραφή…' : 'Deleting…';
+  api('DELETE', '/api/me').then(function (r) {
+    if (r.ok) {
+      alert(LANG === 'el' ? 'Ο λογαριασμός σας έχει διαγραφεί.' : 'Your account has been deleted.');
+      location.href = '/';
+    } else {
+      btn.disabled = false;
+      btn.textContent = LANG === 'el' ? 'Διαγραφή Λογαριασμού' : 'Delete My Account';
+      toast(r.data.error || (LANG === 'el' ? 'Αποτυχία' : 'Failed'), 'err');
+    }
+  });
 });
 document.addEventListener('langchanged', refreshLangLabel);
 </script>
