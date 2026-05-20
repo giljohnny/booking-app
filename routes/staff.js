@@ -187,12 +187,13 @@ router.post('/bookings', requireStaff, async (req, res) => {
     const [nh, nm] = time.split(':').map(Number);
     const newStart = nh * 60 + nm;
     const newEnd = newStart + (svc.duration || 30);
-    const conflict = existing.some(b => b.staffId === staffId && b.status !== 'cancelled' && (() => {
+    const conflict = existing.some(b => {
+      if (b.staffId !== staffId || b.status === 'cancelled') return false;
       const [bh, bm] = b.time.split(':').map(Number);
       const bStart = bh * 60 + bm;
       const bEnd = bStart + (b.serviceDuration || 30);
       return newStart < bEnd && newEnd > bStart;
-    })());
+    });
     if (conflict) return res.status(409).json({ error: 'Slot already taken' });
 
     const finalSource = (source && ['walkin','phone','staff'].includes(source)) ? source : (customerEmail ? 'phone' : 'walkin');
@@ -208,7 +209,11 @@ router.post('/bookings', requireStaff, async (req, res) => {
     };
     await db.saveBooking(booking);
 
-    if (sendEmail && customerEmail && !db.isPlaceholderEmail(user.email)) {
+    // Use the email on the booking row (which equals user.email — either the
+    // real address the staff supplied, or the placeholder for walk-ins). The
+    // old check looked at raw `customerEmail` for truthiness while the
+    // placeholder check used user.email — those two could disagree.
+    if (sendEmail && booking.userEmail && !db.isPlaceholderEmail(booking.userEmail)) {
       const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
       email.sendBookingConfirmation(booking, cfg.businessName, emailCfg).catch(e => console.error(e.message));
     }
@@ -267,11 +272,14 @@ router.put('/waitlist/order', requireStaff, async (req, res) => {
   try {
     const items = req.body;
     if (!Array.isArray(items)) return res.status(400).json({ error: 'Array expected' });
+    // Store positions in a settings blob keyed by waitlist entry id. We no
+    // longer touch created_at — that destroyed real timestamps and broke
+    // sorting once entries were added/removed.
+    const order = {};
     for (const item of items) {
-      const epoch = new Date('2020-01-01T00:00:00Z');
-      epoch.setSeconds(epoch.getSeconds() + (item.position || 0));
-      await db.getClient().from('waitlist').update({ created_at: epoch.toISOString() }).eq('shop_id', req.shopId).eq('id', item.id);
+      if (item && item.id) order[item.id] = Number(item.position) || 0;
     }
+    await db.saveWaitlistOrder(req.shopId, order);
     res.json({ ok: true });
   } catch (e) {
     console.error('Waitlist reorder error:', e);
@@ -340,15 +348,17 @@ router.get('/staff-schedules', requireStaff, async (req, res) => {
 
 router.put('/staff-schedules', requireStaff, async (req, res) => {
   try {
-    const allSchedules = await db.getStaffSchedules(req.shopId);
     if (req.currentStaff.role === 'admin') {
-      await db.saveStaffSchedules(req.shopId, req.body);
+      // Admin can post the full map or just some staff ids — saveStaffSchedules
+      // upserts each id individually, so other rows aren't touched.
+      await db.saveStaffSchedules(req.shopId, req.body || {});
     } else {
       const staffId = req.currentStaff.id;
-      const newSchedule = req.body[staffId];
+      const newSchedule = req.body && req.body[staffId];
       if (!newSchedule) return res.status(400).json({ error: 'Invalid schedule data' });
-      const updated = { ...allSchedules, [staffId]: newSchedule };
-      await db.saveStaffSchedules(req.shopId, updated);
+      // Only the caller's own row is touched — no chance of overwriting
+      // another staff member's concurrent edit.
+      await db.saveStaffSchedules(req.shopId, { [staffId]: newSchedule });
     }
     res.json({ ok: true });
   } catch (e) {

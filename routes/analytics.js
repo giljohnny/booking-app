@@ -4,6 +4,21 @@ const router = express.Router();
 const db = require('../lib/db');
 const { requireAdmin } = require('../middleware/auth');
 
+// Compute day-of-week (0=Sun..6=Sat) for a YYYY-MM-DD date string as
+// interpreted in the given IANA timezone. Falls back to local time if Intl
+// data is unavailable.
+function dayOfWeekInTz(isoDate, tz) {
+  try {
+    const wd = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz || 'UTC', weekday: 'short',
+    }).format(new Date(isoDate + 'T12:00:00Z'));
+    const map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    return map[wd] != null ? map[wd] : new Date(isoDate + 'T12:00:00Z').getUTCDay();
+  } catch (_e) {
+    return new Date(isoDate + 'T12:00:00Z').getUTCDay();
+  }
+}
+
 router.get('/analytics', requireAdmin, async (req, res) => {
   try {
     const { from, to } = req.query;
@@ -11,9 +26,13 @@ router.get('/analytics', requireAdmin, async (req, res) => {
       return res.status(400).json({ error: 'from and to dates required' });
     }
 
-    const bookings = await db.getAllBookingsInRange(req.shopId, from, to);
-    const staffList = await db.getStaffList(req.shopId);
-    const services = await db.getServices(req.shopId);
+    const [bookings, staffList, services, cfg] = await Promise.all([
+      db.getAllBookingsInRange(req.shopId, from, to),
+      db.getStaffList(req.shopId),
+      db.getServices(req.shopId),
+      db.getConfig(req.shopId),
+    ]);
+    const tz = cfg.timezone || 'UTC';
 
     let totalRevenue = 0;
     let totalBookings = 0;
@@ -70,19 +89,22 @@ router.get('/analytics', requireAdmin, async (req, res) => {
       byService[b.serviceId].count++;
       byService[b.serviceId].revenue += Number(b.servicePrice) || 0;
 
-      const dow = new Date(b.date + 'T12:00').getDay();
+      const dow = dayOfWeekInTz(b.date, tz);
       const dowIndex = dow === 0 ? 6 : dow - 1;
       byDow[dowIndex]++;
 
       const hour = b.time.split(':')[0];
       byHour[hour] = (byHour[hour] || 0) + 1;
 
-      // Weekly grouping (Monday as start)
-      const dt = new Date(b.date + 'T12:00');
-      const dayNum = dt.getDay() || 7; // Mon=1 ... Sun=7
-      const monday = new Date(dt);
-      monday.setDate(dt.getDate() - (dayNum - 1));
-      const weekKey = monday.toISOString().split('T')[0];
+      // Weekly grouping (Monday as start), computed in the shop's timezone.
+      const dayNum = dow === 0 ? 7 : dow; // Mon=1 ... Sun=7
+      // Build Monday's ISO date by subtracting days from this date's UTC midnight.
+      // We treat the date string as a plain calendar date — DST cannot shift a
+      // calendar date by a day under normal IANA zones.
+      const [yy, mm, dd] = b.date.split('-').map(Number);
+      const dt = new Date(Date.UTC(yy, mm - 1, dd, 12, 0, 0));
+      dt.setUTCDate(dt.getUTCDate() - (dayNum - 1));
+      const weekKey = dt.toISOString().split('T')[0];
       if (!weeklyData[weekKey]) {
         weeklyData[weekKey] = {
           date: weekKey,

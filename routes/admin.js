@@ -168,18 +168,10 @@ router.put('/locations', requireAdmin, async (req, res) => {
 });
 
 // ──────────────────────────────────────────────────────────────
-// Update any staff profile (admin only)
+// (Removed: PUT /staff/:staffId/profile — duplicate of the same route in
+// routes/staff.js, which is mounted first in server.js and handles both
+// admin and self-edit cases via its own permission check. Keeping a second
+// definition here was dead code and a maintenance hazard.)
 // ──────────────────────────────────────────────────────────────
-router.put('/staff/:staffId/profile', requireAdmin, async (req, res) => {
-  try {
-    const { staffId } = req.params;
-    const { photo, email, locationId } = req.body;
-    await db.updateStaffProfile(req.shopId, staffId, { photo, email, locationId });
-    res.json({ success: true });
-  } catch (err) {
-    console.error('[profile update]', err);
-    res.status(500).json({ error: err.message });
-  }
-});
 
 module.exports = router;

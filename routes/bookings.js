@@ -20,6 +20,12 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
   if (!svc) { const e = new Error('Service not found.'); e.code = 'NOT_FOUND'; throw e; }
   if (!stf) { const e = new Error('Staff not found.');   e.code = 'NOT_FOUND'; throw e; }
 
+  // Conflict check is best-effort: there's a small window between this read
+  // and the insert below where two concurrent requests can both pass.
+  // The real guarantee comes from the UNIQUE constraint on
+  // (shop_id, staff_id, date, time) in the bookings table — make sure that
+  // index exists in your schema. saveBooking() catches the 23505 violation
+  // and throws SLOT_TAKEN, which the route handlers convert to 409.
   const existing = await db.getBookingsByDate(shopId, date);
   const [nh, nm] = time.split(':').map(Number);
   const newStart = nh * 60 + nm;
@@ -69,10 +75,8 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
     });
   } catch (e) { console.error('[notification] Failed to create:', e.message); }
 
-  // Email the staff member if they have an address configured
-  const notifyStaffByEmail = require('./staff')._notifyStaffByEmail; // cyclic? better move to separate service
-  // We'll implement a simpler inline version or move to lib
-  // For brevity, we copy the function here (it's small)
+  // Email the staff member if they have an address configured.
+  // Fire-and-forget so the response isn't delayed by SMTP latency.
   (async () => {
     try {
       const staff = await db.getStaffById(shopId, booking.staffId);
@@ -149,22 +153,28 @@ router.delete('/:id', requireUser, async (req, res) => {
 
     await db.updateBooking(req.shopId, { ...booking, status: 'cancelled' });
 
-    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
-    if (booking.userEmail && !db.isPlaceholderEmail(booking.userEmail)) {
-      email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
-        .catch(e => console.error('[email] cancellation failed:', e.message));
+    // From here on, the booking is cancelled. Anything that fails downstream
+    // (config read, staff lookup, email send, waitlist trigger) is best-effort
+    // and MUST NOT bubble up — otherwise the user sees a 500 and retries the
+    // cancel, only to be told "Already cancelled."
+    try {
+      const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
+      if (booking.userEmail && !db.isPlaceholderEmail(booking.userEmail)) {
+        email.sendBookingCancellation(booking, cfg.businessName, emailCfg)
+          .catch(e => console.error('[email] cancellation failed:', e.message));
+      }
+      // Notify staff
+      const staff = await db.getStaffById(req.shopId, booking.staffId);
+      if (staff && staff.email) {
+        const staffBooking = { ...booking, userName: staff.name, userEmail: staff.email, notes: `[Cancelled] Customer: ${booking.userName} · ${booking.userPhone || ''}` };
+        email.sendBookingCancellation(staffBooking, cfg.businessName + ' (Staff)', emailCfg).catch(e => console.error('[email] staff cancel notify failed:', e.message));
+      }
+      db.createNotification(req.shopId, booking.staffId, 'booking_cancelled', { bookingId: booking.id, customerName: booking.userName, service: booking.serviceName, date: booking.date, time: booking.time }).catch(e => console.error('[notification] cancel failed:', e.message));
+      triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
+        .catch(e => console.error('[waitlist] trigger (user cancel) failed:', e.message));
+    } catch (postErr) {
+      console.error('[cancel] post-cancel side-effects failed (booking is already cancelled):', postErr.message);
     }
-
-    // Notify staff
-    const staff = await db.getStaffById(req.shopId, booking.staffId);
-    if (staff && staff.email) {
-      const staffBooking = { ...booking, userName: staff.name, userEmail: staff.email, notes: `[Cancelled] Customer: ${booking.userName} · ${booking.userPhone || ''}` };
-      email.sendBookingCancellation(staffBooking, cfg.businessName + ' (Staff)', emailCfg).catch(e => console.error('[email] staff cancel notify failed:', e.message));
-    }
-    db.createNotification(req.shopId, booking.staffId, 'booking_cancelled', { bookingId: booking.id, customerName: booking.userName, service: booking.serviceName, date: booking.date, time: booking.time }).catch(e => console.error('[notification] cancel failed:', e.message));
-
-    triggerWaitlistForSlot(req.shopId, booking.staffId, booking.date, booking.time, booking, req.hostname)
-      .catch(e => console.error('[waitlist] trigger (user cancel) failed:', e.message));
 
     res.json({ ok: true });
   } catch (e) {

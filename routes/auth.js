@@ -37,7 +37,10 @@ router.post('/register', authLimiter, async (req, res) => {
       createdAt: new Date().toISOString(),
     };
     await db.saveUser(user);
-    req.session.user = user;
+    // Don't keep the bcrypt hash in session memory — it doesn't need to be
+    // there and reduces blast radius if the session store is ever inspected.
+    const { password: _pw, ...userForSession } = user;
+    req.session.user = userForSession;
     res.json({ ok: true, redirect: '/book' });
   } catch (e) {
     console.error('Register error:', e);
@@ -46,6 +49,10 @@ router.post('/register', authLimiter, async (req, res) => {
 });
 
 // Login
+// Dummy hash used for timing-equalisation when the email doesn't exist.
+// Prevents enumeration of registered emails via response-time differences.
+const DUMMY_HASH = '$2a$12$CwTycUXWue0Thq9StjUM0uJ8.tGFHvB3iUO5LMR3vYxKsKzBgPYE6';
+
 router.post('/login', authLimiter, async (req, res) => {
   try {
     const { email: rawEmail, password } = req.body;
@@ -56,14 +63,19 @@ router.post('/login', authLimiter, async (req, res) => {
       return res.status(429).json({ error: 'Account temporarily locked. Try again in 15 minutes.' });
 
     const user = await db.getUserByEmail(email_lc);
-    if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
-    if (!user.password) return res.status(401).json({ error: 'This account uses Google Sign-In.' });
 
-    const ok = await bcrypt.compare(password, user.password);
-    if (!ok) {
-      await db.bumpUserFailedLogin(email_lc);
+    // Always run bcrypt to equalise timing; if no user OR no password, compare
+    // against a dummy hash so attackers can't enumerate by response time.
+    const hashToCheck = (user && user.password) ? user.password : DUMMY_HASH;
+    const ok = await bcrypt.compare(password, hashToCheck);
+
+    if (!user || !user.password || !ok) {
+      // Only bump the counter if the user actually exists — bumping for
+      // unknown emails would let attackers DOS arbitrary accounts.
+      if (user && user.password) {
+        await db.bumpUserFailedLogin(email_lc);
+      }
+      // Identical message for all failure modes — no enumeration signal.
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
@@ -71,7 +83,8 @@ router.post('/login', authLimiter, async (req, res) => {
     // Regenerate session to prevent fixation
     req.session.regenerate(err => {
       if (err) return res.status(500).json({ error: 'Login failed' });
-      req.session.user = user;
+      const { password: _pw, ...userForSession } = user;
+      req.session.user = userForSession;
       const redirect = req.session.authRedirect || '/book';
       delete req.session.authRedirect;
       res.json({ ok: true, redirect });
@@ -84,10 +97,16 @@ router.post('/login', authLimiter, async (req, res) => {
 
 // Logout
 router.post('/logout', (req, res) => {
-  req.session.destroy(() => res.json({ ok: true }));
+  req.session.destroy(() => {
+    res.clearCookie('connect.sid');
+    res.json({ ok: true });
+  });
 });
 router.get('/logout', (req, res) => {
-  req.session.destroy(() => res.redirect('/'));
+  req.session.destroy(() => {
+    res.clearCookie('connect.sid');
+    res.redirect('/');
+  });
 });
 
 // Google OAuth routes (only if passport is configured)
@@ -148,7 +167,8 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
   router.get('/google/callback',
     passport.authenticate('google', { failureRedirect: '/login?error=google' }),
     (req, res) => {
-      req.session.user = req.user;
+      const { password: _pw, ...userForSession } = req.user || {};
+      req.session.user = userForSession;
       const redirect = req.session.authRedirect || '/book';
       delete req.session.authRedirect;
       if (!req.user.phone) {
