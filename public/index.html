@@ -84,9 +84,13 @@
   position: relative;
   overflow: hidden;
 }
+      
 @media (min-width: 720px) {
-  .map-frame { height: 224px; }
+  body {
+    padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 8rem);
+  }
 }
+      
 #shopMap { width: 100%; height: 100%; position: relative; z-index: 1; }
 .leaflet-control-container { z-index: 2; }
 .leaflet-control-attribution {
