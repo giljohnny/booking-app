@@ -731,9 +731,15 @@ function clearAvailabilityCache(){ availabilityCache = {}; }
 // limit to days that are (a) in the future, (b) on the shop's working days,
 // and (c) not flagged off by the per-stylist schedule already present in
 // state.selectedStaff — to keep the request count modest (~20 days/month max).
+// Resolves to TRUE when at least one new day was fetched (caller should
+// re-render the calendar to apply the new "fully booked" greying), and FALSE
+// when nothing new was fetched (everything already cached, or no candidate
+// days). The caller MUST honour this boolean — re-rendering unconditionally
+// causes an infinite render loop because loadDates() itself calls this
+// function. See https://github.com/.../issues — fixed in v6.1.
 function loadMonthAvailability(){
   var st = state.selectedStaff, svc = state.selectedSvc;
-  if (!st || !svc) return Promise.resolve();
+  if (!st || !svc) return Promise.resolve(false);
   var today = new Date(); today.setHours(0,0,0,0);
   var firstDay = new Date(calViewYear, calViewMonth, 1);
   var lastDay  = new Date(calViewYear, calViewMonth+1, 0);
@@ -750,14 +756,14 @@ function loadMonthAvailability(){
     if (availabilityCache[key] !== undefined) continue;
     days.push(iso);
   }
-  if (!days.length) return Promise.resolve();
+  if (!days.length) return Promise.resolve(false);
   // Fire requests in parallel but capped — avoids spawning 30 simultaneous
   // requests against the slots endpoint when the user just opens the picker.
   var CONCURRENCY = 5;
   var idx = 0;
   return new Promise(function(resolve){
     function next(){
-      if (idx >= days.length) return resolve();
+      if (idx >= days.length) return resolve(true);
       var batch = days.slice(idx, idx + CONCURRENCY);
       idx += CONCURRENCY;
       Promise.all(batch.map(function(iso){
@@ -882,8 +888,14 @@ function loadDates(){
     });
   });
   // Kick off the background availability check for this month. When it
-  // returns, re-render so newly-known fully-booked days get crossed out.
-  loadMonthAvailability().then(function(){ loadDates(); }).catch(function(){});
+  // returns, re-render so newly-known fully-booked days get crossed out —
+  // but ONLY if it actually fetched something new. Otherwise the .then()
+  // re-call loops forever (it re-runs loadDates, which calls this again,
+  // which resolves instantly because nothing's left to fetch, which calls
+  // loadDates again…). The `didFetch` boolean breaks that recursion.
+  loadMonthAvailability().then(function(didFetch){
+    if (didFetch) loadDates();
+  }).catch(function(){});
 }
 function loadSlots(){var box=document.getElementById('slotsBox');box.innerHTML='<div class="spinner"></div>';state.selectedTime=null;hideConfirm();api('GET','/api/bookings/slots?date='+state.selectedDate+'&staffId='+encodeURIComponent(state.selectedStaff.id)+'&serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok){box.innerHTML='<p class="muted">Failed to load times.</p>';return;}var slots=Array.isArray(r.data)?r.data:[];if(!slots.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν ώρες αυτή την ημέρα.':'No times available this day.')+'</p>';return;}box.innerHTML='<div class="slot-grid">'+slots.map(function(s){var isPast=isPastSlot(state.selectedDate,s.time);var cls=isPast?'taken':(s.available?'avail':'waitlist');if(inCart(s.time))cls+=' on';return'<div class="slot '+cls+'" data-time="'+s.time+'" data-avail="'+(s.available?'1':'0')+'">'+s.time+'</div>';}).join('')+'</div>';box.querySelectorAll('.slot').forEach(function(el){if(el.classList.contains('taken'))return;el.addEventListener('click',function(){var time=el.getAttribute('data-time');var avail=el.getAttribute('data-avail')==='1';if(avail){box.querySelectorAll('.slot').forEach(function(s){s.classList.remove('on');});el.classList.add('on');state.selectedTime=time;state.selectedAvail=true;showConfirm();}else{toggleCart(time);el.classList.toggle('on',inCart(time));}});});});}
 function isPastSlot(date,time){var now=new Date();if(date!==now.toISOString().split('T')[0])return false;var parts=time.split(':');var slot=new Date();slot.setHours(+parts[0],+parts[1],0,0);return slot<=now;}
