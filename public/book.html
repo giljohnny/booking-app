@@ -719,6 +719,64 @@ function bindCarouselEvents(){
   });
 }
 var calViewMonth=null;var calViewYear=null;
+// availabilityCache: { 'staffId:serviceId:YYYY-MM-DD': hasAvailable }
+// Populated by loadMonthAvailability() so the date picker can grey-out days
+// the chosen stylist has zero open slots on. Cleared whenever the user picks
+// a different stylist or service.
+var availabilityCache = {};
+function clearAvailabilityCache(){ availabilityCache = {}; }
+
+// Fetch /api/bookings/slots for every "candidate working day" in the current
+// month view and remember which ones have at least one available slot. We
+// limit to days that are (a) in the future, (b) on the shop's working days,
+// and (c) not flagged off by the per-stylist schedule already present in
+// state.selectedStaff — to keep the request count modest (~20 days/month max).
+function loadMonthAvailability(){
+  var st = state.selectedStaff, svc = state.selectedSvc;
+  if (!st || !svc) return Promise.resolve();
+  var today = new Date(); today.setHours(0,0,0,0);
+  var firstDay = new Date(calViewYear, calViewMonth, 1);
+  var lastDay  = new Date(calViewYear, calViewMonth+1, 0);
+  var days = [];
+  for (var d=1; d<=lastDay.getDate(); d++){
+    var dt = new Date(calViewYear, calViewMonth, d);
+    if (dt < today) continue; // past — skip
+    var isoDow = dt.getDay()===0 ? 7 : dt.getDay();
+    if (state.workDays.indexOf(isoDow) === -1) continue; // shop closed
+    var iso = dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+    if (isStaffOffOn(iso)) continue; // per-stylist day-off (already crossed out)
+    // Skip dates we've already cached for this staff+service combo
+    var key = st.id+':'+svc.id+':'+iso;
+    if (availabilityCache[key] !== undefined) continue;
+    days.push(iso);
+  }
+  if (!days.length) return Promise.resolve();
+  // Fire requests in parallel but capped — avoids spawning 30 simultaneous
+  // requests against the slots endpoint when the user just opens the picker.
+  var CONCURRENCY = 5;
+  var idx = 0;
+  return new Promise(function(resolve){
+    function next(){
+      if (idx >= days.length) return resolve();
+      var batch = days.slice(idx, idx + CONCURRENCY);
+      idx += CONCURRENCY;
+      Promise.all(batch.map(function(iso){
+        return api('GET', '/api/bookings/slots?date='+iso+'&staffId='+encodeURIComponent(st.id)+'&serviceId='+encodeURIComponent(svc.id)).then(function(r){
+          var key = st.id+':'+svc.id+':'+iso;
+          if (r.ok && Array.isArray(r.data)){
+            availabilityCache[key] = r.data.some(function(s){ return s.available; });
+          } else {
+            // Treat fetch failures as "unknown" → still clickable, slot grid
+            // will show the real error if any.
+            availabilityCache[key] = true;
+          }
+        });
+      })).then(next);
+    }
+    next();
+  });
+}
+
 // True when ISO `iso` falls on a day the SELECTED stylist doesn't work, OR
 // inside one of their time-off ranges. We accept several common shapes for
 // the staff record — workingDays (ISO Mon=1…Sun=7), timeOff as either an
@@ -744,6 +802,16 @@ function isStaffOffOn(iso){
     }
   }
   return false;
+}
+// True when we've cached availability for (staff, service, iso) and the day
+// has ZERO available slots. Returns false (= still clickable) when we have
+// no data yet — the day will get crossed out once loadMonthAvailability resolves.
+function isFullyBooked(iso){
+  var st = state.selectedStaff, svc = state.selectedSvc;
+  if (!st || !svc) return false;
+  var key = st.id+':'+svc.id+':'+iso;
+  if (availabilityCache[key] === undefined) return false;
+  return availabilityCache[key] === false;
 }
 function loadDates(){
   var box=document.getElementById('calPicker');
@@ -784,10 +852,11 @@ function loadDates(){
     var isPast=iso<todayIso;
     var isToday=iso===todayIso;
     var isSel=state.selectedDate===iso;
+    var fullyBooked = !closed && !staffOff && !isPast && isFullyBooked(iso);
     var cls='cal-day';
     if(isToday)cls+=' today';
     if(isSel)cls+=' on';
-    if(closed||isPast||staffOff)cls+=' disabled';
+    if(closed||isPast||staffOff||fullyBooked)cls+=' disabled';
     html+='<div class="'+cls+'" data-date="'+iso+'">'+d+'</div>';
   }
   // Trailing blanks
@@ -812,6 +881,9 @@ function loadDates(){
       show(4);
     });
   });
+  // Kick off the background availability check for this month. When it
+  // returns, re-render so newly-known fully-booked days get crossed out.
+  loadMonthAvailability().then(function(){ loadDates(); }).catch(function(){});
 }
 function loadSlots(){var box=document.getElementById('slotsBox');box.innerHTML='<div class="spinner"></div>';state.selectedTime=null;hideConfirm();api('GET','/api/bookings/slots?date='+state.selectedDate+'&staffId='+encodeURIComponent(state.selectedStaff.id)+'&serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok){box.innerHTML='<p class="muted">Failed to load times.</p>';return;}var slots=Array.isArray(r.data)?r.data:[];if(!slots.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν ώρες αυτή την ημέρα.':'No times available this day.')+'</p>';return;}box.innerHTML='<div class="slot-grid">'+slots.map(function(s){var isPast=isPastSlot(state.selectedDate,s.time);var cls=isPast?'taken':(s.available?'avail':'waitlist');if(inCart(s.time))cls+=' on';return'<div class="slot '+cls+'" data-time="'+s.time+'" data-avail="'+(s.available?'1':'0')+'">'+s.time+'</div>';}).join('')+'</div>';box.querySelectorAll('.slot').forEach(function(el){if(el.classList.contains('taken'))return;el.addEventListener('click',function(){var time=el.getAttribute('data-time');var avail=el.getAttribute('data-avail')==='1';if(avail){box.querySelectorAll('.slot').forEach(function(s){s.classList.remove('on');});el.classList.add('on');state.selectedTime=time;state.selectedAvail=true;showConfirm();}else{toggleCart(time);el.classList.toggle('on',inCart(time));}});});});}
 function isPastSlot(date,time){var now=new Date();if(date!==now.toISOString().split('T')[0])return false;var parts=time.split(':');var slot=new Date();slot.setHours(+parts[0],+parts[1],0,0);return slot<=now;}

@@ -87,7 +87,10 @@
       
 @media (min-width: 720px) {
   body {
-    padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 8rem);
+    /* Was tab-h + 8rem — too tight when the map card has address + phone +
+       directions button (>200px of footer). Pump it up so the whole card,
+       including the "Open in Maps" button, scrolls fully above the tabnav. */
+    padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14rem);
   }
 }
       
@@ -123,10 +126,7 @@
 
 .map-fallback { padding: 1rem; text-align: left; }
 
-/* THE ONLY CHANGE FROM THE ORIGINAL:
-   Increased bottom padding so the map card + Open in Maps button
-   scroll fully above the fixed tab nav on both mobile and desktop.
-   Original was 2.5rem / 3.5rem — not enough to clear the map footer. */
+/* Mobile + small screens — keep the existing 5rem buffer (was already fine). */
 body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 5rem); }
       
 </style>
