@@ -210,14 +210,50 @@ app.get('/api/locations', async (req, res) => {
   }
 });
 
-// Health check (public)
+// In-memory error counters for the lightweight monitoring endpoint below.
+// Routes/jobs call recordError() instead of plain console.error so /api/metrics
+// can show recent error rates. Counters reset on restart by design — for
+// long-term dashboards, hook up Sentry/Datadog via the recordError shim.
+const _errorCounts = { total: 0, byType: {} };
+function recordError(type, err) {
+  _errorCounts.total++;
+  _errorCounts.byType[type] = (_errorCounts.byType[type] || 0) + 1;
+  console.error('[error]', type, '·', err && (err.message || err));
+}
+// Make recordError available to route modules via app.locals.
+app.locals.recordError = recordError;
+
+// Liveness check — does the process answer? Used by Render's healthcheck.
 app.get('/api/health', async (req, res) => {
+  res.json({ ok: true, uptime: Math.round(process.uptime()), env: { SHOP_ID: !!process.env.SHOP_ID, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY, SESSION_SECRET: !!process.env.SESSION_SECRET, DATABASE_URL: !!process.env.DATABASE_URL, APP_URL: process.env.APP_URL || null } });
+});
+
+// Readiness check — does the DB respond? Use this for deeper monitors
+// (UptimeRobot/Better Stack) so they alert on actual outages, not just on
+// the process being up.
+app.get('/api/ready', async (req, res) => {
   try {
     await db.getConfig(req.shopId);
-    res.json({ ok: true, shopId: req.shopId, env: { SHOP_ID: !!process.env.SHOP_ID, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY, SESSION_SECRET: !!process.env.SESSION_SECRET, GOOGLE_CLIENT_ID: !!process.env.GOOGLE_CLIENT_ID, APP_URL: process.env.APP_URL || null } });
+    res.json({ ok: true });
   } catch (e) {
-    res.status(500).json({ ok: false, error: String(e.message || e) });
+    recordError('ready_check', e);
+    res.status(503).json({ ok: false, error: String(e.message || e) });
   }
+});
+
+// Lightweight metrics endpoint. Token-gated so it's not public.
+// Set METRICS_TOKEN in env, then hit `/api/metrics?token=<token>` from your
+// monitor. Includes process uptime, memory, and recent error counts.
+app.get('/api/metrics', (req, res) => {
+  const tok = process.env.METRICS_TOKEN;
+  if (!tok || req.query.token !== tok) return res.status(404).end();
+  const mem = process.memoryUsage();
+  res.json({
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryMB: { rss: Math.round(mem.rss/1048576), heapUsed: Math.round(mem.heapUsed/1048576) },
+    errors: _errorCounts,
+    nodeVersion: process.version,
+  });
 });
 
 // Helper: remove credentials before placing a user record in session memory.
@@ -263,6 +299,46 @@ app.put('/api/me', require('./middleware/auth').requireUser, async (req, res) =>
   } catch (e) {
     console.error('Profile update error:', e);
     res.status(500).json({ error: 'Update failed.' });
+  }
+});
+
+// GDPR: data export. Returns everything we hold about the calling user as JSON.
+app.get('/api/me/export', require('./middleware/auth').requireUser, async (req, res) => {
+  try {
+    const userId = req.currentUser.id;
+    const [user, bookings, waitlist, reviews] = await Promise.all([
+      db.getUserById(userId),
+      db.getBookingsByUser(req.shopId, userId),
+      db.getWaitlistByUser(req.shopId, userId),
+      db.getReviewsByUser(req.shopId, userId),
+    ]);
+    const safeUser = user ? { id: user.id, name: user.name, email: user.email, phone: user.phone, provider: user.provider, marketingConsent: user.marketingConsent, createdAt: user.createdAt } : null;
+    res.setHeader('Content-Disposition', 'attachment; filename="my-data.json"');
+    res.json({ exportedAt: new Date().toISOString(), user: safeUser, bookings, waitlist, reviews });
+  } catch (e) {
+    console.error('Data export error:', e);
+    res.status(500).json({ error: 'Export failed.' });
+  }
+});
+
+// GDPR: right to erasure.
+// We don't hard-delete the user row because bookings reference user_id (FK)
+// and we keep historical bookings for business records (revenue analytics,
+// tax compliance) — instead we pseudonymise: replace PII with placeholders,
+// null-out credentials, mark as "deleted" via a provider tag. Future logins
+// using the original email become impossible (password is null, email is
+// rewritten). The user is then logged out.
+app.delete('/api/me', require('./middleware/auth').requireUser, async (req, res) => {
+  try {
+    const userId = req.currentUser.id;
+    await db.deleteUserAccount(userId);
+    req.session.destroy(() => {
+      res.clearCookie('connect.sid');
+      res.json({ ok: true });
+    });
+  } catch (e) {
+    console.error('Account deletion error:', e);
+    res.status(500).json({ error: 'Deletion failed. Please try again or contact support.' });
   }
 });
 
@@ -341,9 +417,14 @@ app.get('/review',      servePublic('review.html'));
 // 404 and error handler
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
+  recordError('unhandled', err);
   res.status(500).json({ error: 'Internal server error' });
 });
+
+// Crash visibility — without these, an unhandled rejection or uncaught
+// exception in a job would silently kill the process with no log line.
+process.on('unhandledRejection', (reason) => recordError('unhandled_rejection', reason));
+process.on('uncaughtException',  (err)    => recordError('uncaught_exception', err));
 
 // Start server and background jobs
 app.listen(PORT, () => {
