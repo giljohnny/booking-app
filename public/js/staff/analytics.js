@@ -1,4 +1,6 @@
 // analytics.js — full analytics (chart, stats).
+// Server returns scope: 'shop' for admins, 'self' for non-admin staff (where
+// the byStaff / Revenue-by-Stylist comparison is meaningless and is hidden).
 import { lang, api, escapeHtml } from './core.js';
 
 let _anInited = false;
@@ -32,6 +34,31 @@ async function fetchAnalytics(fromDate, toDate) {
     return;
   }
   const d = r.data;
+  const isSelf = d.scope === 'self';
+
+  // Toggle the title for self-scope.
+  const titleEl = document.querySelector('#pane-analytics h3.h2');
+  if (titleEl) {
+    titleEl.textContent = isSelf
+      ? (lang() === 'el' ? 'Οι αναλύσεις μου' : 'My Analytics')
+      : (lang() === 'el' ? 'Αναλύσεις' : 'Analytics');
+  }
+  // Hide the multi-stylist comparison when looking at self-scope.
+  const staffSection = document.getElementById('an_staffSection');
+  if (staffSection) staffSection.style.display = isSelf ? 'none' : '';
+  // Relabel "New customers" → "My customers" and "Top customers" → "My regulars".
+  const newCustLbl = document.querySelector('[data-en="New Customers"]');
+  if (newCustLbl) {
+    if (isSelf) { newCustLbl.textContent = lang() === 'el' ? 'Πελάτες μου' : 'My customers'; }
+    else        { newCustLbl.textContent = lang() === 'el' ? 'Νέοι πελάτες' : 'New customers'; }
+  }
+  const topCustTitle = document.getElementById('an_custTitle');
+  if (topCustTitle) {
+    topCustTitle.textContent = isSelf
+      ? (lang() === 'el' ? 'Οι τακτικοί μου' : 'My Regulars')
+      : (lang() === 'el' ? 'Κορυφαίοι πελάτες' : 'Top Customers');
+  }
+
   document.getElementById('an_totalRev').textContent = '€' + (d.revenue || 0).toFixed(0);
   document.getElementById('an_totalBk').textContent  = d.total || 0;
   document.getElementById('an_avgRev').textContent   = d.total ? '€' + (d.revenue / (d.completed + d.confirmed || 1)).toFixed(1) : '—';
@@ -49,20 +76,25 @@ async function fetchAnalytics(fromDate, toDate) {
       <span class="muted" style="font-size:0.8rem;min-width:36px;text-align:right">${pct}%</span></div>`;
   }).join('') : '<p class="muted">—</p>';
 
-  // ── Staff cards ────────────────────────────────────────────────────────
-  const staffArr = Object.keys(d.byStaff || {}).map(k => ({ id:k, ...d.byStaff[k] })).sort((a,b) => b.revenue - a.revenue);
-  const maxRev = staffArr.length ? staffArr[0].revenue : 1;
-  document.getElementById('an_staffCards').innerHTML = staffArr.length ? staffArr.map(s => {
-    const pct = maxRev > 0 ? Math.round(s.revenue/maxRev*100) : 0;
-    return `<div style="background:var(--w);border:1px solid var(--bo);border-radius:10px;padding:.7rem .9rem;margin-bottom:.4rem">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem">
-        <span style="font-weight:500;font-size:0.92rem">${escapeHtml(s.name)}</span>
-        <span style="font-family:var(--serif);font-size:1.15rem;color:var(--blue)">€${s.revenue.toFixed(0)}</span>
-      </div>
-      <div style="height:5px;background:var(--cr);border-radius:3px"><div style="height:100%;width:${pct}%;background:var(--blue);border-radius:3px"></div></div>
-      <div style="font-size:.72rem;color:var(--mu);margin-top:.25rem">${s.bookings} ${lang()==='el'?'κρατ.':', '}  ✓${s.completed} ✗${s.cancelled}</div>
-    </div>`;
-  }).join('') : '<p class="muted">No data yet.</p>';
+  // ── Staff cards (admin shop view only) ─────────────────────────────────
+  if (!isSelf) {
+    const staffArr = Object.keys(d.byStaff || {}).map(k => ({ id:k, ...d.byStaff[k] })).sort((a,b) => b.revenue - a.revenue);
+    const maxRev = staffArr.length ? staffArr[0].revenue : 1;
+    document.getElementById('an_staffCards').innerHTML = staffArr.length ? staffArr.map(s => {
+      const pct = maxRev > 0 ? Math.round(s.revenue/maxRev*100) : 0;
+      return `<div style="background:var(--w);border:1px solid var(--bo);border-radius:10px;padding:.7rem .9rem;margin-bottom:.4rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem">
+          <span style="font-weight:500;font-size:0.92rem">${escapeHtml(s.name)}</span>
+          <span style="font-family:var(--serif);font-size:1.15rem;color:var(--blue)">€${s.revenue.toFixed(0)}</span>
+        </div>
+        <div style="height:5px;background:var(--cr);border-radius:3px"><div style="height:100%;width:${pct}%;background:var(--blue);border-radius:3px"></div></div>
+        <div style="font-size:.72rem;color:var(--mu);margin-top:.25rem">${s.bookings} ${lang()==='el'?'κρατ.':', '}  ✓${s.completed} ✗${s.cancelled}</div>
+      </div>`;
+    }).join('') : '<p class="muted">No data yet.</p>';
+  } else {
+    // Clear the spinner just in case the section is shown later.
+    document.getElementById('an_staffCards').innerHTML = '';
+  }
 
   // ── Services ───────────────────────────────────────────────────────────
   const svcArr = Object.keys(d.byService || {}).map(k => ({ id:k, ...d.byService[k] })).sort((a,b) => b.count - a.count);
@@ -72,6 +104,17 @@ async function fetchAnalytics(fromDate, toDate) {
       <span class="muted" style="font-size:0.82rem">×${s.count} · €${s.revenue.toFixed(0)}</span>
     </div>
   `).join('') : '<p class="muted">—</p>';
+
+  // ── Top customers ──────────────────────────────────────────────────────
+  const top = Array.isArray(d.topCustomers) ? d.topCustomers : [];
+  const topBox = document.getElementById('an_topCust');
+  if (topBox) {
+    topBox.innerHTML = top.length ? top.map(c => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0;border-bottom:1px solid var(--bo)">
+        <span style="font-size:0.9rem">${escapeHtml(c.name)}</span>
+        <span class="muted" style="font-size:0.82rem">${c.visits}× · €${(c.revenue||0).toFixed(0)}</span>
+      </div>`).join('') : '<p class="muted">—</p>';
+  }
 
   // ── Busiest day & hour ─────────────────────────────────────────────────
   const dayNames = lang()==='el'?['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];

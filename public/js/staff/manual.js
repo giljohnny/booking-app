@@ -82,7 +82,20 @@ async function reloadManualOptions() {
     // attributed (booked_by_staff_id) to whoever created it.
     const list = stfRes.data;
     const sel = document.getElementById('mb_stf');
-    sel.innerHTML = list.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    // Reorder: the currently signed-in staff member appears first so they
+    // book themselves by default (the most common case at the front desk).
+    let ordered = list;
+    if (state.ME && state.ME.id) {
+      const meIdx = list.findIndex(s => s.id === state.ME.id);
+      if (meIdx > 0) {
+        ordered = [list[meIdx], ...list.slice(0, meIdx), ...list.slice(meIdx + 1)];
+      }
+    }
+    sel.innerHTML = ordered.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    // Default selection = me (unless prefill overrides below).
+    if (state.ME && state.ME.id && ordered.some(s => s.id === state.ME.id)) {
+      sel.value = state.ME.id;
+    }
   }
   // Apply prefill (if any) — set fields before slots load.
   if (_mbPrefill) {

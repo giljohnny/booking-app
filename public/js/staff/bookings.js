@@ -200,7 +200,10 @@ async function renderWeekCalendar(bks, weekStart) {
       const bDur     = b.serviceDuration || 30;
       const topPx    = ((bStart - startMin) / (endMin - startMin)) * totalH;
       const heightPx = Math.max(20, (bDur / (endMin - startMin)) * totalH - 2);
-      blocks += `<div class="cal-block ${b.status}" data-id="${b.id}" style="top:${topPx}px;height:${heightPx}px">
+      // Only confirmed bookings are draggable. Completed/no-show shouldn't move;
+      // cancelled aren't shown.
+      const isDraggable = b.status === 'confirmed';
+      blocks += `<div class="cal-block ${b.status}" data-id="${b.id}"${isDraggable ? ' draggable="true"' : ''} style="top:${topPx}px;height:${heightPx}px${isDraggable ? ';cursor:grab' : ''}" title="${isDraggable ? (lang() === 'el' ? 'Σύρετε για επαναπρογραμματισμό' : 'Drag to reschedule') : ''}">
         <div class="cb-name">${escapeHtml(b.userName)}</div>
         <div class="cb-time">${b.time}</div>
       </div>`;
@@ -225,11 +228,29 @@ async function renderWeekCalendar(bks, weekStart) {
     </div>`;
   bookingsCalBox.querySelectorAll('.cal-block').forEach(el => {
     el.addEventListener('click', (e) => {
+      // Suppress click that fires after a drag (some browsers fire click on drop).
+      if (el._suppressClick) { el._suppressClick = false; return; }
       e.stopPropagation();
       const id = el.getAttribute('data-id');
       const booking = bks.find(b => b.id === id);
       if (booking) openCalModal(booking);
     });
+    // ── Drag-to-reschedule ──────────────────────────────────────────────
+    if (el.getAttribute('draggable') === 'true') {
+      el.addEventListener('dragstart', (e) => {
+        const id = el.getAttribute('data-id');
+        e.dataTransfer.setData('text/plain', id);
+        e.dataTransfer.effectAllowed = 'move';
+        el.classList.add('cal-block-dragging');
+        el.style.opacity = '0.5';
+      });
+      el.addEventListener('dragend', () => {
+        el.classList.remove('cal-block-dragging');
+        el.style.opacity = '';
+        el._suppressClick = true;
+        setTimeout(() => { el._suppressClick = false; }, 50);
+      });
+    }
   });
   bookingsCalBox.querySelectorAll('.cal-column').forEach(col => {
     col.addEventListener('click', (e) => {
@@ -251,6 +272,55 @@ async function renderWeekCalendar(bks, weekStart) {
         date: col.getAttribute('data-day-iso'),
         time: hh + ':' + mm,
         staffId: currentStaffFilter() || null,
+      });
+    });
+    // ── Drop target: reschedule a dragged booking onto this column/time ──
+    col.addEventListener('dragover', (e) => {
+      // Must preventDefault to be a valid drop target.
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      col.classList.add('cal-column-drag-over');
+    });
+    col.addEventListener('dragleave', (e) => {
+      // Only clear if we're actually leaving the column (not entering a child).
+      if (!col.contains(e.relatedTarget)) col.classList.remove('cal-column-drag-over');
+    });
+    col.addEventListener('drop', (e) => {
+      e.preventDefault();
+      col.classList.remove('cal-column-drag-over');
+      const id = e.dataTransfer.getData('text/plain');
+      if (!id) return;
+      const booking = bks.find(b => b.id === id);
+      if (!booking) return;
+      // Figure out the snapped target time from the drop Y position.
+      const rect = col.getBoundingClientRect();
+      const yWithin = e.clientY - rect.top;
+      if (yWithin < 0) return;
+      const minsFromStart = (yWithin / totalH) * (endMin - startMin);
+      let absMins = startMin + minsFromStart;
+      const snap = Math.max(5, (cfg.slotDuration || 30));
+      absMins = Math.max(0, Math.min(24*60 - snap, Math.floor(absMins / snap) * snap));
+      const hh = String(Math.floor(absMins / 60)).padStart(2,'0');
+      const mm = String(absMins % 60).padStart(2,'0');
+      const newTime = hh + ':' + mm;
+      const newDate = col.getAttribute('data-day-iso');
+      if (newDate === booking.date && newTime === booking.time) return; // unchanged
+      // Confirm before firing the PATCH — drag-and-drop should never silently
+      // reschedule, since the consequence (customer email, waitlist trigger)
+      // is real and visible.
+      const msg = lang() === 'el'
+        ? `Επαναπρογραμματισμός ${escapeHtml(booking.userName)} σε ${newDate} ${newTime};`
+        : `Reschedule ${booking.userName} to ${newDate} ${newTime}?`;
+      if (!window.confirm(msg)) return;
+      api('PATCH', `/staff/api/bookings/${encodeURIComponent(booking.id)}/reschedule`, {
+        date: newDate, time: newTime,
+      }).then(r => {
+        if (r.ok) {
+          toast(lang() === 'el' ? 'Επαναπρογραμματίστηκε ✓' : 'Rescheduled ✓', 'ok');
+          loadWeekBookings();
+        } else {
+          toast((r.data && r.data.error) || 'Reschedule failed', 'err');
+        }
       });
     });
   });
@@ -381,8 +451,36 @@ export function initBookingsTab() {
   if (vtList   && !vtList._bound)   { vtList._bound   = true; vtList.addEventListener('click',   () => { bkView = 'list';     localStorage.setItem('staff_bk_view_v1', bkView); applyViewToggleUI(); loadBookings(); }); }
   if (vtCal    && !vtCal._bound)    { vtCal._bound    = true; vtCal.addEventListener('click',    () => { bkView = 'calendar'; localStorage.setItem('staff_bk_view_v1', bkView); applyViewToggleUI(); loadBookings(); }); }
   if (vtMonth  && !vtMonth._bound)  { vtMonth._bound  = true; vtMonth.addEventListener('click',  () => { bkView = 'month';    localStorage.setItem('staff_bk_view_v1', bkView); applyViewToggleUI(); loadBookings(); }); }
+
+  // ── Calendar-modal close wiring ────────────────────────────────────────
+  // The "Done / Έγινε" button and the backdrop both close the modal.
+  // Escape closes it too (global, idempotent).
+  const closeBtn = document.getElementById('calModalClose');
+  const modalBg  = document.getElementById('calModalBg');
+  if (closeBtn && !closeBtn._bound) {
+    closeBtn._bound = true;
+    closeBtn.addEventListener('click', closeCalModal);
+  }
+  if (modalBg && !modalBg._bgBound) {
+    modalBg._bgBound = true;
+    modalBg.addEventListener('click', (e) => { if (e.target === modalBg) closeCalModal(); });
+  }
+  if (!window._calModalEscBound) {
+    window._calModalEscBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const bg = document.getElementById('calModalBg');
+      if (bg && bg.classList.contains('on')) { closeCalModal(); }
+    });
+  }
+
   applyViewToggleUI();
   loadBookings();
+}
+
+export function closeCalModal() {
+  const bg = document.getElementById('calModalBg');
+  if (bg) bg.classList.remove('on');
 }
 
 export function shiftDay(delta) {
