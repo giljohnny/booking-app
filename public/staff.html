@@ -563,6 +563,13 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   background: rgba(184,137,61,0.14);
   border-color: var(--gold); border-left-color: var(--gold);
 }
+/* Drag-to-reschedule visual states */
+.cal-block-dragging { box-shadow: 0 6px 18px rgba(28,20,50,0.28); }
+.cal-column-drag-over {
+  outline: 2px dashed var(--purple);
+  outline-offset: -2px;
+  background-color: rgba(58,27,177,0.06) !important;
+}
 .cal-block .cb-name {
   font-family: var(--serif); font-size: 0.88rem; font-weight: 400;
   letter-spacing: -0.005em;
@@ -775,7 +782,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <button class="staff-tab adm" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
     <button class="staff-tab adm" data-pane="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
     <button class="staff-tab adm" data-pane="email" data-en="Email" data-el="Email">Email</button>
-    <button class="staff-tab adm" data-pane="analytics" data-en="Analytics" data-el="Αναλύσεις">Analytics</button>
+    <button class="staff-tab" data-pane="analytics" data-en="Analytics" data-el="Αναλύσεις">Analytics</button>
   </nav>
 
   <!-- ── BOOKINGS PANE ──────────────────────────────────────────────────── -->
@@ -1103,13 +1110,19 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin:.8rem 0 .5rem" data-en="Booking Source" data-el="Πηγή Κράτησης">Booking Source</h4>
     <div id="an_source" style="margin-bottom:1rem"></div>
 
-    <!-- Per-staff breakdown -->
-    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
-    <div id="an_staffCards" style="margin-bottom:1rem"></div>
+    <!-- Per-staff breakdown — admin sees all stylists; self-scope hides this -->
+    <div id="an_staffSection">
+      <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
+      <div id="an_staffCards" style="margin-bottom:1rem"></div>
+    </div>
 
     <!-- Per-service breakdown -->
     <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Popular Services" data-el="Δημοφιλείς Υπηρεσίες">Popular Services</h4>
     <div id="an_svcCards" style="margin-bottom:1rem"></div>
+
+    <!-- Top customers (self-scope: "your regulars"; admin: shop-wide top) -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" id="an_custTitle" data-en="Top Customers" data-el="Κορυφαίοι πελάτες">Top Customers</h4>
+    <div id="an_topCust" style="margin-bottom:1rem"></div>
 
     <!-- Busiest day/hour -->
     <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Busiest Day & Hour" data-el="Πιο πολυσύχναστη μέρα & ώρα">Busiest Day & Hour</h4>

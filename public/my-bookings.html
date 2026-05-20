@@ -151,6 +151,31 @@
   display: inline-flex; align-items: center; gap: 0.35rem;
 }
 .rev-leave-btn:hover { color: var(--goldShd); border-color: var(--goldShd); }
+
+/* ── Reschedule modal: time-slot chips ─────────────────────────────────── */
+#rsSlots .slot-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 0.35rem;
+}
+#rsSlots .slot {
+  background: var(--cardBg); border: 1px solid var(--line);
+  padding: 0.55rem 0.3rem;
+  text-align: center;
+  font-family: var(--mono); font-size: 0.88rem; letter-spacing: 0.04em;
+  font-weight: 500;
+  transition: all 0.12s; min-height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; user-select: none;
+}
+#rsSlots .slot:hover { border-color: var(--ink); }
+#rsSlots .slot.on { background: var(--purple); color: var(--paper); border-color: var(--purple); }
+
+/* Lots of bookings stack vertically — make sure the last card sits clear
+   of the fixed tabnav on desktop (otherwise the bottom of the last review
+   block can slip behind it on laptops). */
+@media (min-width: 720px) {
+  body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 7rem); }
+}
 </style>
 </head>
 <body>
@@ -169,6 +194,24 @@
 
   <section id="pane-bk"><div class="spinner"></div></section>
   <section id="pane-wl" style="display:none"><div class="spinner"></div></section>
+</div>
+
+<!-- ── Reschedule modal ─────────────────────────────────────────────── -->
+<div class="modal-bg" id="reschedModal">
+  <div class="modal">
+    <div class="modal-grip"></div>
+    <div class="modal-title" data-en="Reschedule appointment" data-el="Αλλαγή ώρας">Reschedule appointment</div>
+    <p class="muted" id="rsSummary" style="margin-bottom:0.8rem"></p>
+    <label class="eyebrow" data-en="Pick a new date" data-el="Νέα ημερομηνία">Pick a new date</label>
+    <input type="date" id="rsDate" style="width:100%;padding:0.7rem;border:1px solid var(--line);font-size:0.95rem;background:var(--cardBg);margin-bottom:0.8rem">
+    <label class="eyebrow" data-en="Available times" data-el="Διαθέσιμες ώρες">Available times</label>
+    <div id="rsSlots" style="margin:0.4rem 0 1rem"></div>
+    <div id="rsErr" class="banner banner-err" style="display:none;margin-bottom:0.6rem"></div>
+    <div style="display:flex;flex-direction:column;gap:0.5rem">
+      <button class="btn" id="rsConfirm" disabled data-en="Confirm new time" data-el="Επιβεβαίωση νέας ώρας">Confirm new time</button>
+      <button class="btn btn-ghost" id="rsCancel" data-en="Keep current" data-el="Διατήρηση τρέχουσας">Keep current</button>
+    </div>
+  </div>
 </div>
 
 <script src="/app.js"></script>
@@ -364,6 +407,7 @@ function renderBookings() {
         '<div class="bk-meta">' + escapeHtml(b.staffName) + ' · ' + b.serviceDuration + ' MIN</div>' +
         (b.notes ? '<div class="bk-meta" style="margin-top:0.3rem;font-style:italic;font-family:var(--serif);font-size:0.88rem;letter-spacing:0;color:var(--mu)">«' + escapeHtml(b.notes) + '»</div>' : '') +
         '<div style="margin-top:0.6rem;display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap"><span class="bk-status ' + b.status + '">' + statusTxt + '</span>' +
+          (canCancel ? '<button class="btn-link" data-resched-id="' + b.id + '">' + (LANG === 'el' ? 'Αλλαγή ώρας' : 'Reschedule') + '</button>' : '') +
           (canCancel ? '<button class="btn-link btn-link-danger" data-cancel-id="' + b.id + '">' + (LANG === 'el' ? 'Ακύρωση' : 'Cancel') + '</button>' : '') +
         '</div>' +
         revBlock +
@@ -388,8 +432,138 @@ function renderBookings() {
       });
     });
   }
+  // Reschedule buttons — open the modal pre-filled with the booking's current
+  // date so the user can shift it without re-picking everything.
+  var reschedBtns = box.querySelectorAll('button[data-resched-id]');
+  for (var ri = 0; ri < reschedBtns.length; ri++) {
+    reschedBtns[ri].addEventListener('click', function () {
+      var id = this.getAttribute('data-resched-id');
+      var b = bookings.find(function (x) { return x.id === id; });
+      if (b) openReschedModal(b);
+    });
+  }
   wireReviewControls(box);
 }
+
+// ── Reschedule modal state + handlers ─────────────────────────────────────
+var _rsBooking = null;
+var _rsSelectedTime = null;
+
+function openReschedModal(booking) {
+  _rsBooking = booking;
+  _rsSelectedTime = null;
+  var modal = document.getElementById('reschedModal');
+  if (!modal) return;
+  document.getElementById('rsSummary').textContent =
+    (LANG === 'el' ? 'Τρέχουσα: ' : 'Currently: ') +
+    booking.date + ' · ' + booking.time + ' · ' + booking.staffName + ' · ' + booking.serviceName;
+  var dateInp = document.getElementById('rsDate');
+  dateInp.value = booking.date;
+  // Don't allow picking past dates.
+  dateInp.min = new Date().toISOString().split('T')[0];
+  var confirmBtn = document.getElementById('rsConfirm');
+  confirmBtn.disabled = true;
+  document.getElementById('rsErr').style.display = 'none';
+  modal.classList.add('on');
+  loadReschedSlots();
+}
+
+function closeReschedModal() {
+  var modal = document.getElementById('reschedModal');
+  if (modal) modal.classList.remove('on');
+  _rsBooking = null;
+  _rsSelectedTime = null;
+}
+
+function loadReschedSlots() {
+  if (!_rsBooking) return;
+  var date = document.getElementById('rsDate').value;
+  var slotsBox = document.getElementById('rsSlots');
+  slotsBox.innerHTML = '<div class="spinner"></div>';
+  _rsSelectedTime = null;
+  document.getElementById('rsConfirm').disabled = true;
+  api('GET',
+    '/api/bookings/slots' +
+    '?date=' + encodeURIComponent(date) +
+    '&staffId=' + encodeURIComponent(_rsBooking.staffId) +
+    '&serviceId=' + encodeURIComponent(_rsBooking.serviceId)
+  ).then(function (r) {
+    if (!r.ok) {
+      slotsBox.innerHTML = '<p class="muted" style="color:var(--er)">' +
+        (LANG === 'el' ? 'Σφάλμα φόρτωσης ωρών.' : 'Failed to load times.') + '</p>';
+      return;
+    }
+    var slots = Array.isArray(r.data) ? r.data.filter(function (s) { return s.available; }) : [];
+    // Filter out the slot that's exactly the current booking (no point in
+    // "rescheduling" to itself) and any slot in the past.
+    var nowIso = new Date().toISOString();
+    slots = slots.filter(function (s) {
+      var inst = date + 'T' + s.time + ':00';
+      if (inst <= nowIso.slice(0, 19)) return false;
+      if (date === _rsBooking.date && s.time === _rsBooking.time) return false;
+      return true;
+    });
+    if (!slots.length) {
+      slotsBox.innerHTML = '<p class="muted">' +
+        (LANG === 'el' ? 'Δεν υπάρχουν διαθέσιμες ώρες αυτή την ημέρα.' : 'No times available on this day.') + '</p>';
+      return;
+    }
+    slotsBox.innerHTML = '<div class="slot-grid">' + slots.map(function (s) {
+      return '<div class="slot avail" data-time="' + s.time + '">' + s.time + '</div>';
+    }).join('') + '</div>';
+    slotsBox.querySelectorAll('.slot').forEach(function (el) {
+      el.addEventListener('click', function () {
+        slotsBox.querySelectorAll('.slot').forEach(function (x) { x.classList.remove('on'); });
+        el.classList.add('on');
+        _rsSelectedTime = el.getAttribute('data-time');
+        document.getElementById('rsConfirm').disabled = false;
+      });
+    });
+  });
+}
+
+// Wire modal controls once (idempotent).
+(function wireReschedModal() {
+  var modal = document.getElementById('reschedModal');
+  if (!modal) return;
+  document.getElementById('rsDate').addEventListener('change', loadReschedSlots);
+  document.getElementById('rsCancel').addEventListener('click', closeReschedModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeReschedModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal.classList.contains('on')) closeReschedModal();
+  });
+  document.getElementById('rsConfirm').addEventListener('click', function () {
+    if (!_rsBooking || !_rsSelectedTime) return;
+    var btn = document.getElementById('rsConfirm');
+    var errEl = document.getElementById('rsErr');
+    errEl.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = LANG === 'el' ? 'Αποθήκευση…' : 'Saving…';
+    var newDate = document.getElementById('rsDate').value;
+    api('PATCH',
+      '/api/bookings/' + encodeURIComponent(_rsBooking.id) + '/reschedule',
+      { date: newDate, time: _rsSelectedTime }
+    ).then(function (r) {
+      btn.textContent = LANG === 'el' ? 'Επιβεβαίωση νέας ώρας' : 'Confirm new time';
+      if (r.ok) {
+        toast(LANG === 'el' ? 'Επαναπρογραμματίστηκε ✓' : 'Rescheduled ✓', 'ok');
+        if (window.pushNotif) {
+          window.pushNotif({
+            title: LANG === 'el' ? 'Νέα ώρα επιβεβαιώθηκε' : 'New time confirmed',
+            body: newDate + ' · ' + _rsSelectedTime, kind: 'ok',
+          });
+        }
+        closeReschedModal();
+        loadBookings();
+      } else {
+        btn.disabled = false;
+        errEl.textContent = (r.data && r.data.error) || (LANG === 'el' ? 'Αποτυχία.' : 'Failed.');
+        errEl.style.display = 'flex';
+        if (r.status === 409) { loadReschedSlots(); /* refresh — someone else grabbed it */ }
+      }
+    });
+  });
+})();
 
 function wireReviewControls(box) {
   box.querySelectorAll('button[data-review-open]').forEach(function (btn) {

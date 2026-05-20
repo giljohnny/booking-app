@@ -384,6 +384,13 @@
   letter-spacing: 0.2em; text-transform: uppercase; color: var(--mu);
   display: block; margin-top: 0.4rem;
 }
+
+/* Carousel + confirm card together can easily exceed 100vh on laptops.
+   Without enough bottom buffer, the confirm card slips under the fixed
+   tabnav and the user has to zoom out to reach the "Confirm" button. */
+@media (min-width: 720px) {
+  body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 8rem); }
+}
 </style>
 </head>
 <body>
