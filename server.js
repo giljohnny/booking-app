@@ -19,18 +19,83 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 if (IS_PROD) app.set('trust proxy', 1);
 
 // Shop ID middleware
-app.use(async (req, res, next) => {
-  req.shopId =
-    req.headers['x-shop-id'] ||
-    req.query.shopId ||
-    process.env.SHOP_ID ||
-    'demo-shop';
+// SECURITY: the candidate id is validated against the `shops` table before
+// being trusted. Without this, any anonymous request could set
+// `X-Shop-Id: <other-shop>` and hit another tenant's public data.
+// Successful lookups are cached for 5 minutes per id to keep this cheap.
+// Note: this middleware is registered AFTER session middleware so it can
+// honour the shop pinned to a staff session.
+const DEFAULT_SHOP_ID = process.env.SHOP_ID || 'demo-shop';
+const SHOP_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/; // sanity check before DB call
+const _shopIdCache = new Map(); // id -> { ok: boolean, exp: epochMs }
+const SHOP_ID_TTL_MS = 5 * 60 * 1000;
+
+async function isValidShopId(id) {
+  if (!id || !SHOP_ID_RE.test(id)) return false;
+  const cached = _shopIdCache.get(id);
+  const now = Date.now();
+  if (cached && cached.exp > now) return cached.ok;
+  let ok = false;
+  try {
+    const { data, error } = await db.getClient()
+      .from('shops').select('id').eq('id', id).maybeSingle();
+    ok = !error && !!data;
+  } catch (_e) { ok = false; }
+  _shopIdCache.set(id, { ok, exp: now + SHOP_ID_TTL_MS });
+  return ok;
+}
+
+async function shopIdMiddleware(req, res, next) {
+  // Skip pure static-asset paths — they don't read req.shopId and we don't
+  // want to add a DB roundtrip (cached after first hit, but still) per asset.
+  // Anything served from /public has an extension; anything else is dynamic.
+  const p = req.path;
+  if (p.includes('.') && !p.startsWith('/api') && !p.startsWith('/staff/api') && !p.startsWith('/auth')) {
+    return next();
+  }
+  // Staff sessions are pinned to a shop at login — they must use that one.
+  // (auth middleware also rejects mismatched shops, but enforcing here means
+  // the wrong shopId can never leak through any non-auth path either.)
+  if (req.session && req.session.staff && req.session.staff.shopId) {
+    req.shopId = req.session.staff.shopId;
+    return next();
+  }
+  const candidate = req.headers['x-shop-id'] || req.query.shopId || DEFAULT_SHOP_ID;
+  if (await isValidShopId(candidate)) {
+    req.shopId = candidate;
+  } else if (await isValidShopId(DEFAULT_SHOP_ID)) {
+    req.shopId = DEFAULT_SHOP_ID;
+  } else {
+    // No valid shop at all — let downstream handlers 500 / no-op rather than
+    // expose cross-tenant data under a fabricated id.
+    return res.status(400).json({ error: 'Unknown shop.' });
+  }
   next();
-});
-app.use(attachReqCache);
+}
 
 // Security & parsing
-app.use(helmet({ contentSecurityPolicy: false }));
+// CSP: keep it permissive enough for the existing inline scripts/styles in the
+// HTML pages, but no longer wide-open. Tighten further once inline handlers
+// are migrated out.
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc:  ["'self'", "'unsafe-inline'"],
+      styleSrc:   ["'self'", "'unsafe-inline'", 'https:'],
+      imgSrc:     ["'self'", 'data:', 'https:'],
+      fontSrc:    ["'self'", 'data:', 'https:'],
+      connectSrc: ["'self'"],
+      frameAncestors: ["'none'"],
+      objectSrc:  ["'none'"],
+      baseUri:    ["'self'"],
+      formAction: ["'self'"],
+      upgradeInsecureRequests: IS_PROD ? [] : null,
+    },
+  },
+  crossOriginEmbedderPolicy: false, // allows third-party images (avatars, etc.)
+}));
 app.use(cors({
   origin: IS_PROD ? (process.env.APP_URL || false) : true,
   credentials: true,
@@ -38,12 +103,34 @@ app.use(cors({
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
-// Session (with memory store – replace with Redis in production)
+// Session — persistent store via Postgres when DATABASE_URL is set.
+// Falls back to MemoryStore in dev (with a clear warning in prod).
 if (!process.env.SESSION_SECRET && IS_PROD) {
   console.error('FATAL: SESSION_SECRET must be set in production.');
   process.exit(1);
 }
+
+let sessionStore;
+if (process.env.DATABASE_URL) {
+  try {
+    const pgSession = require('connect-pg-simple')(session);
+    sessionStore = new pgSession({
+      conString: process.env.DATABASE_URL,
+      tableName: 'session',
+      createTableIfMissing: true,
+      pruneSessionInterval: 60 * 15, // prune expired rows every 15 min
+    });
+    console.log('   Session store: Postgres (connect-pg-simple)');
+  } catch (e) {
+    console.error('   Session store init failed, falling back to MemoryStore:', e.message);
+    sessionStore = undefined;
+  }
+} else if (IS_PROD) {
+  console.warn('⚠️  WARNING: DATABASE_URL not set in production — sessions stored in-memory (lost on restart, broken across instances).');
+}
+
 app.use(session({
+  store: sessionStore,
   secret: process.env.SESSION_SECRET || 'dev-secret-change-in-prod',
   resave: false,
   saveUninitialized: false,
@@ -60,6 +147,11 @@ if (passport) {
   app.use(passport.initialize()); 
   app.use(passport.session()); 
 }
+
+// Shop ID + per-request cache (registered AFTER session so shopIdMiddleware
+// can honour the shop pinned to a staff session).
+app.use(shopIdMiddleware);
+app.use(attachReqCache);
 
 // CSRF middleware (cookie parser, token issuer, validator)
 app.use(parseCookies);
@@ -115,6 +207,13 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+// Helper: remove credentials before placing a user record in session memory.
+function safeSessionUser(u) {
+  if (!u) return u;
+  const { password: _pw, ...rest } = u;
+  return rest;
+}
+
 // User profile endpoints
 app.get('/api/me', async (req, res) => {
   const u = req.session.user || req.user;
@@ -122,7 +221,7 @@ app.get('/api/me', async (req, res) => {
   try {
     const fresh = await db.getUserById(u.id);
     if (fresh) {
-      req.session.user = fresh;
+      req.session.user = safeSessionUser(fresh);
       return res.json({ id: fresh.id, name: fresh.name, email: fresh.email, phone: fresh.phone, avatar: fresh.avatar, provider: fresh.provider, marketingConsent: fresh.marketingConsent || false });
     }
   } catch (e) { console.error('/api/me fetch error:', e); }
@@ -146,7 +245,7 @@ app.put('/api/me', require('./middleware/auth').requireUser, async (req, res) =>
     if (typeof marketingConsent === 'boolean') update.marketingConsent = marketingConsent;
     await db.updateUserFields(req.currentUser.id, update);
     const fresh = await db.getUserById(req.currentUser.id);
-    if (fresh) req.session.user = fresh;
+    if (fresh) req.session.user = safeSessionUser(fresh);
     res.json({ ok: true });
   } catch (e) {
     console.error('Profile update error:', e);
@@ -155,6 +254,10 @@ app.put('/api/me', require('./middleware/auth').requireUser, async (req, res) =>
 });
 
 // Staff login (public)
+// Per-staff lockout via bumpStaffFailedLogin is intentionally NOT used here:
+// the key is checked against every staff row, so we can't attribute a failure
+// to one staff member. Brute-force defence comes from the IP-based rate
+// limiter below (6 attempts / 15 min / IP) combined with bcrypt's cost.
 const { rateLimit } = require('./middleware/rateLimit');
 const staffLoginLimiter = rateLimit({ bucket: 'staff-login', max: 6, windowMs: 15 * 60 * 1000 });
 app.post('/staff/login', staffLoginLimiter, async (req, res) => {
@@ -194,10 +297,14 @@ function servePublic(file) {
 }
 function serveProtected(file) {
   return (req, res) => {
-    if (!req.session.user && !req.user) {
+    const u = req.session.user || req.user;
+    if (!u) {
       req.session.authRedirect = req.originalUrl;
       return res.redirect('/login?redirect=' + encodeURIComponent(req.originalUrl));
     }
+    // Ensure session.user is populated even if only passport's req.user is set,
+    // so downstream API endpoints (which read session.user first) stay consistent.
+    if (!req.session.user && req.user) req.session.user = safeSessionUser(req.user);
     res.sendFile(path.join(__dirname, 'public', file));
   };
 }
