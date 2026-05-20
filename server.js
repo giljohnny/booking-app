@@ -406,6 +406,8 @@ function serveStaff(file) {
 
 app.get('/',            servePublic('index.html'));
 app.get('/login',       servePublic('login.html'));
+app.get('/forgot-password', servePublic('forgot-password.html'));
+app.get('/reset-password',  servePublic('reset-password.html'));
 app.get('/book',        serveProtected('book.html'));
 app.get('/my-bookings', serveProtected('my-bookings.html'));
 app.get('/account',     serveProtected('account.html'));
