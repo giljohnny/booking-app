@@ -8,9 +8,23 @@ const REVIEW_EMAIL_MAX_ATTEMPTS  = parseInt(process.env.REVIEW_EMAIL_MAX_ATTEMPT
 
 async function runReviewEmailJob() {
   try {
-    const due = await db.getBookingsPendingReviewEmail(REVIEW_EMAIL_DELAY_MINUTES, REVIEW_EMAIL_MAX_ATTEMPTS);
+    const all = await db.getBookingsPendingReviewEmail(REVIEW_EMAIL_DELAY_MINUTES, REVIEW_EMAIL_MAX_ATTEMPTS);
+    if (!all.length) return;
+
+    // Backoff: with `attempts = N` we require (N+1) × DELAY_MINUTES to have
+    // elapsed since the original review request before retrying. With the
+    // default 60 min delay this yields gaps of 60/120/180/240/300 min instead
+    // of hammering every 5 min after a transient failure.
+    const now = Date.now();
+    const due = all.filter(b => {
+      const requestedAt = b.reviewRequestedAt ? Date.parse(b.reviewRequestedAt) : 0;
+      if (!requestedAt) return true; // shouldn't happen, but don't strand it
+      const attempts = b.reviewEmailAttempts || 0;
+      const requiredAgeMs = (attempts + 1) * REVIEW_EMAIL_DELAY_MINUTES * 60 * 1000;
+      return (now - requestedAt) >= requiredAgeMs;
+    });
     if (!due.length) return;
-    console.log('[review-job] Processing', due.length, 'pending review email(s)');
+    console.log('[review-job] Processing', due.length, 'pending review email(s) (of', all.length, 'eligible)');
 
     const byShop = new Map();
     for (const b of due) {
@@ -68,13 +82,18 @@ async function runReminderJob() {
   try {
     const due = await db.getBookingsPendingReminder();
     if (!due.length) return;
-    console.log('[reminder-job] Sending', due.length, 'reminder(s)');
 
     const byShop = new Map();
     for (const b of due) {
       if (!byShop.has(b.shopId)) byShop.set(b.shopId, []);
       byShop.get(b.shopId).push(b);
     }
+    const now = Date.now();
+    // Send if the booking is between ~2h and ~26h from now, computed in the
+    // shop's own timezone. Anything outside the window is left for a later run.
+    const floor  = now + 2  * 60 * 60 * 1000;
+    const cutoff = now + 26 * 60 * 60 * 1000;
+
     for (const [shopId, bookings] of byShop) {
       let cfg, emailCfg;
       try {
@@ -83,7 +102,14 @@ async function runReminderJob() {
         console.error('[reminder-job] config load failed for', shopId, e.message);
         continue;
       }
-      for (const booking of bookings) {
+      const tz = cfg.timezone || 'UTC';
+      const dueForShop = bookings.filter(b => {
+        const inst = db.instantFromShopLocal(b.date, b.time, tz);
+        return inst >= floor && inst <= cutoff;
+      });
+      if (!dueForShop.length) continue;
+      console.log('[reminder-job] Sending', dueForShop.length, 'reminder(s) for shop', shopId);
+      for (const booking of dueForShop) {
         if (!booking.userEmail || db.isPlaceholderEmail(booking.userEmail)) {
           await db.markReminderSent(shopId, booking.id).catch(() => {});
           continue;
