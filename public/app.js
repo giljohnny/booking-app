@@ -378,14 +378,44 @@ window.renderTopbar = function (bizName) {
   var firstChild = document.body.firstChild;
   document.body.insertBefore(bar, firstChild);
 
-  if (!bizName || bizName === 'YOUR BUSINESS') {
-    api('GET', '/api/config/public').then(function (r) {
-      if (r.ok && r.data && r.data.businessName) {
-        titleEl.textContent = r.data.businessName.toUpperCase();
-        document.title = r.data.businessName;
-      }
-    });
-  }
+  // Always fetch config — even when bizName is set explicitly — because we
+  // also need logoUrl, which can replace the text title with an <img>.
+  // The check below preserves the original behaviour of only overwriting
+  // the title when the caller didn't supply a real name.
+  api('GET', '/api/config/public').then(function (r) {
+    if (!r.ok || !r.data) return;
+    var c = r.data;
+    var shouldOverwriteName = !bizName || bizName === 'YOUR BUSINESS' || bizName === '\u00A0';
+    if (shouldOverwriteName && c.businessName) {
+      titleEl.textContent = c.businessName.toUpperCase();
+      document.title = c.businessName;
+    }
+    // Logo: replace the text node with <img> when logoUrl is set. We don't
+    // delete the title element — we hide its text and append an <img>, so
+    // future calls (e.g. removing the logo) can revert by showing the text
+    // again. The image gets max-height capped to the topbar height so a
+    // monster 2000-px logo can't blow up the layout.
+    if (c.logoUrl) {
+      var img = document.createElement('img');
+      img.src = c.logoUrl;
+      img.alt = c.businessName || '';
+      img.style.cssText = 'max-height:32px;max-width:180px;display:block;object-fit:contain';
+      img.onerror = function () {
+        // Broken logo URL — keep the text fallback intact, don't show a
+        // sad icon.
+        titleEl.removeChild(img);
+        titleEl.style.fontSize = '';
+        titleEl._textNode.style.display = '';
+      };
+      // Save and hide the text so the logo replaces it visually.
+      titleEl._textNode = document.createElement('span');
+      titleEl._textNode.textContent = titleEl.textContent;
+      titleEl._textNode.style.display = 'none';
+      titleEl.textContent = '';
+      titleEl.appendChild(titleEl._textNode);
+      titleEl.appendChild(img);
+    }
+  });
 };
 
 // ── Bottom tab nav ────────────────────────────────────────────────────────────

@@ -1095,6 +1095,46 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
           Note: link-preview cards read the description from the page source, not from this field yet.</p>
       </details>
 
+      <!-- ── Visual branding (Layer 2): logo + brand colour ───────────── -->
+      <details style="margin-top:0.8rem;border-top:1px solid var(--line);padding-top:0.8rem">
+        <summary style="cursor:pointer;font-family:'Geist',serif;font-size:1rem;font-weight:500;margin-bottom:0.6rem"
+                 data-en="Logo &amp; colour (advanced)"
+                 data-el="Λογότυπο &amp; χρώμα (για προχωρημένους)">Logo &amp; colour (advanced)</summary>
+
+        <div class="field">
+          <label data-en="Logo URL (https:// link to an image)"
+                 data-el="URL λογοτύπου (σύνδεσμος https:// σε εικόνα)">Logo URL</label>
+          <input type="url" id="cfg_brand_logo" placeholder="https://example.com/logo.png">
+          <p class="muted" style="font-size:0.72rem;margin-top:0.3rem"
+             data-en="Paste a direct link to your logo (PNG, SVG, or JPG). Free options: postimages.org, imgur.com. Leave blank to show the business name as text. About 200×60 px works well; large images are scaled down."
+             data-el="Επικολλήστε σύνδεσμο στο λογότυπό σας (PNG, SVG ή JPG). Δωρεάν επιλογές: postimages.org, imgur.com. Αφήστε κενό για εμφάνιση του ονόματος ως κείμενο. Καλό μέγεθος ~200×60 px.">
+            Paste a direct link to your logo. Leave blank to show the business name as text.</p>
+          <div id="cfg_logo_preview" style="margin-top:0.6rem;display:none">
+            <p class="muted" style="font-size:0.72rem;margin-bottom:0.3rem"
+               data-en="Preview" data-el="Προεπισκόπηση">Preview</p>
+            <div style="background:var(--purpleDk);padding:0.6rem 1rem;border-radius:6px;display:inline-block">
+              <img id="cfg_logo_img" alt="Logo preview" style="max-height:32px;max-width:200px;display:block">
+            </div>
+            <button type="button" id="cfg_logo_remove" class="btn-link" style="color:var(--er);font-size:0.78rem;margin-left:0.8rem"
+                    data-en="Remove logo" data-el="Αφαίρεση λογοτύπου">Remove logo</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label data-en="Brand colour" data-el="Χρώμα επωνυμίας">Brand colour</label>
+          <div style="display:flex;gap:0.5rem;align-items:center">
+            <input type="color" id="cfg_brand_color_picker" style="width:48px;height:38px;padding:2px;border-radius:6px;cursor:pointer">
+            <input type="text" id="cfg_brand_color" placeholder="#3a1bb1" pattern="^#[0-9a-fA-F]{6}$" style="flex:1;font-family:var(--mono),monospace">
+            <button type="button" id="cfg_brand_color_clear" class="btn-link" style="color:var(--mu);font-size:0.78rem"
+                    data-en="Reset" data-el="Επαναφορά">Reset</button>
+          </div>
+          <p class="muted" style="font-size:0.72rem;margin-top:0.3rem"
+             data-en="Pick one colour. Lighter and darker shades are derived automatically. Leave blank to use the default deep purple."
+             data-el="Επιλέξτε ένα χρώμα. Οι ανοιχτότερες και σκουρότερες αποχρώσεις υπολογίζονται αυτόματα. Αφήστε κενό για το προεπιλεγμένο.">
+            Pick one colour. Variants are derived automatically.</p>
+        </div>
+      </details>
+
       <button class="btn" id="saveCfgBtn" data-en="Save Settings" data-el="Αποθήκευση">Save Settings</button>
     </div>
 
