@@ -7,6 +7,7 @@ const email = require('../lib/email');
 const { requireUser } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
 const { computeSlots, findNextAvailable, triggerWaitlistForSlot } = require('../lib/slots');
+const { isValidDate, isValidTime } = require('../lib/validators');
 
 const bookingLimiter = rateLimit({ bucket: 'booking', max: 20, windowMs: 5 * 60 * 1000 });
 
@@ -102,11 +103,11 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
 // Create booking (customer)
 router.post('/', requireUser, bookingLimiter, async (req, res) => {
   try {
-    const { serviceId, staffId, date, time, notes } = req.body;
+    const { serviceId, staffId, date, time, notes } = req.body || {};
     if (!serviceId || !staffId || !date || !time)
       return res.status(400).json({ error: 'Missing required fields.' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
-    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+    if (!isValidDate(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!isValidTime(time)) return res.status(400).json({ error: 'Invalid time.' });
 
     const { booking } = await createBookingForUser({
       shopId: req.shopId, user: req.currentUser,
@@ -165,8 +166,8 @@ router.patch('/:id/reschedule', requireUser, bookingLimiter, async (req, res) =>
   try {
     const { date, time } = req.body || {};
     if (!date || !time) return res.status(400).json({ error: 'date and time required' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
-    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+    if (!isValidDate(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!isValidTime(time)) return res.status(400).json({ error: 'Invalid time.' });
 
     const booking = await db.getBookingById(req.shopId, req.params.id);
     if (!booking) return res.status(404).json({ error: 'Not found.' });

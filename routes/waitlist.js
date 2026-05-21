@@ -6,13 +6,14 @@ const db = require('../lib/db');
 const email = require('../lib/email');
 const { requireUser } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
+const { isValidDate, isValidTime } = require('../lib/validators');
 
 const waitlistLimiter = rateLimit({ bucket: 'waitlist', max: 30, windowMs: 10 * 60 * 1000 });
 
 // Batch add to waitlist
 router.post('/batch', requireUser, waitlistLimiter, async (req, res) => {
   try {
-    const { items } = req.body;
+    const { items } = req.body || {};
     if (!Array.isArray(items) || items.length === 0)
       return res.status(400).json({ error: 'items array required' });
     if (items.length > 20) return res.status(400).json({ error: 'Max 20 items per request' });
@@ -27,7 +28,7 @@ router.post('/batch', requireUser, waitlistLimiter, async (req, res) => {
 
     for (const it of items) {
       if (!it.serviceId || !it.staffId || !it.date || !it.time) { skipped.push({ ...it, reason: 'missing-fields' }); continue; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(it.date) || !/^\d{2}:\d{2}$/.test(it.time)) { skipped.push({ ...it, reason: 'invalid-format' }); continue; }
+      if (!isValidDate(it.date) || !isValidTime(it.time)) { skipped.push({ ...it, reason: 'invalid-format' }); continue; }
       const svc = svcMap.get(it.serviceId);
       const stf = stfMap.get(it.staffId);
       if (!svc || !stf) { skipped.push({ ...it, reason: 'not-found' }); continue; }
@@ -61,8 +62,10 @@ router.post('/batch', requireUser, waitlistLimiter, async (req, res) => {
 // Single waitlist entry
 router.post('/', requireUser, waitlistLimiter, async (req, res) => {
   try {
-    const { serviceId, staffId, date, time } = req.body;
+    const { serviceId, staffId, date, time } = req.body || {};
     if (!serviceId || !staffId || !date || !time) return res.status(400).json({ error: 'Missing fields.' });
+    if (!isValidDate(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!isValidTime(time)) return res.status(400).json({ error: 'Invalid time.' });
 
     const [svcList, staffList] = await Promise.all([db.getServices(req.shopId), db.getStaffList(req.shopId)]);
     const svc = svcList.find(s => s.id === serviceId);

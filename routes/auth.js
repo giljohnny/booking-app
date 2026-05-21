@@ -11,7 +11,7 @@ const authLimiter = rateLimit({ bucket: 'auth', max: 10, windowMs: 15 * 60 * 100
 // Register
 router.post('/register', authLimiter, async (req, res) => {
   try {
-    const { name, email: rawEmail, password, phone, marketingConsent } = req.body;
+    const { name, email: rawEmail, password, phone, marketingConsent } = req.body || {};
     if (!name || !rawEmail || !password) return res.status(400).json({ error: 'All fields required.' });
     if (password.length < 8) return res.status(400).json({ error: 'Password must be 8+ characters.' });
     if (password.length > 200) return res.status(400).json({ error: 'Password too long.' });
@@ -55,7 +55,7 @@ const DUMMY_HASH = '$2a$12$CwTycUXWue0Thq9StjUM0uJ8.tGFHvB3iUO5LMR3vYxKsKzBgPYE6
 
 router.post('/login', authLimiter, async (req, res) => {
   try {
-    const { email: rawEmail, password } = req.body;
+    const { email: rawEmail, password } = req.body || {};
     if (!rawEmail || !password) return res.status(400).json({ error: 'All fields required.' });
 
     const email_lc = rawEmail.toLowerCase().trim();

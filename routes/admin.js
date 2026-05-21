@@ -128,7 +128,7 @@ router.put('/email-config', requireAdmin, async (req, res) => {
 });
 
 router.post('/email-test', requireAdmin, async (req, res) => {
-  const { to } = req.body;
+  const { to } = req.body || {};
   if (!to) return res.status(400).json({ error: '"to" email address is required.' });
   try {
     const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);

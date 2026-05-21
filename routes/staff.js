@@ -6,6 +6,7 @@ const db = require('../lib/db');
 const email = require('../lib/email');
 const { requireStaff } = require('../middleware/auth');
 const { computeSlots, findNextAvailable, triggerWaitlistForSlot } = require('../lib/slots');
+const { isValidDate, isValidTime } = require('../lib/validators');
 
 // ──────────────────────────────────────────────────────────────
 // Staff info & utility
@@ -100,20 +101,21 @@ router.get('/bookings', requireStaff, async (req, res) => {
 
 router.patch('/bookings/:id', requireStaff, async (req, res) => {
   try {
+    const body = req.body || {};
     const booking = await db.getBookingById(req.shopId, req.params.id);
     if (!booking) return res.status(404).json({ error: 'Not found.' });
     if (req.currentStaff.role !== 'admin' && booking.staffId !== req.currentStaff.id)
       return res.status(403).json({ error: 'Forbidden.' });
 
     const allowedStatuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
-    const newStatus = req.body.status && allowedStatuses.includes(req.body.status) ? req.body.status : booking.status;
+    const newStatus = body.status && allowedStatuses.includes(body.status) ? body.status : booking.status;
     const transitioningToCompleted = newStatus === 'completed' && booking.status !== 'completed';
-    const wantsReview = !!req.body.requestReview;
+    const wantsReview = !!body.requestReview;
     const hasRealEmail = booking.userEmail && !db.isPlaceholderEmail(booking.userEmail);
     const patch = {
       ...booking,
       status: newStatus,
-      staffNote: (req.body.staffNote || booking.staffNote || '').slice(0, 500),
+      staffNote: (body.staffNote || booking.staffNote || '').slice(0, 500),
     };
     if (transitioningToCompleted && wantsReview && hasRealEmail) {
       patch.reviewRequested = true;
@@ -166,8 +168,8 @@ router.patch('/bookings/:id/reschedule', requireStaff, async (req, res) => {
   try {
     const { date, time, staffId } = req.body || {};
     if (!date || !time) return res.status(400).json({ error: 'date and time required' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
-    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+    if (!isValidDate(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!isValidTime(time)) return res.status(400).json({ error: 'Invalid time.' });
 
     const booking = await db.getBookingById(req.shopId, req.params.id);
     if (!booking) return res.status(404).json({ error: 'Not found.' });
@@ -250,11 +252,11 @@ router.patch('/bookings/:id/reschedule', requireStaff, async (req, res) => {
 
 router.post('/bookings', requireStaff, async (req, res) => {
   try {
-    const { serviceId, staffId, date, time, customerName, customerEmail, notes, sendEmail, matchRealCustomer, customerPhone, source } = req.body;
+    const { serviceId, staffId, date, time, customerName, customerEmail, notes, sendEmail, matchRealCustomer, customerPhone, source } = req.body || {};
     if (!serviceId || !staffId || !date || !time || !customerName)
       return res.status(400).json({ error: 'serviceId, staffId, date, time, customerName required' });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'Invalid date.' });
-    if (!/^\d{2}:\d{2}$/.test(time))       return res.status(400).json({ error: 'Invalid time.' });
+    if (!isValidDate(date)) return res.status(400).json({ error: 'Invalid date.' });
+    if (!isValidTime(time)) return res.status(400).json({ error: 'Invalid time.' });
 
     let user;
     try {
@@ -484,7 +486,7 @@ router.put('/staff-schedules', requireStaff, async (req, res) => {
 router.put('/staff/:staffId/profile', requireStaff, async (req, res) => {
   try {
     const { staffId } = req.params;
-    const { photo, email, locationId } = req.body;
+    const { photo, email, locationId } = req.body || {};
     if (req.currentStaff.role !== 'admin' && staffId !== req.currentStaff.id) {
       return res.status(403).json({ error: 'Forbidden' });
     }
