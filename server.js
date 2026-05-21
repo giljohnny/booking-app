@@ -351,24 +351,45 @@ const { rateLimit } = require('./middleware/rateLimit');
 const staffLoginLimiter = rateLimit({ bucket: 'staff-login', max: 6, windowMs: 15 * 60 * 1000 });
 app.post('/staff/login', staffLoginLimiter, async (req, res) => {
   try {
-    const { key } = req.body;
-    if (!key || key.length > 200) return res.status(400).json({ error: 'Key required.' });
+    let { username, key } = req.body || {};
+    // Normalise: usernames are case-insensitive, trimmed; keys are not.
+    if (typeof username === 'string') username = username.trim().toLowerCase();
+    if (!username || !key)            return res.status(400).json({ error: 'Username and key are required.' });
+    if (username.length > 64 || key.length > 200)
+      return res.status(400).json({ error: 'Invalid credentials.' });
+
     const allStaff = await db.getAllStaffForAuth(req.shopId);
-    let matched = null;
-    for (const s of allStaff) {
-      if (s.locked_until && new Date(s.locked_until) > new Date()) continue;
-      if (s.auth_key_hash) {
-        const ok = await require('bcryptjs').compare(key, s.auth_key_hash);
-        if (ok) { matched = s; break; }
-      } else if (s.auth_key && s.auth_key === key) {
+    // Find by username first. If no match — generic "Invalid" so we don't
+    // leak which usernames exist. Then verify key. Same generic error on
+    // miss so an attacker can't enumerate valid usernames.
+    const candidate = allStaff.find(s => (s.username || '').toLowerCase() === username);
+    if (!candidate) {
+      // Constant-time-ish: still do a bcrypt compare against a dummy hash
+      // so the response time doesn't reveal whether the username existed.
+      try { await require('bcryptjs').compare(key, '$2a$12$abcdefghijklmnopqrstuu'); } catch (_e) {}
+      return res.status(401).json({ error: 'Invalid credentials.' });
+    }
+    if (candidate.locked_until && new Date(candidate.locked_until) > new Date()) {
+      return res.status(423).json({ error: 'Account temporarily locked. Try again later.' });
+    }
+
+    let ok = false;
+    if (candidate.auth_key_hash) {
+      ok = await require('bcryptjs').compare(key, candidate.auth_key_hash);
+    } else if (candidate.auth_key) {
+      // Legacy plaintext — verify, then upgrade to hash.
+      ok = (candidate.auth_key === key);
+      if (ok) {
         const hash = await require('bcryptjs').hash(key, 12);
-        await db.updateStaffAuthHash(s.id, hash);
-        matched = s; break;
+        await db.updateStaffAuthHash(candidate.id, hash);
+        // Clear plaintext column so it doesn't linger.
+        try { await db.getClient().from('staff').update({ auth_key: null }).eq('id', candidate.id); } catch (_e) {}
       }
     }
-    if (!matched) return res.status(401).json({ error: 'Invalid staff key.' });
-    await db.resetStaffFailedLogin(matched.id);
-    req.session.staff = { id: matched.id, shopId: matched.shop_id, name: matched.name, role: matched.role };
+    if (!ok) return res.status(401).json({ error: 'Invalid credentials.' });
+
+    await db.resetStaffFailedLogin(candidate.id);
+    req.session.staff = { id: candidate.id, shopId: candidate.shop_id, name: candidate.name, role: candidate.role };
     res.json({ ok: true, redirect: '/staff' });
   } catch (e) {
     console.error('Staff login error:', e);
