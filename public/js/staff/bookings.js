@@ -65,6 +65,7 @@ function renderBookingsList(bks) {
   const statusLabels = lang() === 'el'
     ? { confirmed:'Επιβεβ.', completed:'Ολοκλ.', cancelled:'Ακυρωμ.', 'no-show':'Απουσία' }
     : { confirmed:'Confirmed', completed:'Completed', cancelled:'Cancelled', 'no-show':'No-show' };
+  const rsLabel = lang() === 'el' ? 'Αλλαγή ώρας' : 'Reschedule';
   bookingsBox.innerHTML = bks.map(b => {
     let srcTag = '';
     if (b.source === 'walkin')      srcTag = '<span class="src-tag src-walkin">WALK-IN</span>';
@@ -72,6 +73,11 @@ function renderBookingsList(bks) {
     else if (b.source === 'staff')  srcTag = '<span class="src-tag src-staff">STAFF</span>';
     const statusOpts = ['confirmed','completed','cancelled','no-show']
       .map(s => `<option value="${s}"${s===b.status?' selected':''}>${statusLabels[s]}</option>`).join('');
+    // Reschedule is only meaningful for confirmed bookings. Completed/
+    // cancelled/no-show rows hide the button to avoid surprise actions.
+    const rsBtn = (b.status === 'confirmed')
+      ? `<button class="btn btn-ghost btn-sm rs-btn" data-id="${b.id}" style="white-space:nowrap;padding:0.4rem 0.7rem;font-size:0.72rem">${rsLabel}</button>`
+      : '';
     return `<div class="bk-row ${b.status}" data-id="${b.id}">
       <div class="bk-time">${b.time}</div>
       <div class="bk-info">
@@ -80,8 +86,9 @@ function renderBookingsList(bks) {
         ${b.notes ? `<div class="meta">📝 ${escapeHtml(b.notes)}</div>` : ''}
         ${srcTag}
       </div>
-      <div class="bk-actions">
+      <div class="bk-actions" style="flex-direction:column;gap:0.3rem;align-items:stretch">
         <select data-id="${b.id}" class="status-sel">${statusOpts}</select>
+        ${rsBtn}
       </div>
     </div>`;
   }).join('');
@@ -96,6 +103,14 @@ function renderBookingsList(bks) {
         else sel.value = prev;
         sel.disabled = false;
       });
+    });
+  });
+  // Wire the Reschedule button on each row → opens the reschedule sub-modal.
+  document.querySelectorAll('#bookingsBox .rs-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      const booking = bks.find(b => b.id === id);
+      if (booking) openRescheduleModal(booking);
     });
   });
 }
@@ -249,12 +264,20 @@ async function renderWeekCalendar(bks, weekStart) {
         el.style.opacity = '';
         el._suppressClick = true;
         setTimeout(() => { el._suppressClick = false; }, 50);
+        // Clear any lingering drag-over outline left on columns the cursor
+        // crossed but didn't drop on (some browsers skip the final
+        // dragleave).
+        bookingsCalBox.querySelectorAll('.cal-column-drag-over')
+          .forEach(c => c.classList.remove('cal-column-drag-over'));
       });
     }
   });
   bookingsCalBox.querySelectorAll('.cal-column').forEach(col => {
     col.addEventListener('click', (e) => {
       if (e.target.closest('.cal-block')) return;
+      // After a drop, browsers may fire a synthetic click on the column.
+      // Skip it so we don't accidentally open the manual-booking modal.
+      if (col._suppressClick) { col._suppressClick = false; return; }
       const rect = col.getBoundingClientRect();
       const yWithin = e.clientY - rect.top;
       if (yWithin < 0) return;
@@ -288,6 +311,9 @@ async function renderWeekCalendar(bks, weekStart) {
     col.addEventListener('drop', (e) => {
       e.preventDefault();
       col.classList.remove('cal-column-drag-over');
+      // Suppress the click that some browsers fire on the column after drop.
+      col._suppressClick = true;
+      setTimeout(() => { col._suppressClick = false; }, 50);
       const id = e.dataTransfer.getData('text/plain');
       if (!id) return;
       const booking = bks.find(b => b.id === id);
@@ -399,7 +425,12 @@ function renderMonthGrid(gridStart, activeMonth, byDate) {
   });
 }
 
+// The booking currently shown in the calendar modal. Captured so the
+// Reschedule button (which is outside openCalModal's scope) can pick it up.
+let _currentModalBooking = null;
+
 function openCalModal(booking) {
+  _currentModalBooking = booking;
   const bg = document.getElementById('calModalBg');
   document.getElementById('calModalTitle').textContent = booking.userName;
   const hideEmail = !booking.userEmail || booking.userEmail.includes('@walkin.invalid') || booking.userEmail.includes('@no-email.local');
@@ -434,7 +465,169 @@ function openCalModal(booking) {
       else { sel.value = prev; }
     });
   };
+  // Show/hide Reschedule button based on whether the booking is still active.
+  const rsBtn = document.getElementById('calModalReschedule');
+  if (rsBtn) rsBtn.style.display = (booking.status === 'confirmed') ? '' : 'none';
   bg.classList.add('on');
+}
+
+// ── Reschedule sub-modal ─────────────────────────────────────────────────────
+// Opens the reschedule picker for `booking`. Loads stylist list + available
+// slots for the chosen stylist/date. Calls PATCH /staff/api/bookings/:id/
+// reschedule on confirm. Same payload shape as the drag-and-drop reschedule.
+let _rsBooking = null;
+async function openRescheduleModal(booking) {
+  _rsBooking = booking;
+  const bg = document.getElementById('rsModalBg');
+  if (!bg) return;
+  // Close the cal modal if it's open so the user only sees the picker.
+  const calBg = document.getElementById('calModalBg');
+  if (calBg) calBg.classList.remove('on');
+
+  // Summary line
+  const summary = document.getElementById('rsModalSummary');
+  if (summary) {
+    summary.textContent =
+      (lang() === 'el' ? 'Τρέχον: ' : 'Currently: ') +
+      booking.date + ' ' + booking.time + ' · ' + booking.staffName;
+  }
+
+  // Populate stylist dropdown. If state.STAFFLIST is empty (e.g. not loaded
+  // yet on a non-admin who never visits the staff tab), fetch lazily.
+  const staffSel = document.getElementById('rsStaff');
+  let staffList = state.STAFFLIST;
+  if (!staffList || !staffList.length) {
+    try {
+      const r = await api('GET', '/staff/api/staff-list');
+      if (r.ok && Array.isArray(r.data)) staffList = r.data;
+    } catch (_e) {}
+  }
+  if (!staffList || !staffList.length) {
+    // Fall back to just the booking's current stylist so reschedule still works.
+    staffList = [{ id: booking.staffId, name: booking.staffName }];
+  }
+  // Non-admins can only reschedule their own bookings — but the dropdown still
+  // shows just them (matches backend 403 check).
+  const isAdmin = state.ME && state.ME.role === 'admin';
+  const visibleStaff = isAdmin ? staffList : staffList.filter(s => s.id === booking.staffId);
+  staffSel.innerHTML = visibleStaff.map(s =>
+    `<option value="${s.id}"${s.id === booking.staffId ? ' selected' : ''}>${escapeHtml(s.name)}</option>`
+  ).join('');
+  staffSel.disabled = !isAdmin;
+
+  // Defaults
+  const dateInp = document.getElementById('rsDate');
+  dateInp.value = booking.date;
+  dateInp.min   = todayIso();
+
+  // Clear error banner
+  const err = document.getElementById('rsErr');
+  if (err) { err.style.display = 'none'; err.textContent = ''; }
+
+  // Reset selected slot
+  _rsSelectedTime = null;
+
+  // Initial slot load
+  loadRescheduleSlots();
+
+  // Re-load slots whenever staff or date changes.
+  staffSel.onchange = loadRescheduleSlots;
+  dateInp.onchange  = loadRescheduleSlots;
+
+  bg.classList.add('on');
+}
+
+let _rsSelectedTime = null;
+async function loadRescheduleSlots() {
+  if (!_rsBooking) return;
+  const staffSel = document.getElementById('rsStaff');
+  const dateInp  = document.getElementById('rsDate');
+  const slotsBox = document.getElementById('rsSlots');
+  if (!staffSel || !dateInp || !slotsBox) return;
+  const staffId = staffSel.value;
+  const date    = dateInp.value;
+  if (!staffId || !date) {
+    slotsBox.innerHTML = `<p class="muted" style="font-size:0.78rem;width:100%;text-align:center;padding:0.6rem">${lang()==='el'?'— επιλέξτε stylist & ημερομηνία —':'— pick stylist & date —'}</p>`;
+    return;
+  }
+  slotsBox.innerHTML = '<div class="spinner" style="margin:0.6rem auto"></div>';
+  // Reuse the staff slots endpoint with the booking's service so available slots
+  // respect the right duration.
+  const serviceId = _rsBooking.serviceId;
+  const r = await api('GET', `/staff/api/slots?date=${encodeURIComponent(date)}&staffId=${encodeURIComponent(staffId)}&serviceId=${encodeURIComponent(serviceId)}`);
+  if (!r.ok) {
+    slotsBox.innerHTML = `<p class="muted" style="font-size:0.78rem;width:100%;text-align:center;padding:0.6rem;color:var(--er)">${(r.data && r.data.error) || 'Failed to load slots.'}</p>`;
+    return;
+  }
+  const slots = Array.isArray(r.data) ? r.data : [];
+  if (!slots.length) {
+    slotsBox.innerHTML = `<p class="muted" style="font-size:0.78rem;width:100%;text-align:center;padding:0.6rem">${lang()==='el'?'Καμία διαθέσιμη ώρα.':'No available times.'}</p>`;
+    return;
+  }
+  // Mark the current booking's slot as still selectable (the API excludes it
+  // as "taken" but we want to allow keeping it for staff-change reschedules).
+  const isSameDate = date === _rsBooking.date;
+  const isSameStaff = staffId === _rsBooking.staffId;
+  slotsBox.innerHTML = slots.map(s => {
+    const isCurrent = isSameDate && isSameStaff && s.time === _rsBooking.time;
+    const available = s.available || isCurrent;
+    const cls = available ? '' : ' disabled';
+    return `<div class="rs-slot${cls}" data-time="${s.time}"${available ? '' : ' aria-disabled="true"'}>${s.time}</div>`;
+  }).join('');
+  slotsBox.querySelectorAll('.rs-slot:not(.disabled)').forEach(el => {
+    el.addEventListener('click', () => {
+      slotsBox.querySelectorAll('.rs-slot').forEach(s => s.classList.remove('on'));
+      el.classList.add('on');
+      _rsSelectedTime = el.getAttribute('data-time');
+    });
+  });
+}
+
+function closeRescheduleModal() {
+  const bg = document.getElementById('rsModalBg');
+  if (bg) bg.classList.remove('on');
+  _rsBooking = null;
+  _rsSelectedTime = null;
+}
+
+async function confirmReschedule() {
+  if (!_rsBooking) return;
+  const staffSel = document.getElementById('rsStaff');
+  const dateInp  = document.getElementById('rsDate');
+  const err      = document.getElementById('rsErr');
+  const btn      = document.getElementById('rsConfirm');
+  const newStaffId = staffSel.value;
+  const newDate    = dateInp.value;
+  const newTime    = _rsSelectedTime;
+  if (!newTime) {
+    if (err) { err.textContent = lang() === 'el' ? 'Επιλέξτε ώρα.' : 'Pick a time.'; err.style.display = 'block'; }
+    return;
+  }
+  // No-op
+  if (newStaffId === _rsBooking.staffId && newDate === _rsBooking.date && newTime === _rsBooking.time) {
+    closeRescheduleModal();
+    return;
+  }
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = lang() === 'el' ? 'Αποθήκευση…' : 'Saving…';
+  const r = await api('PATCH', `/staff/api/bookings/${encodeURIComponent(_rsBooking.id)}/reschedule`, {
+    date: newDate, time: newTime, staffId: newStaffId,
+  });
+  btn.disabled = false;
+  btn.textContent = orig;
+  if (r.ok) {
+    toast(lang() === 'el' ? 'Επαναπρογραμματίστηκε ✓' : 'Rescheduled ✓', 'ok');
+    closeRescheduleModal();
+    loadBookings();
+  } else {
+    if (err) {
+      err.textContent = (r.data && r.data.error) || (lang() === 'el' ? 'Αποτυχία.' : 'Failed.');
+      err.style.display = 'block';
+    }
+    // 409 = slot got booked while modal was open. Reload slots.
+    if (r.status === 409) loadRescheduleSlots();
+  }
 }
 
 export function initBookingsTab() {
@@ -470,8 +663,36 @@ export function initBookingsTab() {
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       const bg = document.getElementById('calModalBg');
-      if (bg && bg.classList.contains('on')) { closeCalModal(); }
+      if (bg && bg.classList.contains('on')) { closeCalModal(); return; }
+      const rsBg = document.getElementById('rsModalBg');
+      if (rsBg && rsBg.classList.contains('on')) { closeRescheduleModal(); }
     });
+  }
+
+  // ── Reschedule button (inside cal modal) opens the sub-modal ──────────
+  const rsModalBtn = document.getElementById('calModalReschedule');
+  if (rsModalBtn && !rsModalBtn._bound) {
+    rsModalBtn._bound = true;
+    rsModalBtn.addEventListener('click', () => {
+      if (_currentModalBooking) openRescheduleModal(_currentModalBooking);
+    });
+  }
+
+  // ── Reschedule sub-modal: Cancel, Confirm, backdrop ───────────────────
+  const rsCancel  = document.getElementById('rsCancel');
+  const rsConfirm = document.getElementById('rsConfirm');
+  const rsBg      = document.getElementById('rsModalBg');
+  if (rsCancel && !rsCancel._bound) {
+    rsCancel._bound = true;
+    rsCancel.addEventListener('click', closeRescheduleModal);
+  }
+  if (rsConfirm && !rsConfirm._bound) {
+    rsConfirm._bound = true;
+    rsConfirm.addEventListener('click', confirmReschedule);
+  }
+  if (rsBg && !rsBg._bgBound) {
+    rsBg._bgBound = true;
+    rsBg.addEventListener('click', (e) => { if (e.target === rsBg) closeRescheduleModal(); });
   }
 
   applyViewToggleUI();
