@@ -480,7 +480,10 @@
 
 <script src="/app.js"></script>
 <script>
-window.renderTopbar('YOUR BUSINESS');
+// Topbar starts with a non-breaking space (not '' — that would trigger
+// renderTopbar's "YOUR BUSINESS" fallback). The /api/config/public fetch
+// below updates the title node in place once config arrives.
+window.renderTopbar('\u00A0');
 window.renderTabnav('book');
 var state={svcs:[],stafflist:[],selectedSvc:null,selectedStaff:null,selectedDate:null,selectedTime:null,selectedAvail:null,workDays:[1,2,3,4,5,6],locations:[],cart:JSON.parse(sessionStorage.getItem('waitcart')||'[]'),carouselIdx:0};
 // HTML-escape helper. Used everywhere admin/staff-controlled strings
@@ -1047,7 +1050,18 @@ function openCart(){var box=document.getElementById('cartItems');if(!state.cart.
 document.getElementById('cartCloseBtn').addEventListener('click',function(){document.getElementById('cartModal').classList.remove('on');});
 document.getElementById('cartModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('on');});
 document.getElementById('cartConfirmBtn').addEventListener('click',function(){if(!state.cart.length)return;var btn=this;btn.disabled=true;btn.textContent=LANG==='el'?'Αποθήκευση…':'Saving…';api('POST','/api/waitlist/batch',{items:state.cart.map(function(c){return{serviceId:c.serviceId,staffId:c.staffId,date:c.date,time:c.time};})}).then(function(r){btn.disabled=false;btn.textContent=LANG==='el'?'Επιβεβαίωση Λίστας':'Confirm Waitlist';if(r.ok){var skipped=(r.data.skipped||[]).length;state.cart=[];saveCart();updateFab();document.getElementById('cartModal').classList.remove('on');if(skipped)toast((LANG==='el'?'Αποθηκεύτηκε. '+skipped+' παραλείφθηκαν.':'Saved. '+skipped+' skipped.'),'ok');location.href='/my-bookings?wait=1';}else{toast(r.data.error||'Failed','err');}});});
-api('GET','/api/config/public').then(function(r){if(r.ok&&r.data&&Array.isArray(r.data.workingDays))state.workDays=r.data.workingDays;});
+api('GET','/api/config/public').then(function(r){
+  if(!r.ok||!r.data)return;
+  var c=r.data;
+  if(Array.isArray(c.workingDays))state.workDays=c.workingDays;
+  // Update the topbar title in place (not via renderTopbar — that inserts
+  // a second nav). Also update document.title.
+  if(c.businessName){
+    document.title=c.businessName;
+    var t=document.querySelector('.topbar .topbar-title');
+    if(t)t.textContent=c.businessName.toUpperCase();
+  }
+});
 api('GET','/api/locations').then(function(r){
   if(r.ok&&Array.isArray(r.data)){
     state.locations=r.data;

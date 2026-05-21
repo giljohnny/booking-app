@@ -155,7 +155,8 @@
 
 <script src="/app.js"></script>
 <script>
-window.renderTopbar('YOUR BUSINESS');
+// Topbar starts with non-breaking space; config fetch below fills it in.
+window.renderTopbar('\u00A0');
 window.renderTabnav('account');
 
 api('GET', '/api/me').then(function (r) {
@@ -178,6 +179,13 @@ api('GET', '/api/config/public').then(function (r) {
   if (!r.ok || !r.data) return;
   var c = r.data;
   document.getElementById('bizName').textContent = c.businessName || '';
+  // Update the topbar title in place (not via renderTopbar — that inserts
+  // a second nav). Also update document.title.
+  if (c.businessName) {
+    document.title = c.businessName;
+    var t = document.querySelector('.topbar .topbar-title');
+    if (t) t.textContent = c.businessName.toUpperCase();
+  }
   var meta = [];
   if (c.address) meta.push('◆ ' + c.address);
   if (c.phone)   meta.push('☎ ' + c.phone);

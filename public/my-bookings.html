@@ -216,8 +216,17 @@
 
 <script src="/app.js"></script>
 <script>
-window.renderTopbar('YOUR BUSINESS');
+// Topbar starts with non-breaking space; config fetch below updates it.
+window.renderTopbar('\u00A0');
 window.renderTabnav('mine');
+
+// Pull just enough config to brand the topbar. Cheap, cacheable, runs once.
+api('GET', '/api/config/public').then(function (r) {
+  if (!r.ok || !r.data || !r.data.businessName) return;
+  document.title = r.data.businessName;
+  var t = document.querySelector('.topbar .topbar-title');
+  if (t) t.textContent = r.data.businessName.toUpperCase();
+});
 
 var bookings = [];
 var waitlist = [];
