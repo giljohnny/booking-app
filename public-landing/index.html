@@ -3,176 +3,189 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>GTREC — Booking apps, QR ordering & specialist IT recruitment, from Brno</title>
-<meta name="description" content="GTREC builds booking apps, restaurant QR-ordering systems and e-shops, and places specialist IT, SAP and SaaS-sales talent. Based in Brno, Czech Republic." />
-<meta name="theme-color" content="#0b0b0f" />
+<title>GTREC · A recruiter that codes. Software & specialist hiring.</title>
+<meta name="description" content="GTREC builds booking apps, restaurant QR ordering and e-shops, and places specialist IT, SAP and SaaS sales talent across Greece, Albania and Germany." />
+<meta name="theme-color" content="#0a0a0d" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#0b0b0f;
-    --paper:#f4efe6;
-    --paper-2:#ece5d6;
-    --rule:#1a1a22;
-    --accent:#c43a2f;          /* deep vermilion */
-    --accent-2:#1e3a8a;        /* indigo for the secondary mark */
-    --muted:#5a5648;
-    --ok:#1d6b3f;
+    /* booking app palette, one source of truth */
+    --paper:    #fafaf7;
+    --paperDp:  #ececea;
+    --cardBg:   #ffffff;
+    --ink:      #0a0a0d;
+    --mu:       #6a6a76;
+    --line:     rgba(10,10,13,0.08);
+    --purple:   #3a1bb1;
+    --purpleDk: #1c0d5e;
+    --purpleSoft: rgba(58,27,177,0.08);
+    --ok:       #1d7f3e;
+    --er:       #b3261e;
+
+    --sans: 'Geist', 'Inter', system-ui, -apple-system, sans-serif;
+    --mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
   }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
   body{
     background:
-      radial-gradient(1200px 600px at 80% -10%, rgba(196,58,47,.07), transparent 60%),
-      radial-gradient(900px 500px at -10% 30%, rgba(30,58,138,.06), transparent 60%),
+      radial-gradient(1100px 520px at 88% -10%, rgba(58,27,177,0.10), transparent 60%),
+      radial-gradient(800px 420px at -10% 20%, rgba(28,13,94,0.06), transparent 65%),
       var(--paper);
+    min-height:100vh;
   }
-  a{color:inherit}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
   .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
-  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-  .display{font-family:'Fraunces',serif;font-weight:500;letter-spacing:-.02em;line-height:.95}
-  .serif{font-family:'Fraunces',serif}
+  .mono{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
 
-  /* ── NAV ─────────────────────────────────────────────── */
+  /* NAV */
   header.nav{
     position:sticky;top:0;z-index:30;
-    background:rgba(244,239,230,.85);backdrop-filter:blur(10px);
-    border-bottom:1px solid rgba(11,11,15,.08);
+    background:rgba(250,250,247,.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
   }
-  .nav-inner{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-  .brand{display:flex;align-items:baseline;gap:10px;text-decoration:none}
-  .brand-mark{
-    font-family:'Fraunces',serif;font-weight:600;font-size:22px;letter-spacing:-.01em;
-  }
-  .brand-mark .dot{color:var(--accent)}
-  .brand-sub{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
-  nav.menu{display:flex;gap:28px;font-size:14px}
-  nav.menu a{text-decoration:none;color:var(--ink);opacity:.78}
-  nav.menu a:hover{opacity:1}
-  .cta{
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:18px}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand-mark{font-weight:700;font-size:21px;letter-spacing:-.01em}
+  .brand-mark .dot{color:var(--purple)}
+  .brand-sub{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mu)}
+  nav.menu{display:flex;gap:24px;font-size:14px}
+  nav.menu a{opacity:.78}
+  nav.menu a:hover{opacity:1;color:var(--purple)}
+  .btn{
     display:inline-flex;align-items:center;gap:8px;
-    padding:10px 16px;border:1px solid var(--ink);border-radius:999px;
-    text-decoration:none;font-weight:500;font-size:14px;
+    padding:10px 16px;border-radius:10px;border:1px solid var(--ink);
     background:var(--ink);color:var(--paper);
-    transition:transform .15s ease, background .2s;
+    font-weight:500;font-size:14px;
+    transition:transform .15s ease,background .2s,border-color .2s;
   }
-  .cta:hover{transform:translateY(-1px)}
-  .cta.ghost{background:transparent;color:var(--ink)}
-  .cta .arr{display:inline-block;transition:transform .2s}
-  .cta:hover .arr{transform:translateX(3px)}
+  .btn:hover{background:var(--purpleDk);border-color:var(--purpleDk);transform:translateY(-1px)}
+  .btn .arr{display:inline-block;transition:transform .2s}
+  .btn:hover .arr{transform:translateX(3px)}
+  .btn-ghost{background:transparent;color:var(--ink)}
+  .btn-ghost:hover{background:var(--paperDp);color:var(--ink);border-color:var(--ink)}
+  .btn-light{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+  .btn-light:hover{background:#fff;color:var(--purpleDk);border-color:#fff;transform:translateY(-1px)}
+  .btn-outline{background:transparent;color:var(--paper);border-color:rgba(255,255,255,.4)}
+  .btn-outline:hover{background:rgba(255,255,255,.08);color:var(--paper);border-color:rgba(255,255,255,.6);transform:translateY(-1px)}
 
-  @media (max-width:780px){
-    nav.menu{display:none}
-  }
+  @media (max-width:780px){ nav.menu{display:none} }
 
-  /* ── HERO ────────────────────────────────────────────── */
-  .hero{padding:80px 0 60px;position:relative;overflow:hidden}
-  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:60px;align-items:end}
+  /* HERO */
+  .hero{padding:80px 0 60px;position:relative}
+  .hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:60px;align-items:end}
   @media (max-width:980px){.hero-grid{grid-template-columns:1fr;gap:40px}}
 
   .eyebrow{display:flex;align-items:center;gap:14px;margin-bottom:22px}
-  .eyebrow .pill{
+  .pill{
     display:inline-flex;align-items:center;gap:8px;
-    padding:6px 12px;border:1px solid rgba(11,11,15,.18);border-radius:999px;
-    background:rgba(255,255,255,.5);
+    padding:6px 12px;border:1px solid var(--line);border-radius:999px;
+    background:#fff;
   }
-  .eyebrow .pill .dot{width:6px;height:6px;border-radius:999px;background:var(--ok);box-shadow:0 0 0 3px rgba(29,107,63,.18)}
+  .pill .liveDot{width:6px;height:6px;border-radius:999px;background:var(--ok);box-shadow:0 0 0 3px rgba(29,127,62,.15)}
 
   h1.title{
-    font-size:clamp(48px, 7.5vw, 96px);
-    margin:0 0 22px;
+    font-size:clamp(46px,7vw,92px);font-weight:600;letter-spacing:-.025em;line-height:.98;
+    margin:0 0 24px;
   }
-  h1.title em{font-style:italic;color:var(--accent);font-weight:500}
+  h1.title em{font-style:normal;color:var(--purple)}
+  .motto{
+    font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--purple);margin-bottom:18px;
+  }
   .lede{
-    font-family:'Fraunces',serif;font-weight:400;
-    font-size:clamp(18px,1.6vw,21px);
-    line-height:1.5;color:#26262d;max-width:560px;margin:0 0 30px;
+    font-size:clamp(17px,1.4vw,19px);
+    line-height:1.55;color:#2a2a32;max-width:560px;margin:0 0 28px;
   }
-  .hero-ctas{display:flex;gap:12px;flex-wrap:wrap}
+  .hero-ctas{display:flex;gap:10px;flex-wrap:wrap}
   .hero-side{
-    border-left:1px solid rgba(11,11,15,.12);
-    padding:8px 0 8px 28px;
-    color:#26262d;font-size:14.5px;line-height:1.65;
+    border-left:1px solid var(--line);
+    padding:8px 0 8px 24px;
+    color:#2a2a32;font-size:14.5px;line-height:1.65;
   }
-  @media (max-width:980px){.hero-side{border-left:none;border-top:1px solid rgba(11,11,15,.12);padding:24px 0 0}}
-  .hero-side b{font-family:'Fraunces',serif;font-weight:600;font-size:16px;display:block;margin-bottom:6px}
-  .hero-side ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  @media (max-width:980px){.hero-side{border-left:none;border-top:1px solid var(--line);padding:24px 0 0}}
+  .hero-side b{font-weight:600;font-size:14px;display:block;margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+  .hero-side ul{list-style:none;display:grid;gap:8px}
   .hero-side li{display:flex;gap:10px;align-items:flex-start}
-  .hero-side li::before{content:"";flex:none;width:6px;height:6px;margin-top:9px;background:var(--accent);border-radius:1px;transform:rotate(45deg)}
+  .hero-side li::before{
+    content:"";flex:none;width:6px;height:6px;margin-top:8px;
+    background:var(--purple);border-radius:1px;transform:rotate(45deg);
+  }
 
-  .marquee-rule{margin-top:64px;border-top:1px solid rgba(11,11,15,.15);padding-top:14px;display:flex;justify-content:space-between;align-items:center}
+  .marquee-rule{
+    margin-top:60px;border-top:1px solid var(--line);padding-top:14px;
+    display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;
+  }
 
-  /* ── SERVICES ───────────────────────────────────────── */
-  section{padding:90px 0}
-  .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:48px}
-  .section-head h2{font-size:clamp(34px,4.2vw,52px);margin:8px 0 0}
-  .section-head p{max-width:420px;margin:0;color:#3a3a44;font-family:'Fraunces',serif;font-size:17px;line-height:1.55}
+  /* SECTIONS */
+  section{padding:90px 0;scroll-margin-top:70px}
+  .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:44px;flex-wrap:wrap}
+  .section-head h2{font-size:clamp(32px,4vw,50px);font-weight:600;letter-spacing:-.02em;margin-top:8px}
+  .section-head p{max-width:430px;margin:0;color:#3a3a44;font-size:16px;line-height:1.55}
 
+  /* SERVICES */
   .services{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
   @media (max-width:980px){.services{grid-template-columns:1fr 1fr}}
   @media (max-width:640px){.services{grid-template-columns:1fr}}
   .card{
-    background:#fff;border:1px solid rgba(11,11,15,.1);border-radius:18px;
+    background:var(--cardBg);border:1px solid var(--line);border-radius:16px;
     padding:26px 24px 24px;display:flex;flex-direction:column;gap:14px;
-    position:relative;overflow:hidden;
-    transition:transform .25s ease, box-shadow .25s ease;
+    transition:transform .22s ease,box-shadow .22s ease,border-color .22s;
   }
-  .card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -22px rgba(11,11,15,.25)}
-  .card .num{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;color:var(--muted)}
-  .card h3{font-family:'Fraunces',serif;font-weight:600;font-size:24px;margin:0;letter-spacing:-.01em}
-  .card p{margin:0;font-size:14.5px;line-height:1.55;color:#3a3a44}
+  .card:hover{transform:translateY(-3px);box-shadow:0 18px 38px -22px rgba(28,13,94,.28);border-color:rgba(58,27,177,.25)}
+  .card .num{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--mu)}
+  .card h3{font-weight:600;font-size:22px;letter-spacing:-.01em}
+  .card p{font-size:14.5px;line-height:1.55;color:#3a3a44}
   .card .tag{
-    display:inline-block;font-family:'JetBrains Mono',monospace;font-size:10.5px;
-    letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+    display:inline-block;font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--purple);
   }
   .card.dark{background:var(--ink);color:var(--paper);border-color:transparent}
-  .card.dark p{color:#cfc9bb}
-  .card.dark .num{color:#9e9885}
-  .card.dark .tag{color:#f0b8b3}
+  .card.dark p{color:#cfcfd6}
+  .card.dark .num{color:#7a7a86}
+  .card.dark .tag{color:#b9a8ff}
 
-  /* ── BOOKING PREVIEW ────────────────────────────────── */
+  /* PREVIEW */
   .preview{
-    background:var(--ink);color:var(--paper);border-radius:24px;overflow:hidden;
-    padding:56px 48px;position:relative;
+    background:linear-gradient(180deg,var(--ink) 0%,#13102b 100%);
+    color:var(--paper);border-radius:22px;overflow:hidden;
+    padding:54px 46px;position:relative;
   }
-  @media (max-width:780px){.preview{padding:36px 22px}}
+  @media (max-width:780px){.preview{padding:34px 22px}}
   .preview::before{
     content:"";position:absolute;inset:0;
     background:
-      radial-gradient(600px 280px at 90% 0%, rgba(196,58,47,.18), transparent 60%),
-      radial-gradient(700px 320px at 0% 100%, rgba(30,58,138,.22), transparent 60%);
+      radial-gradient(600px 260px at 92% 0%, rgba(58,27,177,.32), transparent 60%),
+      radial-gradient(700px 320px at 0% 100%, rgba(28,13,94,.45), transparent 60%);
     pointer-events:none;
   }
-  .preview-head{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:36px}
-  .preview-head h2{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(30px,3.6vw,44px);margin:8px 0 0;letter-spacing:-.01em}
-  .preview-head .mono{color:#a59f8e}
-  .preview-head p{font-family:'Fraunces',serif;font-size:16px;line-height:1.55;color:#cfc9bb;max-width:380px;margin:0}
+  .preview-head{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:34px;flex-wrap:wrap}
+  .preview-head h2{font-weight:600;font-size:clamp(28px,3.4vw,42px);letter-spacing:-.015em;margin-top:8px}
+  .preview-head .mono{color:#9a96ad}
+  .preview-head p{font-size:15.5px;line-height:1.55;color:#cfcfd6;max-width:380px}
 
-  .preview-grid{position:relative;display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:stretch}
+  .preview-grid{position:relative;display:grid;grid-template-columns:300px 1fr;gap:26px;align-items:stretch}
   @media (max-width:880px){.preview-grid{grid-template-columns:1fr}}
 
-  .device{
-    background:#0f0f15;border:1px solid rgba(255,255,255,.08);border-radius:22px;
-    padding:10px;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);
-  }
+  .device{background:#08070f;border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:10px}
   .device img{display:block;width:100%;border-radius:14px}
-  .device-tag{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#9e9885;margin:14px 4px 0}
+  .device-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#9a96ad;margin:14px 4px 0}
 
-  .preview-cal{
-    background:#0f0f15;border:1px solid rgba(255,255,255,.08);border-radius:18px;
-    padding:8px;position:relative;overflow:hidden;
-  }
-  .preview-cal img{display:block;width:100%;border-radius:12px}
+  .preview-cal{background:#08070f;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:8px;position:relative;overflow:hidden}
+  .preview-cal img{display:block;width:100%;border-radius:10px}
   .privacy-chip{
     position:absolute;top:18px;right:18px;
     display:inline-flex;align-items:center;gap:8px;
     padding:6px 11px;border-radius:999px;
-    background:rgba(15,15,21,.78);backdrop-filter:blur(6px);
+    background:rgba(8,7,15,.78);backdrop-filter:blur(6px);
     border:1px solid rgba(255,255,255,.12);
-    font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#f0b8b3;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#b9a8ff;
   }
-  .privacy-chip .d{width:6px;height:6px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 3px rgba(196,58,47,.25)}
+  .privacy-chip .d{width:6px;height:6px;border-radius:999px;background:var(--purple);box-shadow:0 0 0 3px rgba(58,27,177,.3)}
 
   .preview-feats{
     margin-top:32px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;
@@ -180,73 +193,141 @@
   }
   @media (max-width:880px){.preview-feats{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:520px){.preview-feats{grid-template-columns:1fr}}
-  .feat .k{font-family:'Fraunces',serif;font-weight:600;font-size:22px}
-  .feat .v{font-size:13px;color:#a59f8e;margin-top:4px;line-height:1.45}
+  .feat .k{font-weight:600;font-size:18px}
+  .feat .v{font-size:13px;color:#a9a5ba;margin-top:4px;line-height:1.5}
 
-  .preview-cta{position:relative;margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
-  .cta.light{background:var(--paper);color:var(--ink);border-color:var(--paper)}
-  .cta.outline{background:transparent;color:var(--paper);border-color:rgba(255,255,255,.4)}
+  .preview-cta{position:relative;margin-top:30px;display:flex;gap:10px;flex-wrap:wrap}
 
-  /* ── ABOUT ──────────────────────────────────────────── */
+  /* SAP ROLES */
+  .sap-banner{
+    background:var(--purpleSoft);border:1px solid rgba(58,27,177,.22);
+    border-radius:14px;padding:14px 18px;margin-bottom:32px;
+    display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+  }
+  .sap-banner .mono{color:var(--purple)}
+  .sap-banner b{font-weight:600}
+  .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media (max-width:980px){.roles{grid-template-columns:1fr 1fr}}
+  @media (max-width:640px){.roles{grid-template-columns:1fr}}
+  .role{
+    background:var(--cardBg);border:1px solid var(--line);border-radius:14px;
+    padding:22px 20px;display:flex;flex-direction:column;gap:10px;
+    transition:transform .22s ease,box-shadow .22s ease,border-color .22s;
+  }
+  .role:hover{transform:translateY(-2px);box-shadow:0 14px 32px -22px rgba(28,13,94,.3);border-color:rgba(58,27,177,.3)}
+  .role-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .role-code{
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+    color:var(--purple);background:var(--purpleSoft);
+    padding:4px 10px;border-radius:999px;
+  }
+  .role-loc{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+  .role h3{font-weight:600;font-size:18px;letter-spacing:-.01em;line-height:1.25}
+  .role p{font-size:13.5px;line-height:1.55;color:#3a3a44}
+  .role .req{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px}
+  .role .req span{
+    font-size:11.5px;color:var(--mu);
+    border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--paper);
+  }
+  .role .apply{
+    margin-top:12px;padding:9px 14px;border-radius:9px;
+    background:var(--ink);color:var(--paper);font-size:13px;font-weight:500;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    transition:background .2s,transform .15s;
+  }
+  .role .apply:hover{background:var(--purple);transform:translateY(-1px)}
+
+  /* CV modal */
+  .cv-modal{
+    position:fixed;inset:0;background:rgba(10,10,13,.7);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:100;
+  }
+  .cv-modal.open{display:flex}
+  .cv-box{
+    background:var(--cardBg);border-radius:18px;max-width:520px;width:100%;
+    padding:32px 30px;position:relative;
+    box-shadow:0 30px 80px -30px rgba(10,10,13,.5);
+  }
+  .cv-close{
+    position:absolute;top:14px;right:14px;
+    width:32px;height:32px;border-radius:8px;
+    display:grid;place-items:center;color:var(--mu);font-size:18px;
+  }
+  .cv-close:hover{background:var(--paperDp);color:var(--ink)}
+  .cv-box h3{font-weight:600;font-size:22px;letter-spacing:-.01em;margin-bottom:6px}
+  .cv-box .cv-role{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--purple);text-transform:uppercase;margin-bottom:18px}
+  .cv-box p{font-size:14.5px;color:#3a3a44;line-height:1.55;margin-bottom:18px}
+  .cv-step{background:var(--paperDp);border-radius:10px;padding:14px 16px;margin-bottom:10px;font-size:14px;line-height:1.55}
+  .cv-step b{font-weight:600;color:var(--ink)}
+  .cv-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+
+  /* ABOUT */
   .about{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start}
   @media (max-width:880px){.about{grid-template-columns:1fr;gap:36px}}
   .about-quote{
-    font-family:'Fraunces',serif;font-weight:400;
-    font-size:clamp(26px,2.6vw,34px);line-height:1.25;letter-spacing:-.01em;
+    font-weight:500;
+    font-size:clamp(24px,2.4vw,32px);line-height:1.3;letter-spacing:-.015em;
   }
-  .about-quote em{color:var(--accent);font-style:italic}
-  .about-meta{display:grid;gap:18px;align-content:start}
-  .meta-row{display:flex;justify-content:space-between;gap:20px;padding:14px 0;border-bottom:1px dashed rgba(11,11,15,.18)}
-  .meta-row .k{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .about-quote em{color:var(--purple);font-style:normal}
+  .about-meta{display:grid;gap:14px;align-content:start}
+  .meta-row{
+    display:flex;justify-content:space-between;gap:20px;
+    padding:14px 0;border-bottom:1px dashed var(--line);
+  }
+  .meta-row .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
   .meta-row .v{font-size:15px;text-align:right}
 
-  /* ── PRIVACY ────────────────────────────────────────── */
+  /* PRIVACY */
   .privacy{
-    background:#fff;border:1px solid rgba(11,11,15,.1);border-radius:22px;
+    background:var(--cardBg);border:1px solid var(--line);border-radius:20px;
     padding:40px;display:grid;grid-template-columns:1fr 2fr;gap:40px;
   }
   @media (max-width:880px){.privacy{grid-template-columns:1fr;padding:28px}}
-  .privacy h2{font-family:'Fraunces',serif;font-weight:500;font-size:34px;margin:8px 0 0;letter-spacing:-.01em}
-  .privacy ul{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+  .privacy h2{font-weight:600;font-size:32px;margin-top:8px;letter-spacing:-.015em}
+  .privacy ul{list-style:none;display:grid;gap:14px}
   .privacy li{display:grid;grid-template-columns:32px 1fr;gap:14px;align-items:start}
   .privacy li .ico{
-    width:30px;height:30px;border-radius:8px;background:var(--paper-2);
-    display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent);
+    width:30px;height:30px;border-radius:8px;background:var(--purpleSoft);
+    display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--purple);font-weight:600;
   }
-  .privacy li b{font-family:'Fraunces',serif;font-weight:600;font-size:16.5px;display:block;margin-bottom:2px}
-  .privacy li span{font-size:14.5px;color:#3a3a44;line-height:1.55}
+  .privacy li b{font-weight:600;font-size:15.5px;display:block;margin-bottom:3px}
+  .privacy li span{font-size:14px;color:#3a3a44;line-height:1.55}
+  .privacy-foot{
+    margin-top:24px;padding-top:20px;border-top:1px dashed var(--line);
+    font-size:13px;color:var(--mu);line-height:1.6;
+  }
+  .privacy-foot b{color:var(--ink);font-weight:600}
 
-  /* ── CONTACT ────────────────────────────────────────── */
+  /* CONTACT */
   .contact{
-    background:var(--ink);color:var(--paper);border-radius:24px;padding:60px 48px;
-    display:grid;grid-template-columns:1.3fr 1fr;gap:48px;align-items:end;
+    background:linear-gradient(180deg,var(--ink) 0%,#13102b 100%);
+    color:var(--paper);border-radius:22px;padding:58px 46px;
+    display:grid;grid-template-columns:1.3fr 1fr;gap:46px;align-items:end;
     position:relative;overflow:hidden;
   }
   .contact::before{
     content:"";position:absolute;inset:0;
-    background:radial-gradient(700px 300px at 100% 0%, rgba(196,58,47,.22), transparent 60%);
+    background:radial-gradient(700px 300px at 100% 0%, rgba(58,27,177,.32), transparent 60%);
     pointer-events:none;
   }
   @media (max-width:880px){.contact{grid-template-columns:1fr;padding:40px 26px}}
-  .contact h2{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(36px,4.5vw,56px);margin:14px 0 16px;letter-spacing:-.02em;line-height:1}
-  .contact h2 em{color:#f0b8b3;font-style:italic;font-weight:500}
-  .contact p{color:#cfc9bb;font-family:'Fraunces',serif;font-size:18px;line-height:1.5;max-width:520px;margin:0 0 26px}
-  .contact-grid{display:grid;gap:14px;position:relative;z-index:1}
+  .contact h2{font-weight:600;font-size:clamp(34px,4.4vw,52px);letter-spacing:-.025em;line-height:1.02;margin:14px 0 16px}
+  .contact h2 em{color:#b9a8ff;font-style:normal}
+  .contact p{color:#cfcfd6;font-size:17px;line-height:1.55;max-width:520px;margin-bottom:24px}
+  .contact-grid{display:grid;gap:12px;position:relative;z-index:1}
   .contact-grid a{
     display:flex;align-items:center;justify-content:space-between;gap:14px;
-    padding:14px 18px;border:1px solid rgba(255,255,255,.18);border-radius:14px;
-    text-decoration:none;color:var(--paper);transition:background .2s, transform .15s;
+    padding:14px 18px;border:1px solid rgba(255,255,255,.18);border-radius:12px;
+    color:var(--paper);transition:background .2s,transform .15s,border-color .2s;
   }
-  .contact-grid a:hover{background:rgba(255,255,255,.06);transform:translateY(-1px)}
-  .contact-grid .k{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a59f8e}
-  .contact-grid .v{font-family:'Fraunces',serif;font-size:18px}
+  .contact-grid a:hover{background:rgba(255,255,255,.06);transform:translateY(-1px);border-color:rgba(255,255,255,.3)}
+  .contact-grid .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9a96ad}
+  .contact-grid .v{font-size:17px;font-weight:500;margin-top:2px}
   .contact-grid .arr{opacity:.6}
 
-  /* ── FOOTER ─────────────────────────────────────────── */
-  footer{padding:30px 0 50px;border-top:1px solid rgba(11,11,15,.12);margin-top:60px}
-  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  footer{padding:30px 0 50px;border-top:1px solid var(--line);margin-top:60px}
+  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--mu)}
 
-  /* ── reveal on load (subtle) ───────────────────────── */
   .fade{opacity:0;transform:translateY(10px);animation:fade .9s ease forwards}
   .fade.d1{animation-delay:.08s}
   .fade.d2{animation-delay:.16s}
@@ -257,21 +338,20 @@
 </head>
 <body>
 
-<!-- ── NAV ───────────────────────────────────────────── -->
 <header class="nav">
   <div class="wrap nav-inner">
-    <a class="brand" href="#top">
+    <a class="brand" href="#top" aria-label="GTREC home">
       <span class="brand-mark">GTREC<span class="dot">.</span></span>
-      <span class="brand-sub">Brno · CZ</span>
+      <span class="brand-sub">Since 2021</span>
     </a>
     <nav class="menu">
       <a href="#services">Services</a>
       <a href="#booking">Booking app</a>
+      <a href="#roles">Open roles</a>
       <a href="#about">About</a>
-      <a href="#privacy">Privacy</a>
       <a href="#contact">Contact</a>
     </nav>
-    <a class="cta" href="#contact">
+    <a class="btn" href="#contact">
       Try the booking app <span class="arr">→</span>
     </a>
   </div>
@@ -279,53 +359,52 @@
 
 <main id="top" class="wrap">
 
-  <!-- ── HERO ────────────────────────────────────────── -->
   <section class="hero">
     <div class="hero-grid">
       <div>
         <div class="eyebrow fade">
-          <span class="pill"><span class="dot"></span><span class="mono">Available for work · 2026</span></span>
+          <span class="pill"><span class="liveDot"></span><span class="mono">Available for work in 2026</span></span>
         </div>
-        <h1 class="title display fade d1">
+        <div class="motto fade d1">A recruiter that codes.</div>
+        <h1 class="title fade d1">
           Small software,<br>
           <em>seriously</em> built.
         </h1>
         <p class="lede fade d2">
-          GTREC builds booking apps, restaurant QR-ordering systems and e-shops for
-          owner-operated businesses — and places specialist IT, SAP and SaaS-sales
-          talent for teams that need someone who actually fits.
+          GTREC builds booking apps, restaurant QR ordering and e-shops for owner-run businesses,
+          and places specialist IT, SAP and SaaS sales talent across Greece, Albania and Germany.
+          One person, two trades, fewer middlemen.
         </p>
         <div class="hero-ctas fade d3">
-          <a class="cta" href="#booking">See the booking app <span class="arr">→</span></a>
-          <a class="cta ghost" href="#contact">Get in touch</a>
+          <a class="btn" href="#booking">See the booking app <span class="arr">→</span></a>
+          <a class="btn btn-ghost" href="#contact">Get in touch</a>
         </div>
       </div>
       <aside class="hero-side fade d4">
         <b>What I do, in one line each</b>
         <ul>
-          <li>Web apps tailored to one business — not a template.</li>
+          <li>Web apps tailored to one business, not a template.</li>
           <li>Multi-location booking with waitlist, reminders and reviews.</li>
-          <li>QR ordering for restaurants — table to kitchen in seconds.</li>
-          <li>E-shops, light & fast, GDPR-clean from day one.</li>
-          <li>IT, SAP & SaaS-sales recruitment across CEE / DACH.</li>
+          <li>QR ordering for restaurants, from table to kitchen in seconds.</li>
+          <li>E-shops that are light, fast and GDPR-clean from day one.</li>
+          <li>IT, SAP and SaaS sales recruitment across GR, AL and DE.</li>
         </ul>
       </aside>
     </div>
 
     <div class="marquee-rule">
-      <span class="mono">— Stefanikova 44, 612 00 Brno</span>
-      <span class="mono">Independent studio · Est. for the things big agencies skip</span>
+      <span class="mono">Independent studio · Since 2021</span>
+      <span class="mono">Greece · Albania · Germany</span>
     </div>
   </section>
 
-  <!-- ── SERVICES ────────────────────────────────────── -->
   <section id="services">
     <div class="section-head">
       <div>
-        <div class="mono">§ 01 — Services</div>
-        <h2 class="display">What I make &amp; who I place.</h2>
+        <div class="mono">§ 01 · Services</div>
+        <h2>What I make and who I place.</h2>
       </div>
-      <p>A short list, on purpose. Every project gets attention; every hire gets vetted twice.</p>
+      <p>A short list, on purpose. Every project gets attention, every hire gets vetted twice.</p>
     </div>
 
     <div class="services">
@@ -333,13 +412,13 @@
         <span class="num">01 / 05</span>
         <span class="tag">Software</span>
         <h3>Web apps &amp; e-shops</h3>
-        <p>Custom builds — booking, ordering, internal tools, storefronts. Production-grade, not slide-deck-grade.</p>
+        <p>Custom builds for booking, ordering, internal tools and storefronts. Production-grade, not slide-deck-grade.</p>
       </div>
       <div class="card dark">
         <span class="num">02 / 05</span>
         <span class="tag">Software</span>
         <h3>Booking app</h3>
-        <p>Multi-location, multi-staff scheduling with waitlist, automated reminders and review collection. Live demo below.</p>
+        <p>Multi-location, multi-staff scheduling with waitlist, automated reminders and review collection. Live preview below.</p>
       </div>
       <div class="card">
         <span class="num">03 / 05</span>
@@ -351,38 +430,37 @@
         <span class="num">04 / 05</span>
         <span class="tag">Recruitment</span>
         <h3>IT &amp; SAP recruitment</h3>
-        <p>Developers, consultants, architects, functional &amp; technical SAP roles. CZ, SK, AT, DE focus.</p>
+        <p>Developers, consultants, architects, functional and technical SAP roles. Focus on Greece, Albania and Germany.</p>
       </div>
       <div class="card">
         <span class="num">05 / 05</span>
         <span class="tag">Recruitment</span>
         <h3>SaaS sales recruitment</h3>
-        <p>AEs, SDRs, CSMs and sales leadership for B2B SaaS — placed by someone who has actually closed deals.</p>
+        <p>AEs, SDRs, CSMs and sales leadership for B2B SaaS, placed by someone who has actually closed deals.</p>
       </div>
     </div>
   </section>
 
-  <!-- ── BOOKING PREVIEW ───────────────────────────────── -->
   <section id="booking">
     <div class="preview">
       <div class="preview-head">
         <div>
-          <div class="mono">§ 02 — Live product</div>
+          <div class="mono">§ 02 · Live product</div>
           <h2>The booking app, in two views.</h2>
         </div>
-        <p>Customer-facing on the left, owner dashboard on the right. Client names below are blurred for privacy — that is the actual UI.</p>
+        <p>Customer-facing on the left, owner dashboard on the right. Client names are blurred for privacy, the rest is the actual UI.</p>
       </div>
 
       <div class="preview-grid">
         <div>
           <div class="device">
-            <img src="assets/preview-mobile.png" alt="Booking app mobile view — customer-facing landing screen" />
+            <img src="assets/preview-mobile.png" alt="Booking app mobile view, customer-facing landing screen" />
           </div>
           <div class="device-tag">Mobile · Customer</div>
         </div>
         <div>
           <div class="preview-cal">
-            <img src="assets/preview-calendar.png" alt="Booking app calendar — staff dashboard, weekly view (client names blurred)" />
+            <img src="assets/preview-calendar.png" alt="Booking app calendar, staff dashboard weekly view with client names blurred" />
             <span class="privacy-chip"><span class="d"></span>Names redacted for privacy</span>
           </div>
           <div class="device-tag">Desktop · Owner dashboard</div>
@@ -390,78 +468,188 @@
       </div>
 
       <div class="preview-feats">
-        <div class="feat"><div class="k">Multi-location</div><div class="v">One shop, many addresses — staff scoped to a location.</div></div>
-        <div class="feat"><div class="k">Waitlist + auto-notify</div><div class="v">Cancellations free a slot; the next person gets an email.</div></div>
+        <div class="feat"><div class="k">Multi-location</div><div class="v">One shop, many addresses. Staff scoped to a location.</div></div>
+        <div class="feat"><div class="k">Waitlist auto-notify</div><div class="v">Cancellations free a slot, the next person gets an email.</div></div>
         <div class="feat"><div class="k">Review collection</div><div class="v">Post-visit links with one-click ratings. Spam-resistant.</div></div>
         <div class="feat"><div class="k">GDPR-clean</div><div class="v">Users delete their own data. Shops see only what they need.</div></div>
       </div>
 
       <div class="preview-cta">
-        <a class="cta light" href="#contact">Try it for your shop <span class="arr">→</span></a>
-        <a class="cta outline" href="#contact">Ask for a walkthrough</a>
+        <a class="btn btn-light" href="#contact">Try it for your shop <span class="arr">→</span></a>
+        <a class="btn btn-outline" href="#contact">Ask for a walkthrough</a>
       </div>
     </div>
   </section>
 
-  <!-- ── ABOUT ─────────────────────────────────────────── -->
+  <section id="roles">
+    <div class="section-head">
+      <div>
+        <div class="mono">§ 03 · Open roles</div>
+        <h2>Actively hiring SAP consultants.</h2>
+      </div>
+      <p>German-speaking, remote roles for clients in Germany. Send your CV directly, no portal, no ghosting.</p>
+    </div>
+
+    <div class="sap-banner">
+      <span class="mono">Now</span>
+      <span><b>SAP FICO, EWM, SD, PP, MM and adjacent modules.</b> German required. Remote from anywhere in the EU, occasional travel for kickoff.</span>
+    </div>
+
+    <div class="roles">
+      <article class="role">
+        <div class="role-top">
+          <span class="role-code">SAP-FICO</span>
+          <span class="role-loc">Remote · DE</span>
+        </div>
+        <h3>SAP FICO Consultant</h3>
+        <p>End-to-end FICO configuration for a mid-market manufacturing client. New GL, AA, CO-PA. Greenfield and brownfield mix.</p>
+        <div class="req">
+          <span>5+ yrs FICO</span><span>S/4HANA</span><span>German C1</span><span>Remote-first</span>
+        </div>
+        <a class="apply" href="#" data-role="SAP FICO Consultant" data-code="SAP-FICO">Send CV →</a>
+      </article>
+
+      <article class="role">
+        <div class="role-top">
+          <span class="role-code">SAP-EWM</span>
+          <span class="role-loc">Remote · DE</span>
+        </div>
+        <h3>SAP EWM Consultant</h3>
+        <p>Embedded EWM rollout across three DCs. Wave management, slotting, RF, integration with TM. Long-running engagement.</p>
+        <div class="req">
+          <span>4+ yrs EWM</span><span>S/4HANA EWM</span><span>German C1</span><span>Remote</span>
+        </div>
+        <a class="apply" href="#" data-role="SAP EWM Consultant" data-code="SAP-EWM">Send CV →</a>
+      </article>
+
+      <article class="role">
+        <div class="role-top">
+          <span class="role-code">SAP-SD</span>
+          <span class="role-loc">Remote · DE</span>
+        </div>
+        <h3>SAP SD Consultant</h3>
+        <p>Order-to-cash redesign, pricing, output management, EDI. Cross-module work with MM and FI on a complex retail account.</p>
+        <div class="req">
+          <span>5+ yrs SD</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
+        </div>
+        <a class="apply" href="#" data-role="SAP SD Consultant" data-code="SAP-SD">Send CV →</a>
+      </article>
+
+      <article class="role">
+        <div class="role-top">
+          <span class="role-code">SAP-PP</span>
+          <span class="role-loc">Remote · DE</span>
+        </div>
+        <h3>SAP PP Consultant</h3>
+        <p>Production planning and shop-floor execution. Discrete and process manufacturing. PP-DS exposure a plus, not a must.</p>
+        <div class="req">
+          <span>4+ yrs PP</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
+        </div>
+        <a class="apply" href="#" data-role="SAP PP Consultant" data-code="SAP-PP">Send CV →</a>
+      </article>
+
+      <article class="role">
+        <div class="role-top">
+          <span class="role-code">SAP-MM</span>
+          <span class="role-loc">Remote · DE</span>
+        </div>
+        <h3>SAP MM Consultant</h3>
+        <p>Procure-to-pay, inventory management, classic and embedded scenarios. Integration with SRM or Ariba a bonus.</p>
+        <div class="req">
+          <span>4+ yrs MM</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
+        </div>
+        <a class="apply" href="#" data-role="SAP MM Consultant" data-code="SAP-MM">Send CV →</a>
+      </article>
+
+      <article class="role">
+        <div class="role-top">
+          <span class="role-code">SAP-OTHER</span>
+          <span class="role-loc">Remote · DE</span>
+        </div>
+        <h3>Other SAP modules</h3>
+        <p>Also placing for HCM/SuccessFactors, BW/4HANA, ABAP, Basis, BTP and CPI roles. Send your profile, I will route you to the right brief.</p>
+        <div class="req">
+          <span>3+ yrs SAP</span><span>German C1</span><span>Remote</span>
+        </div>
+        <a class="apply" href="#" data-role="SAP Other" data-code="SAP-OTHER">Send CV →</a>
+      </article>
+    </div>
+  </section>
+
   <section id="about" class="about">
     <div>
-      <div class="mono">§ 03 — About</div>
+      <div class="mono">§ 04 · About</div>
       <p class="about-quote">
-        I run GTREC as a one-person studio from Brno — building the kind of small,
-        owner-friendly software that bigger agencies <em>won't</em> touch, and
-        placing the kind of specialist hires that bigger recruiters <em>can't</em>
-        actually evaluate.
+        I run GTREC as a one-person studio, building the kind of small,
+        owner-friendly software that bigger agencies <em>will not</em> touch,
+        and placing the kind of specialist hires that bigger recruiters
+        <em>cannot</em> actually evaluate. A recruiter that codes, working
+        across Greece, Albania and Germany.
       </p>
     </div>
     <div class="about-meta">
-      <div class="meta-row"><span class="k">Founded</span><span class="v">Independent, since 20XX</span></div>
-      <div class="meta-row"><span class="k">Based in</span><span class="v">Brno · Czech Republic</span></div>
-      <div class="meta-row"><span class="k">Working across</span><span class="v">CZ · SK · AT · DE · GR</span></div>
-      <div class="meta-row"><span class="k">Languages</span><span class="v">EN · DE · CZ · GR</span></div>
-      <div class="meta-row"><span class="k">Engagements</span><span class="v">Fixed-scope builds · Retainer · Contingent hire</span></div>
+      <div class="meta-row"><span class="k">Founded</span><span class="v">Independent, since 2021</span></div>
+      <div class="meta-row"><span class="k">Working across</span><span class="v">Greece · Albania · Germany</span></div>
+      <div class="meta-row"><span class="k">Languages</span><span class="v">English · German · Greek</span></div>
+      <div class="meta-row"><span class="k">Engagements</span><span class="v">Fixed-scope builds · Retainer · Success-only hiring</span></div>
+      <div class="meta-row"><span class="k">Trades</span><span class="v">Software build · Specialist recruitment</span></div>
     </div>
   </section>
 
-  <!-- ── PRIVACY ───────────────────────────────────────── -->
   <section id="privacy">
     <div class="privacy">
       <div>
-        <div class="mono">§ 04 — Privacy notice</div>
+        <div class="mono">§ 05 · Privacy notice</div>
         <h2>Your data, your data.</h2>
       </div>
-      <ul>
-        <li>
-          <span class="ico">01</span>
-          <div><b>The data belongs to the person it's about.</b>
-          <span>App users can delete their own data at any time, from inside the app — no email required.</span></div>
-        </li>
-        <li>
-          <span class="ico">02</span>
-          <div><b>Shops see only what they need.</b>
-          <span>Owners view bookings for their shop. They do not have access to other shops, or to data outside their relationship with you.</span></div>
-        </li>
-        <li>
-          <span class="ico">03</span>
-          <div><b>Marketing is opt-in, by you.</b>
-          <span>No newsletters, no cross-shop emails, no third-party trackers unless you explicitly consent.</span></div>
-        </li>
-        <li>
-          <span class="ico">04</span>
-          <div><b>Right to deletion is real.</b>
-          <span>One click on your account &rarr; full erasure of personal data. Anonymised, aggregate stats may remain.</span></div>
-        </li>
-      </ul>
+      <div>
+        <ul>
+          <li>
+            <span class="ico">01</span>
+            <div><b>The data belongs to the person it is about.</b>
+            <span>App users can view, export and delete their own data at any time, from inside the app. No email required, no waiting period.</span></div>
+          </li>
+          <li>
+            <span class="ico">02</span>
+            <div><b>Shops see only what they need.</b>
+            <span>Shop owners view bookings for their shop only. They cannot access data from other shops, and they cannot see your data outside their relationship with you.</span></div>
+          </li>
+          <li>
+            <span class="ico">03</span>
+            <div><b>Marketing is opt-in, never assumed.</b>
+            <span>No newsletters, no cross-shop emails, no third-party trackers unless you explicitly tick the box. You can revoke consent at any time.</span></div>
+          </li>
+          <li>
+            <span class="ico">04</span>
+            <div><b>Right to deletion is real, not theoretical.</b>
+            <span>One click on your account, full erasure of personal data within 30 days. Anonymised aggregate statistics may remain for service quality.</span></div>
+          </li>
+          <li>
+            <span class="ico">05</span>
+            <div><b>Candidate CVs are confidential.</b>
+            <span>If you send your CV for a role, it is shared only with the specific client for that brief, after your explicit consent. Never sold, never added to a database without your knowledge.</span></div>
+          </li>
+          <li>
+            <span class="ico">06</span>
+            <div><b>Lawful basis under GDPR.</b>
+            <span>Contract (Art. 6(1)(b)) for app and recruitment services, consent (Art. 6(1)(a)) for marketing and CV storage, legitimate interest (Art. 6(1)(f)) for fraud prevention and service security.</span></div>
+          </li>
+        </ul>
+        <div class="privacy-foot">
+          <b>Data controller:</b> GTREC, contact <a href="mailto:gt@gtrec.de" style="color:var(--purple);font-weight:500">gt@gtrec.de</a>. A registered correspondence address is available on request to data subjects exercising GDPR rights.<br><br>
+          You have the right to access, rectify, erase, restrict or port your data, and the right to lodge a complaint with a supervisory authority (in Germany, the BfDI or the relevant Landesdatenschutzbeauftragte).
+          For any data request, email <a href="mailto:gt@gtrec.de?subject=GDPR%20request" style="color:var(--purple);font-weight:500">gt@gtrec.de</a> and I will respond within 30 days.
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ── CONTACT ───────────────────────────────────────── -->
   <section id="contact">
     <div class="contact">
       <div>
-        <div class="mono" style="color:#a59f8e">§ 05 — Get in touch</div>
+        <div class="mono" style="color:#9a96ad">§ 06 · Get in touch</div>
         <h2>Want to try the booking app? <em>Just write.</em></h2>
-        <p>Tell me what your shop does and how many staff you have. I'll set you up with a working demo, on your domain, within a few days.</p>
+        <p>Tell me what your shop does and how many staff you have. I will set you up with a working demo, on your domain, within a few days.</p>
       </div>
       <div class="contact-grid">
         <a href="mailto:gt@gtrec.de">
@@ -478,10 +666,10 @@
           </div>
           <span class="arr">→</span>
         </a>
-        <a href="https://maps.google.com/?q=Stefanikova+44,+612+00+Brno" target="_blank" rel="noopener">
+        <a href="mailto:gt@gtrec.de?subject=SAP%20role%20application">
           <div>
-            <div class="k">Office</div>
-            <div class="v">Stefanikova 44, 612 00 Brno, CZ</div>
+            <div class="k">For Recruitment</div>
+            <div class="v">Send CV directly</div>
           </div>
           <span class="arr">→</span>
         </a>
@@ -491,14 +679,84 @@
 
   <footer>
     <div class="foot">
-      <span>© <span id="yr"></span> GTREC · Stefanikova 44, 612 00 Brno, Czech Republic</span>
+      <span>© <span id="yr"></span> GTREC · Independent studio, since 2021</span>
       <span class="mono">gt@gtrec.de · +49 157 8143 1880</span>
     </div>
   </footer>
 </main>
 
+<div class="cv-modal" id="cvModal" role="dialog" aria-modal="true" aria-labelledby="cvTitle">
+  <div class="cv-box">
+    <button class="cv-close" aria-label="Close" id="cvClose">×</button>
+    <div class="cv-role" id="cvRole">SAP role</div>
+    <h3 id="cvTitle">Send your CV</h3>
+    <p>Two quick options. Pick whichever you prefer, the result is the same: your CV lands in my inbox.</p>
+
+    <div class="cv-step">
+      <b>Option 1 · Open mail with everything pre-filled</b><br>
+      Click below. Your mail app opens with the subject and a short template ready. Attach your CV, hit send.
+    </div>
+    <div class="cv-step">
+      <b>Option 2 · Just email gt@gtrec.de</b><br>
+      Put the role code in the subject line (shown at the top) so I can route it fast.
+    </div>
+
+    <div class="cv-actions">
+      <a class="btn" id="cvMailto" href="#">Open mail draft <span class="arr">→</span></a>
+      <button class="btn btn-ghost" id="cvCopy">Copy email address</button>
+    </div>
+  </div>
+</div>
+
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
+
+  const modal   = document.getElementById('cvModal');
+  const roleEl  = document.getElementById('cvRole');
+  const titleEl = document.getElementById('cvTitle');
+  const mailto  = document.getElementById('cvMailto');
+  const copyBtn = document.getElementById('cvCopy');
+  const closeBtn= document.getElementById('cvClose');
+
+  document.querySelectorAll('.role .apply').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const role = a.dataset.role || 'SAP role';
+      const code = a.dataset.code || 'SAP';
+      roleEl.textContent = code + ' · ' + role;
+      titleEl.textContent = 'Apply: ' + role;
+      const subject = encodeURIComponent('[' + code + '] ' + role + ' application');
+      const body = encodeURIComponent(
+        'Hi GT,\n\n' +
+        'I would like to apply for the ' + role + ' (' + code + ') role.\n\n' +
+        'Years of experience: \n' +
+        'Current location: \n' +
+        'Earliest start date: \n' +
+        'Day rate or salary expectation: \n' +
+        'German level: \n\n' +
+        'CV is attached.\n\n' +
+        'Best,\n'
+      );
+      mailto.href = 'mailto:gt@gtrec.de?subject=' + subject + '&body=' + body;
+      modal.classList.add('open');
+    });
+  });
+
+  function closeModal(){ modal.classList.remove('open'); }
+  closeBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText('gt@gtrec.de');
+      const orig = copyBtn.textContent;
+      copyBtn.textContent = 'Copied ✓';
+      setTimeout(() => { copyBtn.textContent = orig; }, 1500);
+    } catch {
+      copyBtn.textContent = 'gt@gtrec.de';
+    }
+  });
 </script>
 </body>
 </html>
