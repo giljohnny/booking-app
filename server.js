@@ -184,6 +184,107 @@ app.use('/staff/api', require('./routes/staff'));
 app.use('/staff/api', require('./routes/admin'));
 app.use('/staff/api', require('./routes/analytics'));
 
+// Per-tenant CSS overrides (Layer 2 visual branding). Derives a small set
+// of CSS variables from the admin's single chosen brand colour using HSL
+// math — admins can't pick five colours that look good together, so we
+// pick the variants for them.
+//
+// Served as text/css with a short cache so the browser caches across page
+// navigation but a colour change goes live within 60s. If no brandColor
+// is set we still return 200 with an empty stylesheet (so the <link> tag
+// never breaks).
+app.get('/api/brand.css', async (req, res) => {
+  try {
+    const cfg = await req.getConfigCached();
+    res.type('css');
+    res.set('Cache-Control', 'public, max-age=60');
+    const hex = cfg.brandColor;
+    // Strict hex validation — server already sanitises on save, but defend
+    // in depth in case the DB row was tampered with.
+    if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) {
+      return res.send('/* No brand colour set — using defaults from app.css */');
+    }
+    const palette = derivePalette(hex);
+    res.send(
+      ':root{' +
+      `--purple:${palette.primary};` +
+      `--purpleSoft:${palette.soft};` +
+      `--purpleDk:${palette.dark};` +
+      `--purpleDp:${palette.deep};` +
+      `--goldHi:${palette.lift};` +
+      // Legacy aliases — see app.css for the full list. These three see
+      // the most use in inline styles, so override them too for safety.
+      `--blue:${palette.primary};` +
+      `--bd:${palette.dark};` +
+      `--gold:${palette.primary};` +
+      '}'
+    );
+  } catch (e) {
+    console.error('brand.css error:', e);
+    res.type('css').status(200).send('/* error generating brand.css */');
+  }
+});
+
+// Convert hex → HSL → derive a 5-stop palette: a soft 8%-alpha tint, the
+// primary, a "lift" (lighter for highlights), a dark, and a deep. Keeps
+// the After Dark theme's existing relationships intact regardless of what
+// hue the admin picks.
+function derivePalette(hex) {
+  const { h, s, l } = hexToHsl(hex);
+  const primary = hex.toLowerCase();
+  // Soft = same hue at 8% alpha. We render it as rgba() since CSS vars
+  // for background/border tints in app.css use the alpha channel.
+  const { r, g, b } = hexToRgb(hex);
+  const soft = `rgba(${r},${g},${b},0.08)`;
+  // Lift: brighter, slightly desaturated — for "highlight" needs.
+  const lift = hslToHex(h, Math.max(35, s - 10), Math.min(75, l + 22));
+  // Dark: deeper, more saturated. Used for headers / hover states.
+  const dark = hslToHex(h, Math.min(95, s + 5), Math.max(15, l - 18));
+  // Deep: deepest accent — used for some borders.
+  const deep = hslToHex(h, Math.min(98, s + 8), Math.max(8, l - 28));
+  return { primary, soft, lift, dark, deep };
+}
+
+function hexToRgb(hex) {
+  const m = hex.replace('#', '');
+  return { r: parseInt(m.slice(0, 2), 16), g: parseInt(m.slice(2, 4), 16), b: parseInt(m.slice(4, 6), 16) };
+}
+
+function hexToHsl(hex) {
+  let { r, g, b } = hexToRgb(hex);
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) { h = 0; s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      default: h = (r - g) / d + 4;
+    }
+    h *= 60;
+  }
+  return { h, s: s * 100, l: l * 100 };
+}
+
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  let r, g, b;
+  if      (h < 60)  { r = c; g = x; b = 0; }
+  else if (h < 120) { r = x; g = c; b = 0; }
+  else if (h < 180) { r = 0; g = c; b = x; }
+  else if (h < 240) { r = 0; g = x; b = c; }
+  else if (h < 300) { r = x; g = 0; b = c; }
+  else              { r = c; g = 0; b = x; }
+  const to2 = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return '#' + to2(r) + to2(g) + to2(b);
+}
+
 // Public config (no auth)
 app.get('/api/config/public', async (req, res) => {
   try {
@@ -203,6 +304,9 @@ app.get('/api/config/public', async (req, res) => {
       ctaButton:     cfg.ctaButton     || null,
       ctaMeta:       cfg.ctaMeta       || null,
       ogDescription: cfg.ogDescription || null,
+      // Layer 2: visual branding.
+      logoUrl:    cfg.logoUrl    || null,
+      brandColor: cfg.brandColor || null, // hex like "#3a1bb1"
     });
   } catch (e) {
     console.error('Public config error:', e);
