@@ -56,7 +56,32 @@ function sanitiseBranding(incoming) {
     ctaButton:     sanitiseBilingual(incoming.ctaButton),
     ctaMeta:       sanitiseBilingual(incoming.ctaMeta),
     ogDescription: sanitiseBilingual(incoming.ogDescription),
+    // Layer 2: visual branding.
+    logoUrl:    cleanLogoUrl(incoming.logoUrl),
+    brandColor: cleanBrandColor(incoming.brandColor),
   };
+}
+
+// Logo URL must be http(s):// only (no javascript:, no data:, no //
+// protocol-relative — those can be hijacked by a malicious staff account
+// to point at attacker infrastructure). Empty/whitespace = remove.
+function cleanLogoUrl(s) {
+  if (s == null) return null;
+  const trimmed = String(s).slice(0, 500).trim();
+  if (!trimmed) return null;
+  // Strict URL parse — if it doesn't parse, drop it.
+  let u;
+  try { u = new URL(trimmed); } catch { return null; }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  return u.toString();
+}
+
+// Brand colour must be a 6-digit hex. Anything else = no override.
+function cleanBrandColor(s) {
+  if (s == null) return null;
+  const trimmed = String(s).trim();
+  if (!trimmed) return null;
+  return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed.toLowerCase() : null;
 }
 
 // ──────────────────────────────────────────────────────────────

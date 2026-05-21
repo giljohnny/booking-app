@@ -28,6 +28,13 @@ export async function loadSettings() {
   loadBilingual('cfg_brand_cta_button', c.ctaButton);
   loadBilingual('cfg_brand_cta_meta',   c.ctaMeta);
   loadBilingual('cfg_brand_og',         c.ogDescription);
+
+  // Layer 2: logo URL + brand colour.
+  document.getElementById('cfg_brand_logo').value  = c.logoUrl    || '';
+  document.getElementById('cfg_brand_color').value = c.brandColor || '';
+  if (c.brandColor) document.getElementById('cfg_brand_color_picker').value = c.brandColor;
+  refreshLogoPreview();
+  bindBrandColorControls();
   // Bind save button (idempotent).
   const saveBtn = document.getElementById('saveCfgBtn');
   if (saveBtn && !saveBtn._bound) {
@@ -85,6 +92,59 @@ function readBilingual(idBase) {
   return { en, el };
 }
 
+// ── Layer 2: visual branding controls ────────────────────────────────────
+// Live logo preview, with sensible UX: only shows when the URL parses AND
+// the image actually loads. Broken URLs / 404s hide the preview rather
+// than show a sad broken-image icon. The "Remove" button clears the field
+// (the save handler treats empty as "no logo").
+function refreshLogoPreview() {
+  const url    = (document.getElementById('cfg_brand_logo').value || '').trim();
+  const box    = document.getElementById('cfg_logo_preview');
+  const imgEl  = document.getElementById('cfg_logo_img');
+  if (!url) { box.style.display = 'none'; return; }
+  // Only show preview for http(s):// — matches the server-side validation.
+  let parsed;
+  try { parsed = new URL(url); } catch { box.style.display = 'none'; return; }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    box.style.display = 'none'; return;
+  }
+  imgEl.onload  = () => { box.style.display = 'block'; };
+  imgEl.onerror = () => { box.style.display = 'none'; };
+  imgEl.src = url;
+}
+
+function bindBrandColorControls() {
+  // Idempotent guard — Settings can be opened multiple times in one session.
+  const root = document.getElementById('cfg_brand_color');
+  if (!root || root._bound) return;
+  root._bound = true;
+
+  // Keep text input and colour picker in sync, both directions.
+  const picker = document.getElementById('cfg_brand_color_picker');
+  const text   = document.getElementById('cfg_brand_color');
+  const clear  = document.getElementById('cfg_brand_color_clear');
+
+  picker.addEventListener('input', () => { text.value = picker.value; });
+  text.addEventListener('input', () => {
+    const v = text.value.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) picker.value = v;
+  });
+  clear.addEventListener('click', () => {
+    text.value = '';
+    // Reset picker visually to the default deep purple.
+    picker.value = '#3a1bb1';
+  });
+
+  // Logo preview + remove.
+  const logoInput  = document.getElementById('cfg_brand_logo');
+  const logoRemove = document.getElementById('cfg_logo_remove');
+  logoInput.addEventListener('input', refreshLogoPreview);
+  logoRemove.addEventListener('click', () => {
+    logoInput.value = '';
+    refreshLogoPreview();
+  });
+}
+
 async function saveConfig() {
   const btn = document.getElementById('saveCfgBtn');
   btn.disabled = true;
@@ -107,6 +167,9 @@ async function saveConfig() {
     ctaButton:     readBilingual('cfg_brand_cta_button'),
     ctaMeta:       readBilingual('cfg_brand_cta_meta'),
     ogDescription: readBilingual('cfg_brand_og'),
+    // Layer 2: visual branding.
+    logoUrl:    document.getElementById('cfg_brand_logo').value.trim()  || null,
+    brandColor: document.getElementById('cfg_brand_color').value.trim() || null,
   };
   const latRaw = document.getElementById('cfg_lat').value.trim();
   const lngRaw = document.getElementById('cfg_lng').value.trim();
