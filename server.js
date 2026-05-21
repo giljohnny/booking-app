@@ -163,6 +163,9 @@ app.use(csrfTokenMiddleware);
 app.use(csrfProtection);
 
 // Static files
+// Landing page first — its /assets/* wins. Booking app static second — falls
+// through for everything else (app.css, app.js, book.html, login.html, etc).
+app.use(express.static(path.join(__dirname, 'public-landing')));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Routes
@@ -570,7 +573,9 @@ function serveStaff(file) {
   };
 }
 
-app.get('/',            servePublic('index.html'));
+// Root → GTREC marketing landing page. The booking app's own index.html
+// remains reachable via the static fallback if you ever link to it directly.
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public-landing', 'index.html')));
 app.get('/login',       servePublic('login.html'));
 app.get('/forgot-password', servePublic('forgot-password.html'));
 app.get('/reset-password',  servePublic('reset-password.html'));
