@@ -200,11 +200,22 @@ app.get('/api/config/public', async (req, res) => {
   }
 });
 
-// Locations (public, read-only)
+// Locations (public, read-only). Includes lat/lng + mapsUrl so the homepage
+// map can drop pins for each location (multi-location shops). Sensitive
+// fields like timezone-specific working_hours are intentionally NOT exposed
+// here — admin pages have their own staff-side endpoint.
 app.get('/api/locations', async (req, res) => {
   try {
     const locations = await db.getLocations(req.shopId);
-    res.json(locations.map(l => ({ id: l.id, name: l.name, address: l.address || '', phone: l.phone || null })));
+    res.json(locations.map(l => ({
+      id:      l.id,
+      name:    l.name,
+      address: l.address || '',
+      phone:   l.phone   || null,
+      lat:     l.lat     != null ? Number(l.lat) : null,
+      lng:     l.lng     != null ? Number(l.lng) : null,
+      mapsUrl: l.mapsUrl || null,
+    })));
   } catch (err) {
     res.json([]);
   }
@@ -359,14 +370,30 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Invalid credentials.' });
 
     const allStaff = await db.getAllStaffForAuth(req.shopId);
-    // Find by username first. If no match — generic "Invalid" so we don't
-    // leak which usernames exist. Then verify key. Same generic error on
-    // miss so an attacker can't enumerate valid usernames.
-    const candidate = allStaff.find(s => (s.username || '').toLowerCase() === username);
+    // Diagnostic log — leave on while you're rolling this out. Remove after.
+    console.log('[staff-login] shopId=%s typed=%j rows=%d usernames=%j',
+      req.shopId, username, allStaff.length,
+      allStaff.map(s => ({ id: s.id, u: s.username, name: s.name, hasHash: !!s.auth_key_hash, hasPlain: !!s.auth_key })));
+
+    // Match against the `username` column first. If the column is missing or
+    // NULL for legacy rows, fall back to a slug of the staff name so people
+    // can still get in before running the v7 SQL migration.
+    function slug(s) {
+      return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+    const candidate = allStaff.find(s => {
+      const u = (s.username || '').toLowerCase();
+      if (u && u === username) return true;
+      // Legacy fallback: typed username matches name-slug or first word of name.
+      const nameSlug  = slug(s.name);
+      const firstName = slug((s.name || '').split(' ')[0]);
+      return (nameSlug && nameSlug === username) || (firstName && firstName === username);
+    });
     if (!candidate) {
-      // Constant-time-ish: still do a bcrypt compare against a dummy hash
-      // so the response time doesn't reveal whether the username existed.
+      // Constant-time-ish: still do a bcrypt compare so the response time
+      // doesn't reveal whether the username existed.
       try { await require('bcryptjs').compare(key, '$2a$12$abcdefghijklmnopqrstuu'); } catch (_e) {}
+      console.log('[staff-login] no candidate matched username=%j', username);
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
     if (candidate.locked_until && new Date(candidate.locked_until) > new Date()) {
@@ -386,7 +413,11 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
         try { await db.getClient().from('staff').update({ auth_key: null }).eq('id', candidate.id); } catch (_e) {}
       }
     }
-    if (!ok) return res.status(401).json({ error: 'Invalid credentials.' });
+    if (!ok) {
+      console.log('[staff-login] key mismatch for id=%s username=%s (hasHash=%s hasPlain=%s)',
+        candidate.id, candidate.username, !!candidate.auth_key_hash, !!candidate.auth_key);
+      return res.status(401).json({ error: 'Invalid credentials.' });
+    }
 
     await db.resetStaffFailedLogin(candidate.id);
     req.session.staff = { id: candidate.id, shopId: candidate.shop_id, name: candidate.name, role: candidate.role };
