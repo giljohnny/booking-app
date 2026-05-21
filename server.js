@@ -104,6 +104,24 @@ app.use(cors({
   origin: IS_PROD ? (process.env.APP_URL || false) : true,
   credentials: true,
 }));
+
+// Canonical host redirect — if someone hits the platform URL (e.g. the
+// *.onrender.com hostname) directly, bounce them to APP_URL so the
+// underlying host never appears in the browser bar. No-op if APP_URL
+// isn't set, or in dev.
+app.use((req, res, next) => {
+  if (!IS_PROD) return next();
+  const appUrl = process.env.APP_URL;
+  if (!appUrl) return next();
+  let canonicalHost;
+  try { canonicalHost = new URL(appUrl).host; } catch { return next(); }
+  const currentHost = req.get('host');
+  if (currentHost && currentHost !== canonicalHost) {
+    return res.redirect(301, appUrl.replace(/\/+$/, '') + req.originalUrl);
+  }
+  next();
+});
+
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
