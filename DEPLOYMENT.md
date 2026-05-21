@@ -6,19 +6,32 @@ Operations guide for running this booking app in production.
 
 ### 1. Database
 
-- [ ] **Verify the slot unique constraint exists.** Run in Supabase SQL editor:
+- [ ] **Verify the slot uniqueness index exists.** The schema uses a *partial*
+  unique index that ignores cancelled rows, so a cancellation frees the slot
+  for rebooking. Run in Supabase SQL editor:
   ```sql
-  SELECT conname FROM pg_constraint
-   WHERE conrelid = 'bookings'::regclass AND contype = 'u';
+  SELECT indexname FROM pg_indexes
+   WHERE tablename = 'bookings' AND indexname = 'uniq_booking_slot';
   ```
-  At least one row covering `(shop_id, staff_id, date, time)` must exist.
-  If missing, create it:
+  Exactly one row must come back. If missing, create it:
   ```sql
-  ALTER TABLE bookings
-    ADD CONSTRAINT bookings_slot_unique
-    UNIQUE (shop_id, staff_id, date, time);
+  CREATE UNIQUE INDEX IF NOT EXISTS uniq_booking_slot
+    ON bookings(shop_id, staff_id, date, time)
+    WHERE status <> 'cancelled';
   ```
-  Without this, two concurrent bookings can both land on the same slot.
+  ⚠️ Do **not** create a full `UNIQUE (shop_id, staff_id, date, time)` constraint
+  — that would block cancel-and-rebook (the cancelled row would still occupy
+  the slot).
+
+  Without this index, two concurrent bookings can both land on the same slot.
+  The app catches the `23505` violation as `SLOT_TAKEN` and returns 409, but
+  only if the index is enforcing uniqueness.
+
+- [ ] **Run the v7 migration** (`sql/v7_job_locks.sql`). Adds the `job_locks`
+  table required for safe multi-instance deployments, and defensively
+  re-creates the `claim_all_waiters` RPC in case an earlier schema run was
+  incomplete. The server logs a clear warning at startup if either is
+  missing — check the boot logs after deploy.
 
 - [ ] **Enable point-in-time recovery on Supabase.** Project Settings →
   Database → Backups. Free tier has no PITR — upgrade to Pro before launch
@@ -65,6 +78,21 @@ The built-in rate limiter is in-memory. It's enforced per server instance.
 On Render's single-instance starter this is fine. **Do not scale to multiple
 instances** without swapping the limiter for a Redis-backed implementation
 (see `middleware/rateLimit.js` — the swap is a few lines).
+
+### 4b. Background jobs
+
+Review-request emails, appointment reminders, and password-reset purges
+acquire a Postgres lease (`job_locks` table) before running. This means
+multiple instances will **not** send duplicate reminder/review emails — only
+the instance that wins the lease for that poll cycle does the work.
+
+Leases self-heal: if an instance crashes mid-job, its lease expires
+(~poll-interval + 30s) and the next instance picks up cleanly. No manual
+intervention required.
+
+If the `job_locks` table is missing, the lock fails open — jobs still run,
+just unlocked. The server logs a warning at startup. Run
+`sql/v7_job_locks.sql` to add it before scaling.
 
 ### 5. Email deliverability
 

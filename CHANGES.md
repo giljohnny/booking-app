@@ -1,4 +1,68 @@
-# Staff Microservices Migration — Fix Pass
+# Audit Fix Pass — Production Hardening
+
+Addresses the five issues raised in the production-readiness audit. All
+changes are backwards-compatible; the only required operator action is
+running one new SQL migration (`sql/v7_job_locks.sql`).
+
+## What changed
+
+### Schema — `sql/v7_job_locks.sql`
+- New `job_locks` table: distributed lease so background jobs only run on
+  one instance per poll cycle. Self-healing — expired leases are taken over
+  automatically, so a crashed instance never deadlocks a job.
+- Defensive `create or replace` of `claim_all_waiters`, in case an earlier
+  v5 migration was partial. The audit flagged this RPC as a silent-failure
+  risk for waitlist promotion.
+
+### `lib/db.js`
+- New `tryAcquireJobLock(jobName, leaseSeconds)` / `releaseJobLock(jobName)`.
+  Fails open if the table is missing (better to risk a duplicate email than
+  to silently stop sending reminders).
+- New `verifySchema()`. Called once at startup; logs explicit warnings if
+  `claim_all_waiters`, `job_locks`, or the bookings table is unreachable.
+  Never throws — the server still accepts traffic, but ops sees the warning
+  immediately.
+
+### `jobs/index.js`
+- Review-email job, reminder job, and password-reset purge job now each
+  acquire their own job lock before running and release it in `finally`.
+  Safe to scale to multiple instances without customers receiving duplicate
+  emails.
+
+### `server.js`
+- Calls `db.verifySchema()` once after `app.listen()`.
+
+### `lib/validators.js` (new)
+- `isValidTime` — rejects `99:99`, `24:00`, `09:60`.
+- `isValidDate` — rejects `2026-13-45`, `2026-02-30` via a roundtrip check
+  (the regex-only check accepted these and forwarded them to Postgres,
+  which returned an opaque 500).
+
+### Route hardening
+- `routes/bookings.js`, `routes/staff.js`, `routes/waitlist.js` — replaced
+  the lax `^\d{2}:\d{2}$` / `^\d{4}-\d{2}-\d{2}$` regexes with the proper
+  validators.
+- `routes/bookings.js:105`, `routes/staff.js:253`, `routes/staff.js:487`,
+  `routes/staff.js:102` (patch booking), `routes/waitlist.js` (both POSTs),
+  `routes/auth.js:14`, `routes/auth.js:58`, `routes/admin.js:131` — added
+  `|| {}` fallback so a `null` JSON body returns 400 instead of 500.
+
+### `DEPLOYMENT.md`
+- §1: replaced the misleading "full unique constraint" guidance with the
+  correct partial unique index check, and added an explicit warning that
+  a full UNIQUE constraint would break cancel-and-rebook.
+- §1: added a step for running the v7 migration.
+- §4b (new): documents that background jobs are now multi-instance safe;
+  rate limiter is still per-instance.
+
+## What's *not* changed
+- Rate limiter still in-memory (per-instance). Multi-instance deployments
+  still need a Redis-backed limiter — see §4 of DEPLOYMENT.md.
+- No new dependencies. Everything uses what's already in `package.json`.
+
+---
+
+
 
 All 9 problems from the review are now fixed.
 

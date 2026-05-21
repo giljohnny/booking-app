@@ -599,5 +599,9 @@ app.listen(PORT, () => {
   console.log(`🚀 Booking SaaS running on port ${PORT}`);
   console.log(`   Default shop: ${process.env.SHOP_ID || 'demo-shop'}`);
   console.log(`   Mode: ${IS_PROD ? 'PRODUCTION' : 'development'}`);
+  // Fire-and-forget schema verification — logs warnings for missing migrations
+  // (claim_all_waiters RPC, job_locks table). Never blocks startup; the server
+  // is already accepting traffic. See lib/db.js verifySchema() for what's checked.
+  db.verifySchema().catch(e => console.warn('[schema] verification failed:', e.message));
 });
 startJobs();
