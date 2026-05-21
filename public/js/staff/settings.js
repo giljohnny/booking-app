@@ -108,19 +108,124 @@ function renderLocations() {
     return;
   }
   box.innerHTML = state.LOCATIONS.map((l, i) => `
-    <div class="card" style="padding:0.7rem;margin-bottom:0.5rem">
+    <div class="card" style="padding:0.7rem;margin-bottom:0.5rem" data-loc-card="${i}">
       <div class="field"><label>Name</label><input type="text" value="${escapeAttr(l.name || '')}" data-li="${i}" data-f="name" class="loc-inp"></div>
       <div class="field"><label>Address</label><input type="text" value="${escapeAttr(l.address || '')}" data-li="${i}" data-f="address" class="loc-inp"></div>
       <div class="field"><label>Phone</label><input type="text" value="${escapeAttr(l.phone || '')}" data-li="${i}" data-f="phone" class="loc-inp"></div>
-      <button class="btn-link loc-rm" data-li="${i}" style="color:var(--er);font-size:0.8rem">${lang() === 'el' ? 'Αφαίρεση' : 'Remove'}</button>
+      <div style="display:flex;gap:0.5rem;align-items:flex-end">
+        <div class="field" style="flex:1;margin-bottom:0">
+          <label style="font-size:0.7rem">Latitude</label>
+          <input type="number" step="0.000001" value="${l.lat != null ? l.lat : ''}" data-li="${i}" data-f="lat" class="loc-inp" placeholder="37.97781">
+        </div>
+        <div class="field" style="flex:1;margin-bottom:0">
+          <label style="font-size:0.7rem">Longitude</label>
+          <input type="number" step="0.000001" value="${l.lng != null ? l.lng : ''}" data-li="${i}" data-f="lng" class="loc-inp" placeholder="23.72486">
+        </div>
+      </div>
+      <p class="muted" data-loc-geo-status="${i}" style="font-size:0.72rem;margin:0.4rem 0 0;display:${(l.lat != null && l.lng != null) ? 'block' : 'none'}">
+        ${(l.lat != null && l.lng != null) ? `📍 ${Number(l.lat).toFixed(5)}, ${Number(l.lng).toFixed(5)}` : ''}
+      </p>
+      <div style="display:flex;gap:0.4rem;margin-top:0.6rem;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-ghost btn-sm loc-geo" data-li="${i}" style="padding:0.35rem 0.7rem;font-size:0.72rem;width:auto">
+          ${lang() === 'el' ? 'Εύρεση συντεταγμένων' : 'Look up coordinates'}
+        </button>
+        <span class="muted" data-loc-geo-msg="${i}" style="font-size:0.72rem;display:none"></span>
+        <button class="btn-link loc-rm" data-li="${i}" style="color:var(--er);font-size:0.8rem;margin-left:auto">${lang() === 'el' ? 'Αφαίρεση' : 'Remove'}</button>
+      </div>
     </div>
   `).join('');
-  // Input handlers — update state in place.
+  // Input handlers — update state in place. For lat/lng we coerce to Number
+  // (empty string → null) so the payload sent to the server matches what
+  // saveLocations expects.
   box.querySelectorAll('.loc-inp').forEach(inp => {
     inp.addEventListener('input', function() {
       const idx = parseInt(this.getAttribute('data-li'));
       const f   = this.getAttribute('data-f');
-      if (state.LOCATIONS[idx]) state.LOCATIONS[idx][f] = this.value;
+      if (!state.LOCATIONS[idx]) return;
+      if (f === 'lat' || f === 'lng') {
+        const v = this.value.trim();
+        state.LOCATIONS[idx][f] = (v === '' || isNaN(parseFloat(v))) ? null : parseFloat(v);
+        // Update the live "📍 lat, lng" status row in place.
+        const status = box.querySelector(`[data-loc-geo-status="${idx}"]`);
+        const L = state.LOCATIONS[idx];
+        if (status) {
+          if (L.lat != null && L.lng != null) {
+            status.textContent = `📍 ${Number(L.lat).toFixed(5)}, ${Number(L.lng).toFixed(5)}`;
+            status.style.display = 'block';
+          } else {
+            status.style.display = 'none';
+          }
+        }
+      } else {
+        state.LOCATIONS[idx][f] = this.value;
+      }
+    });
+  });
+  // "Look up coordinates" — geocodes the address via OpenStreetMap Nominatim.
+  // Free, no API key, but rate-limited (~1 req/sec). Polite usage requires
+  // a descriptive User-Agent which browsers set automatically.
+  box.querySelectorAll('.loc-geo').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-li'));
+      const L = state.LOCATIONS[idx];
+      if (!L) return;
+      const addr = (L.address || '').trim();
+      const msgEl = box.querySelector(`[data-loc-geo-msg="${idx}"]`);
+      if (!addr) {
+        if (msgEl) { msgEl.style.display='inline'; msgEl.style.color='var(--er)'; msgEl.textContent = (lang() === 'el' ? 'Δώστε διεύθυνση πρώτα.' : 'Enter an address first.'); }
+        return;
+      }
+      btn.disabled = true;
+      const orig = btn.textContent;
+      btn.textContent = (lang() === 'el' ? 'Αναζήτηση…' : 'Looking up…');
+      if (msgEl) { msgEl.style.display = 'none'; }
+      // Nominatim: q = address, limit=1 returns best match.
+      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(addr);
+      fetch(url, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+        .then(arr => {
+          btn.disabled = false;
+          btn.textContent = orig;
+          if (!Array.isArray(arr) || !arr.length) {
+            if (msgEl) {
+              msgEl.style.display='inline'; msgEl.style.color='var(--er)';
+              msgEl.textContent = (lang() === 'el' ? 'Δεν βρέθηκε.' : 'No match.');
+            }
+            return;
+          }
+          const lat = parseFloat(arr[0].lat);
+          const lng = parseFloat(arr[0].lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+          state.LOCATIONS[idx].lat = lat;
+          state.LOCATIONS[idx].lng = lng;
+          // Update the visible inputs + status line without a full re-render
+          // (so the user doesn't lose focus on whatever they were editing).
+          const card = box.querySelector(`[data-loc-card="${idx}"]`);
+          if (card) {
+            const latInp = card.querySelector(`.loc-inp[data-f="lat"]`);
+            const lngInp = card.querySelector(`.loc-inp[data-f="lng"]`);
+            if (latInp) latInp.value = lat;
+            if (lngInp) lngInp.value = lng;
+            const status = card.querySelector(`[data-loc-geo-status]`);
+            if (status) {
+              status.textContent = `📍 ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+              status.style.display = 'block';
+            }
+          }
+          if (msgEl) {
+            msgEl.style.display='inline'; msgEl.style.color='var(--ok)';
+            msgEl.textContent = (lang() === 'el' ? 'Βρέθηκε ✓ (αποθηκεύστε για να ισχύσει)' : 'Found ✓ (save to apply)');
+          }
+        })
+        .catch(e => {
+          btn.disabled = false;
+          btn.textContent = orig;
+          if (msgEl) {
+            msgEl.style.display='inline'; msgEl.style.color='var(--er)';
+            msgEl.textContent = (lang() === 'el' ? 'Αποτυχία.' : 'Lookup failed.');
+          }
+          console.error('Nominatim lookup failed:', e);
+        });
     });
   });
   // Remove handlers — replace the broken inline onclick.
@@ -138,7 +243,7 @@ function bindLocationButtons() {
   if (addBtn && !addBtn._bound) {
     addBtn._bound = true;
     addBtn.addEventListener('click', () => {
-      state.LOCATIONS.push({ id: 'new_' + Date.now(), name: '', address: '', phone: '' });
+      state.LOCATIONS.push({ id: 'new_' + Date.now(), name: '', address: '', phone: '', lat: null, lng: null });
       renderLocations();
     });
   }
