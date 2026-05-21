@@ -193,6 +193,16 @@ app.get('/api/config/public', async (req, res) => {
       workingHours: cfg.workingHours, workingDays: cfg.workingDays,
       slotDuration: cfg.slotDuration, timezone: cfg.timezone || null,
       lat: cfg.lat || null, lng: cfg.lng || null,
+      // Multi-tenant branding (Layer 1). All shapes are { en, el } so the
+      // existing setLang() walker can pick them up via data-en / data-el.
+      // null means "not customised — use the page's default text".
+      eyebrow:       cfg.eyebrow       || null,
+      heroHeadline:  cfg.heroHeadline  || null, // HTML allowed (rendered via data-en-html)
+      tagline:       cfg.tagline       || null,
+      ctaLabel:      cfg.ctaLabel      || null,
+      ctaButton:     cfg.ctaButton     || null,
+      ctaMeta:       cfg.ctaMeta       || null,
+      ogDescription: cfg.ogDescription || null,
     });
   } catch (e) {
     console.error('Public config error:', e);
