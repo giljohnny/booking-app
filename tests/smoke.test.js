@@ -142,3 +142,43 @@ test('db: isPlaceholderEmail recognises walk-in placeholders', () => {
   assert.equal(isPlaceholderEmail(''),                              true);
   assert.equal(isPlaceholderEmail('real@example.com'),              false);
 });
+
+// ── Input validators ───────────────────────────────────────────────────────
+test('validators: isValidTime accepts well-formed 24h times', () => {
+  const { isValidTime } = require('../lib/validators');
+  assert.equal(isValidTime('00:00'), true);
+  assert.equal(isValidTime('09:30'), true);
+  assert.equal(isValidTime('23:59'), true);
+});
+
+test('validators: isValidTime rejects garbage', () => {
+  const { isValidTime } = require('../lib/validators');
+  assert.equal(isValidTime('99:99'), false);
+  assert.equal(isValidTime('24:00'), false);
+  assert.equal(isValidTime('09:60'), false);
+  assert.equal(isValidTime('9:30'),  false);  // missing leading zero
+  assert.equal(isValidTime(''),      false);
+  assert.equal(isValidTime(null),    false);
+  assert.equal(isValidTime(undefined), false);
+  assert.equal(isValidTime(123),     false);
+});
+
+test('validators: isValidDate accepts real calendar dates', () => {
+  const { isValidDate } = require('../lib/validators');
+  assert.equal(isValidDate('2026-01-15'), true);
+  assert.equal(isValidDate('2024-02-29'), true);  // leap year
+  assert.equal(isValidDate('2030-12-31'), true);
+});
+
+test('validators: isValidDate rejects impossible dates', () => {
+  const { isValidDate } = require('../lib/validators');
+  assert.equal(isValidDate('2026-13-45'), false);  // month 13
+  assert.equal(isValidDate('2026-02-30'), false);  // Feb 30
+  assert.equal(isValidDate('2025-02-29'), false);  // not a leap year
+  assert.equal(isValidDate('2026-00-15'), false);  // month 0
+  assert.equal(isValidDate('2026-01-00'), false);  // day 0
+  assert.equal(isValidDate('2026-01-32'), false);  // day 32
+  assert.equal(isValidDate(''),          false);
+  assert.equal(isValidDate(null),        false);
+  assert.equal(isValidDate('hello'),     false);
+});
