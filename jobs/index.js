@@ -7,6 +7,12 @@ const REVIEW_EMAIL_POLL_MINUTES  = parseInt(process.env.REVIEW_EMAIL_POLL_MINUTE
 const REVIEW_EMAIL_MAX_ATTEMPTS  = parseInt(process.env.REVIEW_EMAIL_MAX_ATTEMPTS)  || 5;
 
 async function runReviewEmailJob() {
+  // Multi-instance safety: only one instance does this work per poll cycle.
+  // Lease length comfortably exceeds expected runtime; a crashed instance
+  // surrenders the lease automatically once it expires.
+  // Fail-open on missing table is handled in tryAcquireJobLock.
+  const leaseSeconds = REVIEW_EMAIL_POLL_MINUTES * 60 + 30;
+  if (!(await db.tryAcquireJobLock('review-emails', leaseSeconds))) return;
   try {
     const all = await db.getBookingsPendingReviewEmail(REVIEW_EMAIL_DELAY_MINUTES, REVIEW_EMAIL_MAX_ATTEMPTS);
     if (!all.length) return;
@@ -73,12 +79,17 @@ async function runReviewEmailJob() {
     }
   } catch (e) {
     console.error('[review-job] Top-level error:', e.message);
+  } finally {
+    await db.releaseJobLock('review-emails');
   }
 }
 
 const REMINDER_POLL_MINUTES = parseInt(process.env.REMINDER_POLL_MINUTES) || 15;
 
 async function runReminderJob() {
+  // Lease covers one poll cycle plus a buffer.
+  const leaseSeconds = REMINDER_POLL_MINUTES * 60 + 30;
+  if (!(await db.tryAcquireJobLock('reminders', leaseSeconds))) return;
   try {
     const due = await db.getBookingsPendingReminder();
     if (!due.length) return;
@@ -124,17 +135,24 @@ async function runReminderJob() {
     }
   } catch (e) {
     console.error('[reminder-job] Top-level error:', e.message);
+  } finally {
+    await db.releaseJobLock('reminders');
   }
 }
 
 // Once-a-day GDPR cleanup of stale password reset tokens. Cheap query
 // (date-indexed); we still guard against table-missing in db.js.
 async function runPasswordResetPurgeJob() {
+  // 12-hour lease — purge runs daily, so this is well under the interval but
+  // long enough to absorb a slow query without two instances both running it.
+  if (!(await db.tryAcquireJobLock('pwreset-purge', 12 * 60 * 60))) return;
   try {
     const n = await db.purgeExpiredPasswordResets();
     if (n > 0) console.log('[pwreset-purge] removed', n, 'expired token(s)');
   } catch (e) {
     console.error('[pwreset-purge] failed:', e.message);
+  } finally {
+    await db.releaseJobLock('pwreset-purge');
   }
 }
 
