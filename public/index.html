@@ -217,15 +217,20 @@ function buildMapsUrl(lat, lng, address) {
 }
 
 var _mapInitTried = false;
-function tryInitMap(lat, lng, label) {
+// Initialise the homepage map with one or more pins. Pass an array of
+// { lat, lng, label, mapsUrl } — the map will auto-fit bounds for 2+ pins
+// or center+zoom for a single pin. Clicking a pin opens its Google Maps URL.
+function tryInitMap(pins) {
   if (_mapInitTried) return;
   if (typeof L === 'undefined') return;
+  if (!pins || !pins.length) return;
   _mapInitTried = true;
   setTimeout(function() {
     var container = document.getElementById('shopMap');
     if (!container) return;
     var map = L.map('shopMap', {
-      center: [lat, lng],
+      // Center on the first pin; bounds-fitting below adjusts if needed.
+      center: [pins[0].lat, pins[0].lng],
       zoom: 16,
       scrollWheelZoom: false,
       tap: true,
@@ -236,15 +241,56 @@ function tryInitMap(lat, lng, label) {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(map);
-    L.marker([lat, lng]).addTo(map).bindPopup(label || 'Here').openPopup();
-    map.on('click', function () { window.open(buildMapsUrl(lat, lng, label), '_blank', 'noopener'); });
+
+    var latlngs = [];
+    pins.forEach(function (p) {
+      var m = L.marker([p.lat, p.lng]).addTo(map);
+      // Popup with the location name + a small "Open in Maps" link.
+      var safeName = String(p.label || '').replace(/[<>&"']/g, function(c){
+        return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c];
+      });
+      var url = p.mapsUrl || buildMapsUrl(p.lat, p.lng, p.label);
+      m.bindPopup(
+        '<div style="font-family:var(--serif),serif;font-size:0.95rem;font-weight:500;margin-bottom:4px">' + safeName + '</div>' +
+        '<a href="' + url + '" target="_blank" rel="noopener" style="font-family:monospace;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#4a3a86">Open in Maps →</a>'
+      );
+      latlngs.push([p.lat, p.lng]);
+    });
+
+    if (pins.length === 1) {
+      // Single pin — open its popup so the user sees the name immediately,
+      // and clicking anywhere on the map opens Google Maps for that pin
+      // (matches the old single-location behaviour).
+      var only = pins[0];
+      map.eachLayer(function(layer){ if (layer.openPopup) try { layer.openPopup(); } catch(_e){} });
+      map.on('click', function (e) {
+        // Don't intercept clicks on the marker / popup itself.
+        if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest('.leaflet-marker-icon, .leaflet-popup')) return;
+        window.open(only.mapsUrl || buildMapsUrl(only.lat, only.lng, only.label), '_blank', 'noopener');
+      });
+    } else {
+      // Multi-pin — fit bounds so all pins are visible with a bit of padding.
+      try { map.fitBounds(L.latLngBounds(latlngs), { padding: [28, 28], maxZoom: 15 }); }
+      catch (_e) {}
+    }
+
     setTimeout(function() { map.invalidateSize(); }, 100);
   }, 100);
 }
 
-api('GET', '/api/config/public').then(function (r) {
+// Fetch the main config and (in parallel) any additional locations so we
+// can drop a pin per location for multi-location shops. If `locations` has
+// 1+ rows with coords, those drive the map; otherwise we fall back to the
+// single shop-config pin.
+Promise.all([
+  api('GET', '/api/config/public'),
+  api('GET', '/api/locations'),
+]).then(function (results) {
+  var r        = results[0];
+  var locRes   = results[1];
   if (!r.ok || !r.data) return;
   var c = r.data;
+  var locs = (locRes.ok && Array.isArray(locRes.data)) ? locRes.data : [];
   var hasCoords  = c.lat != null && c.lng != null;
   var hasAddress = !!(c.address && c.address.trim());
 
@@ -305,22 +351,77 @@ api('GET', '/api/config/public').then(function (r) {
     }
   })();
 
-  if (hasCoords) {
+  // ── Build the pin list ────────────────────────────────────────────────
+  // Priority: each row in `locations` with coords gets a pin. If `locations`
+  // is empty/uncoordinated and the main config has coords, fall back to a
+  // single pin for the shop config. De-duplicate when a location has the
+  // same coords as the main config.
+  var pins = [];
+  var seen = {};
+  function pinKey(lat, lng) { return Number(lat).toFixed(5) + ',' + Number(lng).toFixed(5); }
+
+  locs.forEach(function (l) {
+    if (l.lat == null || l.lng == null) return;
+    var k = pinKey(l.lat, l.lng);
+    if (seen[k]) return;
+    seen[k] = true;
+    pins.push({
+      lat:     Number(l.lat),
+      lng:     Number(l.lng),
+      label:   l.name + (l.address ? ' — ' + l.address : ''),
+      mapsUrl: l.mapsUrl,
+    });
+  });
+
+  // If we still have no pins but the main config has coords, use those.
+  if (!pins.length && hasCoords) {
+    pins.push({
+      lat:     Number(c.lat),
+      lng:     Number(c.lng),
+      label:   c.businessName || c.address || '',
+      mapsUrl: null,
+    });
+  }
+
+  var hasAnyPin = pins.length > 0;
+
+  if (hasAnyPin) {
     var visitBox = document.getElementById('visitBox');
     visitBox.style.display = 'block';
-    document.getElementById('bizAddr').textContent = c.address || '';
-    document.getElementById('directionsBtn').href = buildMapsUrl(c.lat, c.lng, c.address);
+
+    // Footer text: if multiple pins, show "N locations" + a small list.
+    // Otherwise show the single address (current behaviour).
+    var addrEl  = document.getElementById('bizAddr');
+    var dirBtn  = document.getElementById('directionsBtn');
+    if (pins.length > 1) {
+      var listHtml = pins.map(function (p) {
+        var url = p.mapsUrl || buildMapsUrl(p.lat, p.lng, p.label);
+        var safe = String(p.label).replace(/[<>&"']/g, function(ch){
+          return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[ch];
+        });
+        return '<div style="margin-top:0.2rem"><a href="' + url + '" target="_blank" rel="noopener" style="color:var(--ink);border-bottom:1px solid var(--line)">' + safe + '</a></div>';
+      }).join('');
+      addrEl.innerHTML = '<strong>' + pins.length + ' ' + (LANG === 'el' ? 'τοποθεσίες' : 'locations') + '</strong>' + listHtml;
+      // Directions button points to the first pin (most-used / primary).
+      dirBtn.href = pins[0].mapsUrl || buildMapsUrl(pins[0].lat, pins[0].lng, pins[0].label);
+    } else {
+      // Single pin — keep the simple address line.
+      addrEl.textContent = c.address || pins[0].label || '';
+      dirBtn.href = pins[0].mapsUrl || buildMapsUrl(pins[0].lat, pins[0].lng, c.address || pins[0].label);
+    }
+
     if (c.phone) {
       document.getElementById('phoneRow').style.display = 'flex';
       var p = document.getElementById('bizPhone');
       p.textContent = c.phone;
       p.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
     }
+
     if (typeof L !== 'undefined') {
-      tryInitMap(c.lat, c.lng, c.businessName || c.address);
+      tryInitMap(pins);
     } else {
       var leafletScript = document.querySelector('script[src*="leaflet.js"]');
-      if (leafletScript) leafletScript.addEventListener('load', function () { tryInitMap(c.lat, c.lng, c.businessName || c.address); });
+      if (leafletScript) leafletScript.addEventListener('load', function () { tryInitMap(pins); });
     }
   } else if (hasAddress) {
     document.getElementById('addrFallback').style.display = 'block';
