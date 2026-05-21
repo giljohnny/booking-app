@@ -18,6 +18,16 @@ export async function loadSettings() {
   document.getElementById('cfg_lng').value   = c.lng != null ? c.lng : '';
   renderDays(c.workingDays || [1,2,3,4,5,6]);
   updateGeoStatus(c);
+
+  // Branding (Layer 1). Each field is { en, el } or null. Default to '' so
+  // empty placeholders show through and the admin can see what to type.
+  loadBilingual('cfg_brand_eyebrow',    c.eyebrow);
+  loadBilingual('cfg_brand_hero',       c.heroHeadline);
+  loadBilingual('cfg_brand_tagline',    c.tagline);
+  loadBilingual('cfg_brand_cta_label',  c.ctaLabel);
+  loadBilingual('cfg_brand_cta_button', c.ctaButton);
+  loadBilingual('cfg_brand_cta_meta',   c.ctaMeta);
+  loadBilingual('cfg_brand_og',         c.ogDescription);
   // Bind save button (idempotent).
   const saveBtn = document.getElementById('saveCfgBtn');
   if (saveBtn && !saveBtn._bound) {
@@ -57,6 +67,24 @@ function updateGeoStatus(c) {
   }
 }
 
+// Branding helpers — each pair of inputs id_en / id_el maps to a { en, el }
+// blob on the server. loadBilingual fills them on form open; readBilingual
+// builds the payload on save. Returns null when both are empty so the server
+// stores null (= "use default") instead of { en: '', el: '' }.
+function loadBilingual(idBase, val) {
+  const en = document.getElementById(idBase + '_en');
+  const el = document.getElementById(idBase + '_el');
+  if (en) en.value = val?.en || '';
+  if (el) el.value = val?.el || '';
+}
+
+function readBilingual(idBase) {
+  const en = (document.getElementById(idBase + '_en')?.value || '').trim();
+  const el = (document.getElementById(idBase + '_el')?.value || '').trim();
+  if (!en && !el) return null;
+  return { en, el };
+}
+
 async function saveConfig() {
   const btn = document.getElementById('saveCfgBtn');
   btn.disabled = true;
@@ -71,6 +99,14 @@ async function saveConfig() {
     workingHours: { start: document.getElementById('cfg_open').value, end: document.getElementById('cfg_close').value },
     workingDays:  days.sort(),
     slotDuration: parseInt(document.getElementById('cfg_slot').value) || 30,
+    // Branding (Layer 1). Each may be null = "use page default".
+    eyebrow:       readBilingual('cfg_brand_eyebrow'),
+    heroHeadline:  readBilingual('cfg_brand_hero'),
+    tagline:       readBilingual('cfg_brand_tagline'),
+    ctaLabel:      readBilingual('cfg_brand_cta_label'),
+    ctaButton:     readBilingual('cfg_brand_cta_button'),
+    ctaMeta:       readBilingual('cfg_brand_cta_meta'),
+    ogDescription: readBilingual('cfg_brand_og'),
   };
   const latRaw = document.getElementById('cfg_lat').value.trim();
   const lngRaw = document.getElementById('cfg_lng').value.trim();
