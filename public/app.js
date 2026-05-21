@@ -420,3 +420,255 @@ window.renderTabnav = function (active) {
   });
   document.body.appendChild(nav);
 };
+
+/* =============================================================================
+   Auth modal — opens when an unauthenticated user clicks any link to /book.
+   Lives here (not in book.html) so every page that uses renderTabnav gets it
+   for free. Mirrors the standalone /login page (email/password + register +
+   Google) without leaving the current page.
+   ============================================================================= */
+(function () {
+  // Cache the user-info check across the session so we don't pummel /api/me
+  // on every Book click. null = unknown (not checked yet), false = logged out,
+  // object = the user row.
+  var _meCache = null;
+  var _meInflight = null;
+
+  function checkMe() {
+    if (_meCache !== null) return Promise.resolve(_meCache);
+    if (_meInflight) return _meInflight;
+    _meInflight = window.api('GET', '/api/me').then(function (r) {
+      _meInflight = null;
+      _meCache = r.ok ? r.data : false;
+      return _meCache;
+    }).catch(function () {
+      _meInflight = null;
+      _meCache = false;
+      return false;
+    });
+    return _meInflight;
+  }
+
+  // Build the modal lazily — only the first time someone clicks Book while
+  // not signed in. Saves on every page load that never opens it.
+  function buildModal() {
+    if (document.getElementById('authModalBg')) return;
+    var html =
+      '<div id="authModalBg" class="auth-modal-bg" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">' +
+        '<div class="auth-modal">' +
+          '<button class="auth-modal-close" id="authModalClose" aria-label="Close">×</button>' +
+          '<div class="auth-modal-head">' +
+            '<h2 id="authModalTitle" data-en="Sign in to book" data-el="Συνδεθείτε για κράτηση">Sign in to book</h2>' +
+            '<p class="muted" data-en="Sign in or create an account to continue." data-el="Συνδεθείτε ή δημιουργήστε λογαριασμό για να συνεχίσετε.">Sign in or create an account to continue.</p>' +
+          '</div>' +
+          '<div class="auth-tabs">' +
+            '<button class="auth-tab on" id="amTabLogin" data-en="Sign In" data-el="Σύνδεση">Sign In</button>' +
+            '<button class="auth-tab"    id="amTabReg"   data-en="Register" data-el="Εγγραφή">Register</button>' +
+          '</div>' +
+          '<div id="amErr" class="banner banner-err" style="display:none"></div>' +
+          '<div id="amLoginForm">' +
+            '<div class="field"><label data-en="Email" data-el="Email">Email</label>' +
+              '<input type="email" id="amLoginEmail" autocomplete="email"></div>' +
+            '<div class="field"><label data-en="Password" data-el="Κωδικός">Password</label>' +
+              '<input type="password" id="amLoginPass" autocomplete="current-password"></div>' +
+            '<button class="btn" id="amLoginBtn" data-en="Sign In" data-el="Σύνδεση">Sign In</button>' +
+            '<div style="text-align:center;margin-top:0.7rem">' +
+              '<a href="/forgot-password" style="font-family:var(--mono);font-size:0.72rem;color:var(--mu);letter-spacing:0.06em;border-bottom:1px solid var(--line);padding-bottom:1px" ' +
+                 'data-en="Forgot password?" data-el="Ξεχάσατε τον κωδικό;">Forgot password?</a>' +
+            '</div>' +
+          '</div>' +
+          '<div id="amRegForm" style="display:none">' +
+            '<div class="field"><label data-en="Name" data-el="Όνομα">Name</label>' +
+              '<input type="text" id="amRegName" autocomplete="name"></div>' +
+            '<div class="field"><label data-en="Email" data-el="Email">Email</label>' +
+              '<input type="email" id="amRegEmail" autocomplete="email"></div>' +
+            '<div class="field"><label data-en="Phone" data-el="Τηλέφωνο">Phone</label>' +
+              '<input type="tel" id="amRegPhone" autocomplete="tel" placeholder="+30 ..."></div>' +
+            '<div class="field"><label data-en="Password (8+ characters)" data-el="Κωδικός (8+ χαρακτήρες)">Password (8+ characters)</label>' +
+              '<input type="password" id="amRegPass" autocomplete="new-password"></div>' +
+            '<label style="display:flex;align-items:flex-start;gap:0.5rem;margin:0.6rem 0 0.2rem;font-size:0.82rem;color:var(--mu);cursor:pointer">' +
+              '<input type="checkbox" id="amRegMarketing" style="margin-top:3px;width:18px;height:18px;flex-shrink:0">' +
+              '<span data-en="I\'d like to receive offers, coupons, and news via email/SMS" ' +
+                    'data-el="Θέλω να λαμβάνω προσφορές, κουπόνια και νέα μέσω email/SMS">' +
+              "I'd like to receive offers, coupons, and news via email/SMS</span>" +
+            '</label>' +
+            '<button class="btn" id="amRegBtn" data-en="Create Account" data-el="Δημιουργία">Create Account</button>' +
+          '</div>' +
+          '<div class="divider"><span data-en="or" data-el="ή">or</span></div>' +
+          '<button class="btn btn-google" id="amGoogleBtn">' +
+            '<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 11.1H12v3.8h5.35c-.5 2.4-2.4 3.85-5.35 3.85a6.45 6.45 0 1 1 0-12.9c1.6 0 3.05.6 4.15 1.55l2.85-2.85A10.4 10.4 0 0 0 12 1.5a10.5 10.5 0 1 0 0 21c5.95 0 10-4.2 10-10.2 0-.65-.05-1.25-.15-1.85z"/></svg>' +
+            '<span data-en="Continue with Google" data-el="Συνέχεια με Google">Continue with Google</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+    var wrap = document.createElement('div');
+    wrap.innerHTML = html;
+    document.body.appendChild(wrap.firstChild);
+    injectAuthModalStyles();
+    wireAuthModal();
+  }
+
+  // Styles are injected once so book.html doesn't need to import anything new.
+  // Reuses the existing auth-tab / btn / field classes from app.css.
+  function injectAuthModalStyles() {
+    if (document.getElementById('authModalStyles')) return;
+    var css =
+      '.auth-modal-bg { position: fixed; inset: 0; background: rgba(28,20,50,0.6);' +
+        ' z-index: 200; display: none; align-items: flex-start; justify-content: center;' +
+        ' padding: 1rem; overflow-y: auto;' +
+        ' animation: amFade .18s ease both; }' +
+      '.auth-modal-bg.on { display: flex; }' +
+      '@keyframes amFade { from { opacity: 0; } to { opacity: 1; } }' +
+      '.auth-modal { background: var(--paper); border: 1px solid var(--gold);' +
+        ' width: 100%; max-width: 440px; margin-top: 4vh; margin-bottom: 4vh;' +
+        ' padding: 1.6rem 1.4rem 1.4rem; box-shadow: 0 24px 80px rgba(0,0,0,0.4);' +
+        ' position: relative;' +
+        ' animation: amSlide .22s cubic-bezier(.22,.68,0,1.15) both; }' +
+      '@keyframes amSlide { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }' +
+      '.auth-modal-close { position: absolute; top: 0.6rem; right: 0.8rem;' +
+        ' background: none; border: none; font-size: 1.6rem; color: var(--mu);' +
+        ' cursor: pointer; line-height: 1; padding: 0.3rem 0.5rem; }' +
+      '.auth-modal-close:hover { color: var(--ink); }' +
+      '.auth-modal-head { margin-bottom: 1rem; padding-right: 1.5rem; }' +
+      '.auth-modal-head h2 { font-family: var(--serif); font-size: 1.5rem;' +
+        ' font-weight: 400; letter-spacing: -0.005em; margin-bottom: 0.3rem; }' +
+      '.auth-modal-head p { font-size: 0.88rem; }' +
+      '.auth-modal .auth-tabs { display: flex; gap: 0; margin-bottom: 1rem;' +
+        ' border-bottom: 1px solid var(--line); }' +
+      '.auth-modal .auth-tab { flex: 1; padding: 0.6rem; background: none;' +
+        ' border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;' +
+        ' font-family: var(--serif); font-size: 1rem; color: var(--mu); cursor: pointer; }' +
+      '.auth-modal .auth-tab.on { color: var(--ink); border-bottom-color: var(--gold); font-style: italic; }' +
+      '.auth-modal .divider { text-align: center; margin: 1rem 0;' +
+        ' font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.18em;' +
+        ' color: var(--mu); text-transform: uppercase; position: relative; }' +
+      '.auth-modal .divider::before, .auth-modal .divider::after { content: "";' +
+        ' position: absolute; top: 50%; width: 30%; height: 1px; background: var(--line); }' +
+      '.auth-modal .divider::before { left: 0; }' +
+      '.auth-modal .divider::after  { right: 0; }' +
+      '.auth-modal .btn-google { background: var(--cardBg); color: var(--ink);' +
+        ' border: 1px solid var(--lineHard); display: flex; align-items: center;' +
+        ' justify-content: center; gap: 0.5rem; }' +
+      '.auth-modal .btn-google:hover { border-color: var(--ink); }';
+    var style = document.createElement('style');
+    style.id = 'authModalStyles';
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+
+  function wireAuthModal() {
+    var bg          = document.getElementById('authModalBg');
+    var closeBtn    = document.getElementById('authModalClose');
+    var tabLogin    = document.getElementById('amTabLogin');
+    var tabReg      = document.getElementById('amTabReg');
+    var loginForm   = document.getElementById('amLoginForm');
+    var regForm     = document.getElementById('amRegForm');
+    var errBox      = document.getElementById('amErr');
+    var loginBtn    = document.getElementById('amLoginBtn');
+    var regBtn      = document.getElementById('amRegBtn');
+    var googleBtn   = document.getElementById('amGoogleBtn');
+
+    function showErrLang(en, el) { window.setLangText(errBox, en, el); errBox.style.display = 'flex'; }
+    function showErr(msg) { errBox.textContent = msg; errBox.removeAttribute('data-en'); errBox.removeAttribute('data-el'); errBox.style.display = 'flex'; }
+    function hideErr() { errBox.style.display = 'none'; }
+
+    tabLogin.addEventListener('click', function () {
+      tabLogin.classList.add('on'); tabReg.classList.remove('on');
+      loginForm.style.display = 'block'; regForm.style.display = 'none';
+      hideErr();
+    });
+    tabReg.addEventListener('click', function () {
+      tabReg.classList.add('on'); tabLogin.classList.remove('on');
+      regForm.style.display = 'block'; loginForm.style.display = 'none';
+      hideErr();
+    });
+
+    closeBtn.addEventListener('click', closeModal);
+    bg.addEventListener('click', function (e) { if (e.target === bg) closeModal(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && bg.classList.contains('on')) closeModal();
+    });
+
+    loginBtn.addEventListener('click', function () {
+      hideErr();
+      var e  = document.getElementById('amLoginEmail').value.trim();
+      var pw = document.getElementById('amLoginPass').value;
+      if (!e || !pw) return showErrLang('All fields required.', 'Συμπληρώστε όλα τα πεδία.');
+      loginBtn.disabled = true;
+      window.api('POST', '/auth/login', { email: e, password: pw }).then(function (r) {
+        loginBtn.disabled = false;
+        if (r.ok) {
+          _meCache = null; // force refresh on next checkMe
+          location.href = r.data.redirect || '/book';
+        } else showErr(r.data.error || 'Sign-in failed');
+      });
+    });
+
+    regBtn.addEventListener('click', function () {
+      hideErr();
+      var n  = document.getElementById('amRegName').value.trim();
+      var e  = document.getElementById('amRegEmail').value.trim();
+      var ph = document.getElementById('amRegPhone').value.trim();
+      var pw = document.getElementById('amRegPass').value;
+      var mc = document.getElementById('amRegMarketing').checked;
+      if (!n || !e || !pw) return showErrLang('All fields required.', 'Συμπληρώστε όλα τα πεδία.');
+      if (pw.length < 8)   return showErrLang('Password must be 8+ characters.', 'Ο κωδικός πρέπει να έχει 8+ χαρακτήρες.');
+      regBtn.disabled = true;
+      window.api('POST', '/auth/register', { name: n, email: e, password: pw, phone: ph, marketingConsent: mc }).then(function (r) {
+        regBtn.disabled = false;
+        if (r.ok) {
+          _meCache = null;
+          location.href = r.data.redirect || '/book';
+        } else showErr(r.data.error || 'Registration failed');
+      });
+    });
+
+    googleBtn.addEventListener('click', function () {
+      location.href = '/auth/google?redirect=' + encodeURIComponent('/book');
+    });
+  }
+
+  function openModal() {
+    buildModal();
+    var bg = document.getElementById('authModalBg');
+    bg.classList.add('on');
+    // Re-run language sync so freshly-injected labels show the right language.
+    if (typeof window.setLang === 'function') window.setLang(LANG);
+    setTimeout(function () {
+      var first = document.getElementById('amLoginEmail');
+      if (first) first.focus();
+    }, 60);
+  }
+
+  function closeModal() {
+    var bg = document.getElementById('authModalBg');
+    if (bg) bg.classList.remove('on');
+  }
+
+  // Delegate clicks at the document level so we catch the tabnav link, the
+  // homepage hero, AND any future page that links to /book — without each
+  // page having to opt in. Only intercepts left-click without modifier keys
+  // (so Cmd/Ctrl+click still opens /book in a new tab as expected).
+  document.addEventListener('click', function (e) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest('a');
+    if (!a) return;
+    var href = a.getAttribute('href');
+    if (!href) return;
+    // Match `/book` and `/book?...` and `/book#...` but not `/booking-anything-else`.
+    if (!/^\/book(?:[/?#]|$)/.test(href)) return;
+    // Don't intercept if already on /book (clicking the tab while on it).
+    if (location.pathname === '/book') return;
+    // Don't intercept opt-outs.
+    if (a.hasAttribute('data-no-auth-modal')) return;
+
+    e.preventDefault();
+    checkMe().then(function (me) {
+      if (me) location.href = href;        // already signed in — just go
+      else    openModal();                  // not signed in — open the modal
+    });
+  });
+
+  // Expose for pages that want to trigger it programmatically.
+  window.openAuthModal = openModal;
+})();
