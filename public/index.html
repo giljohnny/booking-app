@@ -138,6 +138,14 @@ body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 5rem); 
   <section class="hero">
     <span class="eyebrow" data-brand="eyebrow">Athens · since 2014</span>
 
+    <!-- Per-tenant logo. Hidden by default; applyBranding() reveals it
+         when /api/config/public returns a logoUrl. The wrapper keeps
+         max-height/max-width in check so a giant upload can't blow up the
+         layout. -->
+    <div class="hero-logo" id="heroLogo" style="display:none;margin:0.6rem 0 0.4rem">
+      <img id="heroLogoImg" alt="" style="max-height:72px;max-width:240px;display:block;object-fit:contain">
+    </div>
+
     <h1 data-brand="heroHeadline"
         data-en-html="The art of <em>looking</em><br>your finest"
         data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
@@ -333,6 +341,20 @@ Promise.all([
       document.title = c.businessName;
       var topbarTitle = document.querySelector('.topbar .topbar-title');
       if (topbarTitle) topbarTitle.textContent = c.businessName.toUpperCase();
+    }
+
+    // Hero logo. Only show after the image actually loads — a broken URL
+    // would otherwise leave a sad icon sitting above the headline. Reserve
+    // no layout space until then (display:none on the wrapper).
+    if (c.logoUrl) {
+      var logoWrap = document.getElementById('heroLogo');
+      var logoImg  = document.getElementById('heroLogoImg');
+      if (logoWrap && logoImg) {
+        logoImg.alt = c.businessName || '';
+        logoImg.onload  = function () { logoWrap.style.display = 'block'; };
+        logoImg.onerror = function () { logoWrap.style.display = 'none'; };
+        logoImg.src = c.logoUrl;
+      }
     }
   })();
 
