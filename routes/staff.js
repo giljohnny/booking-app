@@ -499,6 +499,38 @@ router.put('/staff/:staffId/profile', requireStaff, async (req, res) => {
 });
 
 // ──────────────────────────────────────────────────────────────
+// Reviews overview — admin sees shop-wide aggregate per staff member;
+// non-admin staff get their own stats only. Numbers only — no comment
+// text in either response, to keep the page light and avoid leaking
+// customer prose into another staff member's view.
+// ──────────────────────────────────────────────────────────────
+router.get('/reviews-overview', requireStaff, async (req, res) => {
+  try {
+    if (req.currentStaff.role === 'admin') {
+      const overview = await db.getShopReviewOverview(req.shopId);
+      res.json({ scope: 'shop', ...overview });
+    } else {
+      const stats = await db.getStaffReviewStats(req.shopId, req.currentStaff.id);
+      res.json({ scope: 'self', stats });
+    }
+  } catch (err) {
+    console.error('[reviews-overview]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Lightweight own-stats endpoint for the "My stats" block in analytics.
+router.get('/my-review-stats', requireStaff, async (req, res) => {
+  try {
+    const stats = await db.getStaffReviewStats(req.shopId, req.currentStaff.id);
+    res.json(stats);
+  } catch (err) {
+    console.error('[my-review-stats]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
 // Notifications
 // ──────────────────────────────────────────────────────────────
 router.get('/notifications', requireStaff, async (req, res) => {
