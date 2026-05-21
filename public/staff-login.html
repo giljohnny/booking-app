@@ -111,6 +111,10 @@ body {
   <div class="sbody">
     <div class="banner banner-err" id="err" style="display:none"></div>
     <div class="field">
+      <label data-en="Username" data-el="Όνομα χρήστη">Username</label>
+      <input type="text" id="userInp" placeholder="e.g. marco" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="field">
       <label data-en="Staff Key" data-el="Κλειδί Υπαλλήλου">Κλειδί Υπαλλήλου</label>
       <input type="password" id="keyInp" placeholder="••••••••••••" autocomplete="current-password">
     </div>
@@ -136,22 +140,25 @@ api('GET', '/api/config/public').then(function (r) {
   }
 });
 
-var btn = document.getElementById('loginBtn');
-var inp = document.getElementById('keyInp');
-var err = document.getElementById('err');
+var btn  = document.getElementById('loginBtn');
+var inp  = document.getElementById('keyInp');
+var uinp = document.getElementById('userInp');
+var err  = document.getElementById('err');
 
 function showErrLang(en, el) { setLangText(err, en, el); err.style.display = 'flex'; }
 function showErr(msg) { err.textContent = msg; err.removeAttribute('data-en'); err.removeAttribute('data-el'); err.style.display = 'flex'; }
 function hideErr() { err.style.display = 'none'; }
 
-inp.addEventListener('keyup', function (e) { if (e.key === 'Enter') btn.click(); });
+uinp.addEventListener('keyup', function (e) { if (e.key === 'Enter') inp.focus(); });
+inp.addEventListener('keyup',  function (e) { if (e.key === 'Enter') btn.click(); });
 
 btn.addEventListener('click', function () {
   hideErr();
-  if (!inp.value) return showErrLang('Key required.', 'Απαιτείται κλειδί.');
+  if (!uinp.value) return showErrLang('Username required.', 'Απαιτείται όνομα χρήστη.');
+  if (!inp.value)  return showErrLang('Key required.',      'Απαιτείται κλειδί.');
   btn.disabled = true;
   setLangText(btn, 'Signing in…', 'Σύνδεση…');
-  api('POST', '/staff/login', { key: inp.value }).then(function (r) {
+  api('POST', '/staff/login', { username: uinp.value, key: inp.value }).then(function (r) {
     btn.disabled = false;
     setLangText(btn, 'Sign In', 'Σύνδεση');
     if (r.ok) location.href = r.data.redirect || '/staff';

@@ -785,6 +785,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
         <div id="notifList" class="notif-list"></div>
       </div>
       <button class="lang-btn" id="langToggle" aria-label="Switch language"></button>
+      <a href="#" id="changeKeyLink" style="color:rgba(255,255,255,0.7);font-size:0.8rem" data-en="Change Key" data-el="Αλλαγή Κλειδιού">Change Key</a>
       <a href="/staff/logout" style="color:rgba(255,255,255,0.7);font-size:0.8rem" data-en="Sign Out" data-el="Έξοδος">Sign Out</a>
     </div>
   </header>
@@ -1183,9 +1184,99 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Hover/tap bars for details. Green = completed (accrued), purple = confirmed (forecast)." data-el="Hover/πατήστε ράβδους για λεπτομέρειες. Πράσινο = ολοκληρωμένα, μωβ = επιβεβαιωμένα (πρόβλεψη).">Hover/tap bars for details.</p>
   </section>
 
+  <!-- ── Change Key modal — every staff member can change their own key ─── -->
+  <div class="cal-modal-bg" id="ckModalBg">
+    <div class="cal-modal" id="ckModal" role="dialog" aria-modal="true" style="max-width:440px">
+      <h3 data-en="Change your sign-in key" data-el="Αλλαγή κλειδιού σύνδεσης">Change your sign-in key</h3>
+      <p class="muted" style="font-size:0.82rem;margin-bottom:0.8rem"
+         data-en="Pick a strong key with at least 12 characters. After changing, you'll need it on every future sign-in."
+         data-el="Επιλέξτε ισχυρό κλειδί με τουλάχιστον 12 χαρακτήρες. Μετά την αλλαγή θα το χρειάζεστε σε κάθε σύνδεση.">
+        Pick a strong key with at least 12 characters. After changing, you'll need it on every future sign-in.</p>
+      <div class="field">
+        <label data-en="Current key" data-el="Τρέχον κλειδί">Current key</label>
+        <input type="password" id="ck_current" autocomplete="current-password" maxlength="200">
+      </div>
+      <div class="field">
+        <label data-en="New key (12–200 chars)" data-el="Νέο κλειδί (12–200 χαρ.)">New key (12–200 chars)</label>
+        <input type="password" id="ck_new" autocomplete="new-password" maxlength="200">
+      </div>
+      <div class="field">
+        <label data-en="Confirm new key" data-el="Επιβεβαίωση νέου κλειδιού">Confirm new key</label>
+        <input type="password" id="ck_confirm" autocomplete="new-password" maxlength="200">
+      </div>
+      <div id="ck_err" class="banner banner-err" style="display:none;margin-top:0.6rem"></div>
+      <div id="ck_ok"  class="banner" style="display:none;margin-top:0.6rem;background:rgba(91,122,62,0.12);color:var(--ok);border:1px solid var(--ok)"></div>
+      <div class="actions">
+        <button class="btn-close" id="ck_cancel" data-en="Cancel" data-el="Άκυρο" style="background:var(--cardBg);color:var(--ink)">Cancel</button>
+        <button class="btn-close" id="ck_submit" data-en="Change Key" data-el="Αλλαγή">Change Key</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script src="/app.js"></script>
 <script type="module" src="/js/staff/main.js"></script>
+<script>
+// Change-key modal handlers. Kept inline (not in a module) because all DOM
+// is right here and there's no shared state needed. The endpoint already
+// exists: POST /staff/api/rotate-key with { currentKey, newKey }.
+(function () {
+  var bg      = document.getElementById('ckModalBg');
+  var link    = document.getElementById('changeKeyLink');
+  var cancel  = document.getElementById('ck_cancel');
+  var submit  = document.getElementById('ck_submit');
+  var curInp  = document.getElementById('ck_current');
+  var newInp  = document.getElementById('ck_new');
+  var conInp  = document.getElementById('ck_confirm');
+  var errBox  = document.getElementById('ck_err');
+  var okBox   = document.getElementById('ck_ok');
+
+  function open() {
+    curInp.value = ''; newInp.value = ''; conInp.value = '';
+    errBox.style.display = 'none'; okBox.style.display = 'none';
+    bg.classList.add('on');
+    setTimeout(function () { curInp.focus(); }, 50);
+  }
+  function close() { bg.classList.remove('on'); }
+  function showErr(en, el) {
+    errBox.textContent = (window.LANG === 'el' ? el : en);
+    errBox.style.display = 'flex'; okBox.style.display = 'none';
+  }
+  function showOk(en, el) {
+    okBox.textContent = (window.LANG === 'el' ? el : en);
+    okBox.style.display = 'flex'; errBox.style.display = 'none';
+  }
+
+  link.addEventListener('click', function (e) { e.preventDefault(); open(); });
+  cancel.addEventListener('click', close);
+  bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && bg.classList.contains('on')) close();
+  });
+
+  submit.addEventListener('click', function () {
+    var cur = curInp.value, nu = newInp.value, cf = conInp.value;
+    if (!cur)             return showErr('Enter your current key.', 'Εισάγετε το τρέχον κλειδί.');
+    if (nu.length < 12)   return showErr('New key must be at least 12 characters.', 'Το νέο κλειδί πρέπει να έχει τουλάχιστον 12 χαρακτήρες.');
+    if (nu !== cf)        return showErr('New keys do not match.', 'Τα νέα κλειδιά δεν ταιριάζουν.');
+    if (nu === cur)       return showErr('New key must differ from the current one.', 'Το νέο κλειδί πρέπει να διαφέρει.');
+    submit.disabled = true;
+    var orig = submit.textContent;
+    submit.textContent = (window.LANG === 'el' ? 'Αποθήκευση…' : 'Saving…');
+    window.api('POST', '/staff/api/rotate-key', { currentKey: cur, newKey: nu }).then(function (r) {
+      submit.disabled = false; submit.textContent = orig;
+      if (r.ok) {
+        showOk('Key changed ✓  You will need the new key next time you sign in.',
+               'Το κλειδί άλλαξε ✓  Θα το χρειαστείτε στην επόμενη σύνδεση.');
+        setTimeout(close, 2200);
+      } else {
+        showErr((r.data && r.data.error) || 'Could not change key.',
+                (r.data && r.data.error) || 'Αποτυχία αλλαγής κλειδιού.');
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>
