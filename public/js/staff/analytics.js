@@ -46,6 +46,11 @@ async function fetchAnalytics(fromDate, toDate) {
   // Hide the multi-stylist comparison when looking at self-scope.
   const staffSection = document.getElementById('an_staffSection');
   if (staffSection) staffSection.style.display = isSelf ? 'none' : '';
+  // My-Ratings block is the inverse: only shown in self-scope. main.js
+  // calls loadMyReviewStats() for non-admins which will reveal it; for
+  // shop scope we explicitly hide here in case the user toggled scope.
+  const myRev = document.getElementById('an_myReviews');
+  if (myRev && !isSelf) myRev.style.display = 'none';
   // Relabel "New customers" → "My customers" and "Top customers" → "My regulars".
   const newCustLbl = document.querySelector('[data-en="New Customers"]');
   if (newCustLbl) {

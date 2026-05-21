@@ -17,6 +17,7 @@ import { loadStaffPane }    from './staff-management.js';
 import { loadSettings }     from './settings.js';
 import { loadEmailConfig }  from './email-config.js';
 import { loadAnalyticsV2 }  from './analytics.js';
+import { loadReviewsOverview, loadMyReviewStats } from './reviews.js';
 
 // Expose globally for any non-module code that needs it (e.g. inline onclicks
 // or the waitlist "Book" jump elsewhere in the app).
@@ -88,9 +89,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pane === 'services')  loadServices();
     if (pane === 'staff')     loadStaffPane();
     if (pane === 'customers') loadCustomers();
+    if (pane === 'reviews')   loadReviewsOverview();
     if (pane === 'settings')  loadSettings();
     if (pane === 'email')     loadEmailConfig();
-    if (pane === 'analytics') loadAnalyticsV2();
+    if (pane === 'analytics') {
+      loadAnalyticsV2();
+      // Non-admins additionally get their personal review stats inside
+      // analytics. Admins see the full Reviews tab instead, so the block
+      // stays hidden for them — loadMyReviewStats hides it on failure
+      // anyway, and analytics.js will explicitly hide it for shop scope.
+      if (state.ME && state.ME.role !== 'admin') loadMyReviewStats();
+    }
   }
   // Expose so `langchanged` can re-render the current pane.
   window.__onTabOpen = onTabOpen;
