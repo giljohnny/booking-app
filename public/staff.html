@@ -570,6 +570,22 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   outline-offset: -2px;
   background-color: rgba(58,27,177,0.06) !important;
 }
+
+/* Reschedule sub-modal slot chips */
+#rsSlots .rs-slot {
+  background: var(--cardBg); border: 1px solid var(--lineHard);
+  padding: 0.4rem 0.6rem;
+  font-family: var(--mono); font-size: 0.78rem;
+  cursor: pointer; user-select: none;
+  transition: all 0.12s;
+}
+#rsSlots .rs-slot:hover { border-color: var(--purple); }
+#rsSlots .rs-slot.on { background: var(--purple); color: var(--paper); border-color: var(--purple); }
+#rsSlots .rs-slot.disabled {
+  opacity: 0.4; cursor: not-allowed;
+  text-decoration: line-through;
+}
+#rsSlots .rs-slot.disabled:hover { border-color: var(--lineHard); }
 .cal-block .cb-name {
   font-family: var(--serif); font-size: 0.88rem; font-weight: 400;
   letter-spacing: -0.005em;
@@ -826,7 +842,37 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
         <div id="calModalBody"></div>
         <div class="actions">
           <select id="calModalStatus" aria-label="Change status"></select>
+          <button class="btn-close" id="calModalReschedule" data-en="Reschedule" data-el="Αλλαγή ώρας" style="background:var(--gold);color:var(--paperDp);border-color:var(--goldShd)">Reschedule</button>
           <button class="btn-close" id="calModalClose" data-en="Done" data-el="Έγινε">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-modal for picking a new slot. Reused by both the calendar modal
+         "Reschedule" button and the list-view row "Reschedule" button. -->
+    <div class="cal-modal-bg" id="rsModalBg">
+      <div class="cal-modal" id="rsModal" role="dialog" aria-modal="true" style="max-width:480px">
+        <h3 id="rsModalTitle" data-en="Reschedule appointment" data-el="Αλλαγή ώρας">Reschedule appointment</h3>
+        <p class="muted" id="rsModalSummary" style="font-size:0.82rem;margin-bottom:0.8rem">—</p>
+        <div class="field">
+          <label data-en="Stylist" data-el="Stylist">Stylist</label>
+          <select id="rsStaff"></select>
+        </div>
+        <div class="field">
+          <label data-en="Date" data-el="Ημερομηνία">Date</label>
+          <input type="date" id="rsDate">
+        </div>
+        <div class="field">
+          <label data-en="Time" data-el="Ώρα">Time</label>
+          <div id="rsSlots" style="display:flex;flex-wrap:wrap;gap:0.3rem;max-height:180px;overflow-y:auto;padding:0.3rem;border:1px solid var(--line);background:var(--paperDp)">
+            <p class="muted" style="font-size:0.78rem;width:100%;text-align:center;padding:0.6rem"
+               data-en="— pick stylist & date —" data-el="— επιλέξτε stylist & ημερομηνία —">— pick stylist & date —</p>
+          </div>
+        </div>
+        <div id="rsErr" class="banner banner-err" style="display:none;margin-top:0.6rem"></div>
+        <div class="actions">
+          <button class="btn-close" id="rsCancel" data-en="Cancel" data-el="Άκυρο" style="background:var(--cardBg);color:var(--ink)">Cancel</button>
+          <button class="btn-close" id="rsConfirm" data-en="Confirm" data-el="Επιβεβαίωση">Confirm</button>
         </div>
       </div>
     </div>
