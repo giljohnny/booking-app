@@ -69,6 +69,97 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   #pane-analytics { max-width: 960px; margin: 0 auto; }
 }
 
+/* ── Customers: search + A-Z dictionary ────────────────────────────── */
+.cust-toolbar {
+  display: flex; flex-direction: column; gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  position: sticky;
+  top: 0;
+  background: var(--paper, var(--w));
+  padding: 0.4rem 0;
+  z-index: 5;
+}
+.cust-search {
+  width: 100%; max-width: 480px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--bo);
+  border-radius: 10px;
+  background: var(--w);
+  font-size: 0.92rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.cust-search:focus { border-color: var(--purple); }
+.cust-azbar {
+  display: flex; flex-wrap: wrap; gap: 2px;
+  font-family: var(--mono, monospace);
+  font-size: 0.72rem;
+}
+.cust-azbar button {
+  border: none;
+  background: transparent;
+  color: var(--mu);
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  min-width: 22px;
+  text-align: center;
+  font-weight: 500;
+}
+.cust-azbar button:hover { background: var(--cr); color: var(--ink); }
+.cust-azbar button.cust-az-on { color: var(--purple); }
+.cust-azbar button.cust-az-off { opacity: 0.3; cursor: default; }
+.cust-letter-header {
+  font-family: var(--serif); font-size: 1.35rem; font-weight: 500;
+  color: var(--purple);
+  margin: 1rem 0 0.4rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--bo);
+  scroll-margin-top: 80px;
+}
+.cust-empty {
+  text-align: center; padding: 2rem 1rem; color: var(--mu);
+  font-style: italic;
+}
+
+/* ── Reviews pane: star distribution bars ──────────────────────────── */
+.rv-dist-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 60px;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+}
+.rv-dist-bar {
+  height: 8px; background: var(--cr); border-radius: 4px; overflow: hidden;
+}
+.rv-dist-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--purple) 0%, var(--gold, #c9a449) 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+.rv-stars { color: var(--gold, #c9a449); letter-spacing: 1px; }
+.rv-staff-card {
+  background: var(--w); border: 1px solid var(--bo); border-radius: 10px;
+  padding: 0.9rem 1.1rem; margin-bottom: 0.6rem;
+}
+.rv-staff-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+.rv-staff-name { font-weight: 500; font-size: 1rem; }
+.rv-staff-avg {
+  font-family: var(--serif); font-size: 1.3rem; color: var(--purple);
+}
+.rv-staff-count { font-size: 0.75rem; color: var(--mu); margin-left: 0.4rem; }
+.rv-my-stats {
+  background: var(--w); border: 1px solid var(--bo); border-radius: 12px;
+  padding: 0.9rem 1.1rem; margin-bottom: 1.2rem;
+}
+
 /* ── Top bar (staff) ────────────────────────────────────────────────── */
 .staff-top {
   background: linear-gradient(170deg, var(--purpleDp) 0%, var(--purpleDk) 100%);
@@ -797,6 +888,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <button class="staff-tab adm" data-pane="services" data-en="Services" data-el="Υπηρεσίες">Services</button>
     <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Stylists">Staff</button>
     <button class="staff-tab adm" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
+    <button class="staff-tab adm" data-pane="reviews" data-en="Reviews" data-el="Κριτικές">Reviews</button>
     <button class="staff-tab adm" data-pane="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
     <button class="staff-tab adm" data-pane="email" data-en="Email" data-el="Email">Email</button>
     <button class="staff-tab" data-pane="analytics" data-en="Analytics" data-el="Αναλύσεις">Analytics</button>
@@ -968,7 +1060,41 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   <!-- ── CUSTOMERS PANE ────────────────────────────────────────────────── -->
   <section class="pane" id="pane-customers" style="display:none">
     <h3 class="h2" style="margin-bottom:1rem" data-en="Customers" data-el="Πελάτες">Customers</h3>
+    <!-- Search + A-Z jump bar. Live-filters the dictionary list below. -->
+    <div class="cust-toolbar">
+      <input type="search" id="custSearch" class="cust-search"
+             data-en-placeholder="Search by name, email or phone…"
+             data-el-placeholder="Αναζήτηση με όνομα, email ή τηλέφωνο…"
+             placeholder="Search by name, email or phone…"
+             autocomplete="off" />
+      <div class="cust-azbar" id="custAzBar" aria-label="Jump to letter"></div>
+    </div>
     <div id="custList"><div class="spinner"></div></div>
+  </section>
+
+  <!-- ── REVIEWS PANE (admin) ──────────────────────────────────────────── -->
+  <section class="pane" id="pane-reviews" style="display:none">
+    <h3 class="h2" style="margin-bottom:0.6rem" data-en="Reviews" data-el="Κριτικές">Reviews</h3>
+    <p class="muted" style="font-size:.82rem;margin-bottom:1rem"
+       data-en="Aggregate ratings only — no comment text shown here."
+       data-el="Μόνο συγκεντρωτικές βαθμολογίες — χωρίς κείμενο σχολίων.">
+      Aggregate ratings only — no comment text shown here.</p>
+
+    <!-- Shop-wide summary -->
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num" id="rv_shopAvg">—</div><div class="stat-lbl" data-en="Avg Rating" data-el="Μ.Ο. Βαθμολογίας">Avg Rating</div></div>
+      <div class="stat-card"><div class="stat-num" id="rv_shopCount">—</div><div class="stat-lbl" data-en="Total Reviews" data-el="Σύνολο Κριτικών">Total Reviews</div></div>
+    </div>
+
+    <!-- Shop-wide star distribution -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin:.8rem 0 .5rem"
+        data-en="Star Distribution" data-el="Κατανομή Αστεριών">Star Distribution</h4>
+    <div id="rv_shopDist" style="margin-bottom:1rem"></div>
+
+    <!-- Per-staff breakdown -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem"
+        data-en="By Staff Member" data-el="Ανά Stylist">By Staff Member</h4>
+    <div id="rv_staffCards"><div class="spinner"></div></div>
   </section>
 
   <!-- ── WAITLIST PANE ─────────────────────────────────────────────────── -->
@@ -1257,6 +1383,24 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
       <div class="stat-card"><div class="stat-num" id="an_cancelled">—</div><div class="stat-lbl" data-en="Cancelled" data-el="Ακυρωμένα">Cancelled</div></div>
       <div class="stat-card"><div class="stat-num" id="an_noshow">—</div><div class="stat-lbl" data-en="No-Shows" data-el="Δεν εμφανίστηκαν">No-Shows</div></div>
       <div class="stat-card"><div class="stat-num" id="an_newcust">—</div><div class="stat-lbl" data-en="New Customers" data-el="Νέοι πελάτες">New Customers</div></div>
+    </div>
+
+    <!-- "My ratings" block — only rendered in self-scope (non-admin staff).
+         Numbers only: avg, count, and star distribution. -->
+    <div id="an_myReviews" style="display:none" class="rv-my-stats">
+      <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin:0 0 .6rem"
+          data-en="My Ratings" data-el="Οι Βαθμολογίες μου">My Ratings</h4>
+      <div style="display:flex;gap:1.5rem;align-items:baseline;margin-bottom:0.6rem">
+        <div>
+          <span id="an_myAvg" style="font-family:var(--serif);font-size:1.8rem;color:var(--purple)">—</span>
+          <span class="rv-stars" id="an_myStars" style="margin-left:0.4rem"></span>
+        </div>
+        <div class="muted" style="font-size:0.85rem">
+          <span id="an_myCount">0</span>
+          <span data-en="reviews" data-el="κριτικές">reviews</span>
+        </div>
+      </div>
+      <div id="an_myDist"></div>
     </div>
 
     <!-- Source breakdown -->
