@@ -1029,6 +1029,72 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
         <label data-en="Working Days" data-el="Εργάσιμες ημέρες">Working Days</label>
         <div class="checkrow" id="cfg_days"></div>
       </div>
+
+      <!-- ── Branding (Layer 1 multi-tenant text) ─────────────────────── -->
+      <details style="margin-top:0.8rem;border-top:1px solid var(--line);padding-top:0.8rem">
+        <summary style="cursor:pointer;font-family:'Geist',serif;font-size:1rem;font-weight:500;margin-bottom:0.6rem"
+                 data-en="Homepage branding (advanced)"
+                 data-el="Εμφάνιση αρχικής σελίδας (για προχωρημένους)">Homepage branding (advanced)</summary>
+        <p class="muted" style="font-size:0.78rem;margin-bottom:0.8rem"
+           data-en="Customise the headline and copy on your booking site. Leave blank to use the default text. Both English and Greek versions are shown to visitors based on their language toggle."
+           data-el="Προσαρμόστε την επικεφαλίδα και το κείμενο της σελίδας κράτησης. Αφήστε κενό για να εμφανίζεται το προεπιλεγμένο κείμενο. Εμφανίζονται και τα δύο, ανάλογα με τη γλώσσα του επισκέπτη.">
+          Customise the headline and copy on your booking site. Leave blank to use the default text.</p>
+
+        <div class="field">
+          <label data-en="Eyebrow (small text above headline)"
+                 data-el="Μικρό κείμενο πάνω από την επικεφαλίδα">Eyebrow (above headline)</label>
+          <input type="text" id="cfg_brand_eyebrow_en" placeholder="Athens · since 2014">
+          <input type="text" id="cfg_brand_eyebrow_el" placeholder="Αθήνα · από το 2014" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="Hero headline — HTML allowed: <em>, <strong>, <br>"
+                 data-el="Επικεφαλίδα — επιτρέπεται HTML: <em>, <strong>, <br>">Hero headline (HTML allowed)</label>
+          <input type="text" id="cfg_brand_hero_en" placeholder="The art of &lt;em&gt;looking&lt;/em&gt;&lt;br&gt;your finest">
+          <input type="text" id="cfg_brand_hero_el" placeholder="Η τέχνη του ν' &lt;em&gt;αρέσεις&lt;/em&gt;" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="Tagline (one-line description)"
+                 data-el="Slogan (μία γραμμή)">Tagline</label>
+          <input type="text" id="cfg_brand_tagline_en" placeholder="Cuts, color, and quiet rituals…">
+          <input type="text" id="cfg_brand_tagline_el" placeholder="Κουρέματα, βαφές, μικρές τελετουργίες…" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="CTA label (small text above the button)"
+                 data-el="Ετικέτα κουμπιού (μικρό κείμενο)">CTA label</label>
+          <input type="text" id="cfg_brand_cta_label_en" placeholder="Book your visit">
+          <input type="text" id="cfg_brand_cta_label_el" placeholder="Κλείστε ραντεβού" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="CTA button text"
+                 data-el="Κείμενο κουμπιού">CTA button text</label>
+          <input type="text" id="cfg_brand_cta_button_en" placeholder="Book Now">
+          <input type="text" id="cfg_brand_cta_button_el" placeholder="Κράτηση τώρα" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="CTA meta (below button)"
+                 data-el="Δευτερεύον κείμενο κουμπιού">CTA meta</label>
+          <input type="text" id="cfg_brand_cta_meta_en" placeholder="Online · in under a minute">
+          <input type="text" id="cfg_brand_cta_meta_el" placeholder="Online · σε λιγότερο από ένα λεπτό" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="Social-share description (used when someone shares your booking link)"
+                 data-el="Περιγραφή για κοινοποίηση (φαίνεται όταν μοιράζονται τον σύνδεσμο)">Social-share description</label>
+          <input type="text" id="cfg_brand_og_en" placeholder="Cuts, color, and quiet rituals…">
+          <input type="text" id="cfg_brand_og_el" placeholder="Κουρέματα, βαφές, μικρές τελετουργίες…" style="margin-top:0.4rem">
+        </div>
+
+        <p class="muted" style="font-size:0.72rem"
+           data-en="Note: link-preview cards (Facebook, Slack, etc.) read the description from the page source, not from these fields, until server-side rendering is added. For now this field is exposed via the public API so client apps can use it."
+           data-el="Σημείωση: οι προεπισκοπήσεις συνδέσμων (Facebook, Slack κ.λπ.) διαβάζουν την περιγραφή από τον κώδικα της σελίδας, όχι από αυτό το πεδίο, μέχρι να προστεθεί server-side rendering.">
+          Note: link-preview cards read the description from the page source, not from this field yet.</p>
+      </details>
+
       <button class="btn" id="saveCfgBtn" data-en="Save Settings" data-el="Αποθήκευση">Save Settings</button>
     </div>
 

@@ -135,19 +135,21 @@ body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 5rem); 
 
 <div class="screen screen-pad-bottom">
   <section class="hero">
-    <span class="eyebrow">Athens · since 2014</span>
+    <span class="eyebrow" data-brand="eyebrow">Athens · since 2014</span>
 
-    <h1 data-en-html="The art of <em>looking</em><br>your finest"
+    <h1 data-brand="heroHeadline"
+        data-en-html="The art of <em>looking</em><br>your finest"
         data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
 
-    <p data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
+    <p data-brand="tagline"
+       data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
        data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.">Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.</p>
 
     <a href="/book" class="hero-next" id="heroNext" aria-label="Book now">
       <div style="flex:1;min-width:0">
-        <div class="hn-label" data-en="Book your visit" data-el="Κλείστε ραντεβού">Κλείστε ραντεβού</div>
-        <div class="hn-when" data-en="Book Now" data-el="Κράτηση τώρα">Κράτηση τώρα</div>
-        <div class="hn-meta" data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · σε λιγότερο από ένα λεπτό</div>
+        <div class="hn-label" data-brand="ctaLabel"  data-en="Book your visit" data-el="Κλείστε ραντεβού">Κλείστε ραντεβού</div>
+        <div class="hn-when"  data-brand="ctaButton" data-en="Book Now" data-el="Κράτηση τώρα">Κράτηση τώρα</div>
+        <div class="hn-meta"  data-brand="ctaMeta"   data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · σε λιγότερο από ένα λεπτό</div>
       </div>
       <div class="hn-arrow" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
@@ -205,7 +207,7 @@ body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 5rem); 
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
         crossorigin="" defer></script>
 <script>
-window.renderTopbar('YOUR BUSINESS');
+window.renderTopbar('');
 window.renderTabnav('home');
 
 // Build maps URL
@@ -290,6 +292,45 @@ Promise.all([
   var locRes   = results[1];
   if (!r.ok || !r.data) return;
   var c = r.data;
+
+  // ── Multi-tenant branding (Layer 1) ──────────────────────────────────
+  // Rewrite the data-en / data-el attributes on every [data-brand] element
+  // from the per-shop config, then re-run setLang() so the visible text
+  // updates immediately. Fields not set in config (null) keep whatever was
+  // baked into the HTML — sensible defaults so a fresh tenant doesn't see
+  // a blank page if they forget to fill the branding form.
+  (function applyBranding() {
+    // heroHeadline is rendered as HTML (allows <em>, <br>); everything else
+    // is plain text. The server already sanitises the HTML field, but we
+    // still write via the data-*-html attributes so setLang's existing
+    // safelist mechanism handles render. Plain fields use data-en / data-el.
+    var HTML_FIELDS = { heroHeadline: true };
+    document.querySelectorAll('[data-brand]').forEach(function (el) {
+      var key = el.getAttribute('data-brand');
+      var val = c[key];
+      if (!val || typeof val !== 'object') return; // null = keep default
+      if (HTML_FIELDS[key]) {
+        if (val.en) el.setAttribute('data-en-html', val.en);
+        if (val.el) el.setAttribute('data-el-html', val.el);
+      } else {
+        if (val.en) el.setAttribute('data-en', val.en);
+        if (val.el) el.setAttribute('data-el', val.el);
+      }
+    });
+    // Re-apply current language so the new values become visible.
+    if (typeof window.setLang === 'function') window.setLang(window.LANG || 'en');
+
+    // Update the page <title> and topbar from businessName when set.
+    if (c.businessName) {
+      document.title = c.businessName;
+      if (typeof window.renderTopbar === 'function') {
+        // renderTopbar runs once on load with a placeholder; re-render here
+        // with the real name. Cheap — it just rewrites a small DOM subtree.
+        try { window.renderTopbar(c.businessName); } catch (_e) {}
+      }
+    }
+  })();
+
   var locs = (locRes.ok && Array.isArray(locRes.data)) ? locRes.data : [];
   var hasCoords  = c.lat != null && c.lng != null;
   var hasAddress = !!(c.address && c.address.trim());
