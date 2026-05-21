@@ -207,7 +207,10 @@ body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 5rem); 
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
         crossorigin="" defer></script>
 <script>
-window.renderTopbar('');
+// Topbar starts with a non-breaking space (not '' — that would trigger
+// renderTopbar's "YOUR BUSINESS" fallback). The applyBranding block below
+// updates the existing title node once config arrives.
+window.renderTopbar('\u00A0');
 window.renderTabnav('home');
 
 // Build maps URL
@@ -321,13 +324,14 @@ Promise.all([
     if (typeof window.setLang === 'function') window.setLang(window.LANG || 'en');
 
     // Update the page <title> and topbar from businessName when set.
+    // We update the existing topbar's title node in place rather than
+    // calling renderTopbar() again — that function INSERTS a new nav, so
+    // calling it twice gives you two topbars (two bells, two flags, doubled
+    // shop name). Same trick if we ever need to re-brand mid-session.
     if (c.businessName) {
       document.title = c.businessName;
-      if (typeof window.renderTopbar === 'function') {
-        // renderTopbar runs once on load with a placeholder; re-render here
-        // with the real name. Cheap — it just rewrites a small DOM subtree.
-        try { window.renderTopbar(c.businessName); } catch (_e) {}
-      }
+      var topbarTitle = document.querySelector('.topbar .topbar-title');
+      if (topbarTitle) topbarTitle.textContent = c.businessName.toUpperCase();
     }
   })();
 
