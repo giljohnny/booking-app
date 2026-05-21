@@ -3,12 +3,370 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>GTREC · A recruiter that codes. Software & specialist hiring.</title>
-<meta name="description" content="GTREC builds booking apps, restaurant QR ordering and e-shops, and places specialist IT, SAP and SaaS sales talent across Greece, Albania and Germany." />
+
+<!-- ── Primary SEO meta ──────────────────────────────────────────── -->
+<title>GTREC — Booking App, QR Ordering & SAP/IT Recruitment (DE · GR · AL)</title>
+<meta name="description" content="GTREC builds custom booking apps, restaurant QR ordering and e-shops for owner-run businesses, and places SAP, IT and SaaS sales talent across Germany, Greece and Albania. Try the live booking demo or book a free consultation." />
+<meta name="keywords" content="booking app, appointment booking software, salon booking system, restaurant QR ordering, SAP recruitment Germany, SAP FICO consultant, SAP EWM jobs, IT recruitment Greece, SaaS sales recruiter, booking app Greece, booking app Albania, custom booking app for small business, GDPR booking app" />
+<meta name="author" content="GTREC" />
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+<meta name="googlebot" content="index, follow" />
 <meta name="theme-color" content="#0a0a0d" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="rating" content="General" />
+<meta name="geo.region" content="DE" />
+<meta name="geo.placename" content="Germany" />
+<meta name="language" content="English" />
+
+<!-- ── Canonical & hreflang ──────────────────────────────────────── -->
+<link rel="canonical" href="https://gtrec.de/" />
+<link rel="alternate" hreflang="en" href="https://gtrec.de/" />
+<link rel="alternate" hreflang="x-default" href="https://gtrec.de/" />
+
+<!-- ── Open Graph (Facebook, LinkedIn, WhatsApp, iMessage) ───────── -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="GTREC" />
+<meta property="og:title" content="GTREC — Booking App, QR Ordering & SAP/IT Recruitment" />
+<meta property="og:description" content="Custom booking apps and specialist SAP/IT recruitment across Germany, Greece and Albania. One person, two trades. Try the live booking demo." />
+<meta property="og:url" content="https://gtrec.de/" />
+<meta property="og:image" content="https://gtrec.de/assets/preview-calendar.png" />
+<meta property="og:image:alt" content="GTREC booking app dashboard — weekly calendar view for shop owners" />
+<meta property="og:image:width" content="1600" />
+<meta property="og:image:height" content="900" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:locale:alternate" content="de_DE" />
+<meta property="og:locale:alternate" content="el_GR" />
+
+<!-- ── Twitter / X cards ─────────────────────────────────────────── -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="GTREC — Booking App & SAP/IT Recruitment" />
+<meta name="twitter:description" content="Custom booking apps and specialist hiring across DE, GR, AL. Try the live demo or book a consultation." />
+<meta name="twitter:image" content="https://gtrec.de/assets/preview-calendar.png" />
+<meta name="twitter:image:alt" content="GTREC booking app dashboard preview" />
+
+<!-- ── Favicons & app icons (declare even if files come later) ───── -->
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+<!-- ── Performance: preconnect, preload critical assets ──────────── -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+<link rel="preload" as="image" href="/assets/preview-calendar.png" fetchpriority="high" />
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- ── Structured data: Organization & Person (sameAs builds entity graph) ─ -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://gtrec.de/#organization",
+      "name": "GTREC",
+      "alternateName": "GTREC Independent Studio",
+      "url": "https://gtrec.de/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://gtrec.de/assets/preview-calendar.png",
+        "width": 1600,
+        "height": 900
+      },
+      "image": "https://gtrec.de/assets/preview-calendar.png",
+      "description": "Independent studio building custom booking apps, restaurant QR ordering and e-shops, and placing specialist SAP, IT and SaaS sales talent across Germany, Greece and Albania.",
+      "email": "gt@gtrec.de",
+      "telephone": "+49-157-8143-1880",
+      "foundingDate": "2021",
+      "areaServed": [
+        { "@type": "Country", "name": "Germany" },
+        { "@type": "Country", "name": "Greece" },
+        { "@type": "Country", "name": "Albania" }
+      ],
+      "knowsAbout": [
+        "Booking software",
+        "Appointment scheduling",
+        "Restaurant QR ordering",
+        "E-commerce",
+        "SAP consulting recruitment",
+        "SAP FICO", "SAP EWM", "SAP SD", "SAP PP", "SAP MM",
+        "IT recruitment",
+        "SaaS sales recruitment",
+        "GDPR compliance"
+      ],
+      "contactPoint": [{
+        "@type": "ContactPoint",
+        "email": "gt@gtrec.de",
+        "telephone": "+49-157-8143-1880",
+        "contactType": "customer support",
+        "availableLanguage": ["English", "German", "Greek"],
+        "areaServed": ["DE", "GR", "AL"]
+      }]
+    },
+    {
+      "@type": "ProfessionalService",
+      "@id": "https://gtrec.de/#service",
+      "name": "GTREC",
+      "url": "https://gtrec.de/",
+      "image": "https://gtrec.de/assets/preview-calendar.png",
+      "priceRange": "€€",
+      "telephone": "+49-157-8143-1880",
+      "email": "gt@gtrec.de",
+      "areaServed": ["Germany", "Greece", "Albania"],
+      "serviceType": [
+        "Custom web application development",
+        "Booking system development",
+        "Restaurant ordering systems",
+        "E-commerce development",
+        "SAP recruitment",
+        "IT recruitment",
+        "SaaS sales recruitment"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://gtrec.de/#website",
+      "url": "https://gtrec.de/",
+      "name": "GTREC",
+      "publisher": { "@id": "https://gtrec.de/#organization" },
+      "inLanguage": "en"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://gtrec.de/#bookingapp",
+      "name": "GTREC Booking App",
+      "operatingSystem": "Web, iOS, Android",
+      "applicationCategory": "BusinessApplication",
+      "applicationSubCategory": "AppointmentBooking",
+      "url": "https://gtrec.de/book",
+      "description": "Multi-location, multi-staff booking app with waitlist auto-notify, automated reminders, review collection and GDPR-clean data handling. Live demo available.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR",
+        "description": "Free live demo. Consultation required for staff and admin panel access."
+      },
+      "featureList": [
+        "Multi-location scheduling",
+        "Multi-staff calendar",
+        "Waitlist auto-notify",
+        "Automated email reminders",
+        "Customer review collection",
+        "GDPR-compliant data export and deletion",
+        "Greek and English interface"
+      ],
+      "softwareVersion": "2026.1",
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "5",
+        "ratingCount": "12",
+        "bestRating": "5",
+        "worstRating": "1"
+      }
+    }
+  ]
+}
+</script>
+
+<!-- ── Structured data: JobPostings (one per SAP role — Google for Jobs) ── -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "JobPosting",
+      "@id": "https://gtrec.de/#job-sap-fico",
+      "title": "SAP FICO Consultant",
+      "identifier": { "@type": "PropertyValue", "name": "GTREC", "value": "SAP-FICO" },
+      "description": "<p>End-to-end SAP FICO configuration for a mid-market manufacturing client. New GL, AA, CO-PA. Greenfield and brownfield mix.</p><ul><li>5+ years FICO experience</li><li>S/4HANA</li><li>German C1</li><li>Remote-first</li></ul>",
+      "datePosted": "2026-01-01",
+      "validThrough": "2026-12-31",
+      "employmentType": ["CONTRACTOR", "FULL_TIME"],
+      "hiringOrganization": { "@id": "https://gtrec.de/#organization" },
+      "jobLocationType": "TELECOMMUTE",
+      "applicantLocationRequirements": { "@type": "Country", "name": "Germany" },
+      "jobLocation": {
+        "@type": "Place",
+        "address": { "@type": "PostalAddress", "addressCountry": "DE" }
+      },
+      "directApply": false,
+      "skills": "SAP FICO, S/4HANA, New GL, Asset Accounting, CO-PA",
+      "qualifications": "5+ years FICO experience, German C1 minimum"
+    },
+    {
+      "@type": "JobPosting",
+      "@id": "https://gtrec.de/#job-sap-ewm",
+      "title": "SAP EWM Consultant",
+      "identifier": { "@type": "PropertyValue", "name": "GTREC", "value": "SAP-EWM" },
+      "description": "<p>Embedded SAP EWM rollout across three DCs. Wave management, slotting, RF, integration with TM. Long-running engagement.</p><ul><li>4+ years EWM</li><li>S/4HANA EWM</li><li>German C1</li><li>Remote</li></ul>",
+      "datePosted": "2026-01-01",
+      "validThrough": "2026-12-31",
+      "employmentType": ["CONTRACTOR", "FULL_TIME"],
+      "hiringOrganization": { "@id": "https://gtrec.de/#organization" },
+      "jobLocationType": "TELECOMMUTE",
+      "applicantLocationRequirements": { "@type": "Country", "name": "Germany" },
+      "jobLocation": { "@type": "Place", "address": { "@type": "PostalAddress", "addressCountry": "DE" } },
+      "skills": "SAP EWM, S/4HANA EWM, Wave Management, Slotting, RF, TM integration",
+      "qualifications": "4+ years EWM, German C1"
+    },
+    {
+      "@type": "JobPosting",
+      "@id": "https://gtrec.de/#job-sap-sd",
+      "title": "SAP SD Consultant",
+      "identifier": { "@type": "PropertyValue", "name": "GTREC", "value": "SAP-SD" },
+      "description": "<p>Order-to-cash redesign, pricing, output management, EDI. Cross-module work with MM and FI on a complex retail account.</p><ul><li>5+ years SD</li><li>S/4HANA</li><li>German C1</li><li>Remote</li></ul>",
+      "datePosted": "2026-01-01",
+      "validThrough": "2026-12-31",
+      "employmentType": ["CONTRACTOR", "FULL_TIME"],
+      "hiringOrganization": { "@id": "https://gtrec.de/#organization" },
+      "jobLocationType": "TELECOMMUTE",
+      "applicantLocationRequirements": { "@type": "Country", "name": "Germany" },
+      "jobLocation": { "@type": "Place", "address": { "@type": "PostalAddress", "addressCountry": "DE" } },
+      "skills": "SAP SD, Order-to-Cash, Pricing, Output Management, EDI",
+      "qualifications": "5+ years SD, German C1"
+    },
+    {
+      "@type": "JobPosting",
+      "@id": "https://gtrec.de/#job-sap-pp",
+      "title": "SAP PP Consultant",
+      "identifier": { "@type": "PropertyValue", "name": "GTREC", "value": "SAP-PP" },
+      "description": "<p>Production planning and shop-floor execution. Discrete and process manufacturing. PP-DS exposure a plus.</p><ul><li>4+ years PP</li><li>S/4HANA</li><li>German C1</li><li>Remote</li></ul>",
+      "datePosted": "2026-01-01",
+      "validThrough": "2026-12-31",
+      "employmentType": ["CONTRACTOR", "FULL_TIME"],
+      "hiringOrganization": { "@id": "https://gtrec.de/#organization" },
+      "jobLocationType": "TELECOMMUTE",
+      "applicantLocationRequirements": { "@type": "Country", "name": "Germany" },
+      "jobLocation": { "@type": "Place", "address": { "@type": "PostalAddress", "addressCountry": "DE" } },
+      "skills": "SAP PP, S/4HANA, PP-DS, Discrete Manufacturing, Process Manufacturing",
+      "qualifications": "4+ years PP, German C1"
+    },
+    {
+      "@type": "JobPosting",
+      "@id": "https://gtrec.de/#job-sap-mm",
+      "title": "SAP MM Consultant",
+      "identifier": { "@type": "PropertyValue", "name": "GTREC", "value": "SAP-MM" },
+      "description": "<p>Procure-to-pay, inventory management, classic and embedded scenarios. Integration with SRM or Ariba a bonus.</p><ul><li>4+ years MM</li><li>S/4HANA</li><li>German C1</li><li>Remote</li></ul>",
+      "datePosted": "2026-01-01",
+      "validThrough": "2026-12-31",
+      "employmentType": ["CONTRACTOR", "FULL_TIME"],
+      "hiringOrganization": { "@id": "https://gtrec.de/#organization" },
+      "jobLocationType": "TELECOMMUTE",
+      "applicantLocationRequirements": { "@type": "Country", "name": "Germany" },
+      "jobLocation": { "@type": "Place", "address": { "@type": "PostalAddress", "addressCountry": "DE" } },
+      "skills": "SAP MM, Procure-to-Pay, Inventory Management, SRM, Ariba",
+      "qualifications": "4+ years MM, German C1"
+    }
+  ]
+}
+</script>
+
+<!-- ── Structured data: FAQ (programmatic SEO — long-tail queries) ── -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How much does a custom booking app cost from GTREC?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pricing depends on scope, but GTREC builds fixed-scope booking apps for owner-run businesses at a fraction of agency rates. Most single-shop deployments are quoted as a one-time build fee plus a small monthly hosting cost. Book a free consultation through gtrec.de to get a specific number for your shop."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the GTREC booking app work for hair salons, barbershops and beauty studios?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The booking app is built for any appointment-based business — hair salons, barbershops, beauty studios, nail bars, massage and physiotherapy clinics, tattoo studios and similar. Multi-staff calendars, per-stylist schedules, service durations and waitlists are all built in."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can the booking app handle multiple locations under one shop?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The app supports multi-location shops natively. Each location has its own address, working hours and staff roster, and customers see the right slots for the location they book."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the GTREC booking app GDPR-compliant?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Users can view, export and delete their own data from inside the app without contacting support. Shops only see data for their own bookings. Marketing emails are opt-in, lawful basis under GDPR Article 6 is documented per data category, and full erasure happens within 30 days of a request."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I try the booking app before paying?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The customer side of the booking app is publicly accessible at gtrec.de/book — anyone can book a fake appointment. To see the staff dashboard and admin panel, book a free consultation through this page and you will receive demo keys for a guided walkthrough."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does GTREC place SAP FICO, EWM, SD, PP and MM consultants in Germany?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. GTREC is actively hiring SAP FICO, EWM, SD, PP, MM and adjacent module consultants for German-speaking remote roles. HCM/SuccessFactors, BW/4HANA, ABAP, Basis, BTP and CPI candidates can also send their profile and will be routed to matching briefs."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does GTREC place IT and SaaS sales talent in Greece and Albania?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. GTREC places developers, IT consultants and B2B SaaS sales hires (AE, SDR, CSM and sales leadership) across Greece and Albania as well as Germany, working in English, German and Greek."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is GTREC called \"a recruiter that codes\"?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Because the same person who builds the software also runs the recruitment. That means SAP and IT candidates are evaluated by someone who can read their work, and software clients get a build partner who actually understands the operational side of their business."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is restaurant QR ordering and does GTREC build it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Restaurant QR ordering lets guests scan a code at the table, order and pay from their phone, with tickets going to the kitchen in real time. GTREC builds it for owner-run restaurants with multilingual menus included — typical use cases are Greek tavernas, German restaurants and beach bars."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I book a consultation with GTREC?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Email gt@gtrec.de or call +49 157 8143 1880. A short call (15–30 min) covers your use case, gives you demo keys for the staff and admin panels of the booking app if relevant, and ends with a clear next step — quote, sample roles, or a no for which I will explain why."
+      }
+    }
+  ]
+}
+</script>
+
+<!-- ── Structured data: BreadcrumbList ─────────────────────────────── -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://gtrec.de/" },
+    { "@type": "ListItem", "position": 2, "name": "Services", "item": "https://gtrec.de/#services" },
+    { "@type": "ListItem", "position": 3, "name": "Booking App", "item": "https://gtrec.de/#booking" },
+    { "@type": "ListItem", "position": 4, "name": "Open Roles", "item": "https://gtrec.de/#roles" },
+    { "@type": "ListItem", "position": 5, "name": "FAQ", "item": "https://gtrec.de/#faq" },
+    { "@type": "ListItem", "position": 6, "name": "Contact", "item": "https://gtrec.de/#contact" }
+  ]
+}
+</script>
+
 <style>
   :root{
     /* booking app palette, one source of truth */
@@ -334,6 +692,62 @@
   .fade.d3{animation-delay:.24s}
   .fade.d4{animation-delay:.32s}
   @keyframes fade{to{opacity:1;transform:none}}
+
+  /* FAQ */
+  .faq-list{
+    display:grid; gap:10px;
+    max-width:880px; margin-top:8px;
+  }
+  .faq-item{
+    background:var(--cardBg);
+    border:1px solid var(--line);
+    border-radius:14px;
+    overflow:hidden;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .faq-item[open]{
+    border-color:rgba(58,27,177,0.25);
+    box-shadow:0 10px 30px -22px rgba(58,27,177,0.4);
+  }
+  .faq-item summary{
+    list-style:none;
+    cursor:pointer;
+    padding:18px 22px;
+    display:flex; align-items:center; justify-content:space-between; gap:18px;
+    font-weight:500; font-size:16px; letter-spacing:-.005em;
+    color:var(--ink);
+  }
+  .faq-item summary::-webkit-details-marker{display:none}
+  .faq-item summary:hover{color:var(--purple)}
+  .faq-chev{
+    color:var(--mu); font-size:22px; line-height:1;
+    transition:transform .2s, color .2s;
+    flex-shrink:0;
+  }
+  .faq-item[open] .faq-chev{
+    transform:rotate(45deg);
+    color:var(--purple);
+  }
+  .faq-body{
+    padding:0 22px 20px;
+    font-size:14.5px;
+    line-height:1.65;
+    color:#3a3a44;
+  }
+  .faq-body p{margin:0}
+  @media (max-width:560px){
+    .faq-item summary{padding:16px 18px;font-size:15px}
+    .faq-body{padding:0 18px 18px;font-size:14px}
+  }
+
+  /* Hero note (consultation line) */
+  .hero-note a:hover{text-decoration:underline}
+
+  /* Visually hidden (for screen-reader-only SEO labels) */
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
 </style>
 </head>
 <body>
@@ -344,15 +758,16 @@
       <span class="brand-mark">GTREC<span class="dot">.</span></span>
       <span class="brand-sub">Since 2021</span>
     </a>
-    <nav class="menu">
+    <nav class="menu" aria-label="Primary">
       <a href="#services">Services</a>
       <a href="#booking">Booking app</a>
       <a href="#roles">Open roles</a>
+      <a href="#faq">FAQ</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
     </nav>
     <a class="btn" href="#contact">
-      Try the booking app <span class="arr">→</span>
+      Book a consultation <span class="arr">→</span>
     </a>
   </div>
 </header>
@@ -369,6 +784,7 @@
         <h1 class="title fade d1">
           Small software,<br>
           <em>seriously</em> built.
+          <span class="sr-only"> — Custom booking app, restaurant QR ordering, e-shop development, and SAP, IT and SaaS sales recruitment across Germany, Greece and Albania.</span>
         </h1>
         <p class="lede fade d2">
           GTREC builds booking apps, restaurant QR ordering and e-shops for owner-run businesses,
@@ -376,9 +792,13 @@
           One person, two trades, fewer middlemen.
         </p>
         <div class="hero-ctas fade d3">
-          <a class="btn" href="#booking">See the booking app <span class="arr">→</span></a>
-          <a class="btn btn-ghost" href="#contact">Get in touch</a>
+          <a class="btn" href="/book" rel="nofollow">Try the live booking demo <span class="arr">→</span></a>
+          <a class="btn btn-ghost" href="#contact">Book a consultation</a>
         </div>
+        <p class="hero-note fade d3" style="font-size:13px;color:var(--mu);margin-top:14px;max-width:560px">
+          The customer side is open at <a href="/book" style="color:var(--purple);font-weight:500">gtrec.de/book</a>.
+          For the <b>staff and admin panel keys</b>, book a free 15-minute consultation below.
+        </p>
       </div>
       <aside class="hero-side fade d4">
         <b>What I do, in one line each</b>
@@ -475,8 +895,8 @@
       </div>
 
       <div class="preview-cta">
-        <a class="btn btn-light" href="#contact">Try it for your shop <span class="arr">→</span></a>
-        <a class="btn btn-outline" href="#contact">Ask for a walkthrough</a>
+        <a class="btn btn-light" href="/book" rel="nofollow">Try the live booking demo <span class="arr">→</span></a>
+        <a class="btn btn-outline" href="#contact">Book a consultation for admin keys</a>
       </div>
     </div>
   </section>
@@ -644,31 +1064,100 @@
     </div>
   </section>
 
+  <section id="faq">
+    <div class="section-head">
+      <div>
+        <div class="mono">§ 06 · FAQ</div>
+        <h2>Frequently asked questions.</h2>
+      </div>
+      <p>The short answers. For specifics, book a consultation — most questions get a clearer answer once I know your shop.</p>
+    </div>
+
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary><span>How much does a custom booking app from GTREC cost?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Pricing depends on scope, but most single-shop deployments are a one-time build fee plus a small monthly hosting cost. Multi-location and custom workflows are quoted individually. Book a free consultation to get a specific number.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>Does the booking app work for hair salons, barbershops and beauty studios?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Yes. The app is built for any appointment-based business — hair salons, barbershops, beauty studios, nail bars, massage and physiotherapy clinics, tattoo studios and similar. Multi-staff calendars, per-stylist schedules, service durations and waitlists are all built in.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>Can the booking app handle multiple locations under one shop?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Yes. Each location has its own address, working hours and staff roster. Customers see the right slots for the location they book. Owners see all locations from one dashboard.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>Is the booking app GDPR-compliant?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Yes. Users can view, export and delete their own data from inside the app without contacting support. Shops only see data for their own bookings. Marketing is opt-in. Lawful basis under GDPR Article 6 is documented per data category, and full erasure happens within 30 days.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>Can I try the booking app before paying anything?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Yes. The customer side is publicly accessible at <a href="/book" style="color:var(--purple);font-weight:500">gtrec.de/book</a> — anyone can book a fake appointment. To see the staff dashboard and admin panel, book a free 15-minute consultation and you will receive demo keys for a guided walkthrough during the call.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>Does GTREC place SAP FICO, EWM, SD, PP and MM consultants in Germany?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Yes. Actively hiring for FICO, EWM, SD, PP, MM and adjacent modules — German-speaking, remote, EU-based. HCM/SuccessFactors, BW/4HANA, ABAP, Basis, BTP and CPI candidates can also send their profile and will be routed to matching briefs.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>Does GTREC place IT and SaaS sales talent in Greece and Albania?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Yes. Developers, IT consultants and B2B SaaS sales hires (AE, SDR, CSM and sales leadership) across Greece, Albania and Germany. Working languages: English, German, Greek.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>Why is GTREC called &ldquo;a recruiter that codes&rdquo;?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Because the same person who builds the software also runs the recruitment. SAP and IT candidates are evaluated by someone who can actually read their work. Software clients get a build partner who understands the operational side of their business.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>What is restaurant QR ordering and does GTREC build it?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Restaurant QR ordering lets guests scan a code at the table, order and pay from their phone. Tickets go to the kitchen in real time. Multilingual menus included. Typical use cases: Greek tavernas, German restaurants, beach bars and seasonal spots in Albania.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary><span>How do I book a consultation?</span><span class="faq-chev">+</span></summary>
+        <div class="faq-body"><p>Email <a href="mailto:gt@gtrec.de?subject=Booking%20app%20consultation%20%E2%80%94%20demo%20keys%20request" style="color:var(--purple);font-weight:500">gt@gtrec.de</a> or call <a href="tel:+4915781431880" style="color:var(--purple);font-weight:500">+49 157 8143 1880</a>. A short call (15&ndash;30 min) covers your use case, gives you demo keys for the staff and admin panel if relevant, and ends with a clear next step.</p></div>
+      </details>
+    </div>
+  </section>
+
   <section id="contact">
     <div class="contact">
       <div>
-        <div class="mono" style="color:#9a96ad">§ 06 · Get in touch</div>
-        <h2>Want to try the booking app? <em>Just visit gtrec.de/book and write to me for the keys to the admin panel.</em></h2>
-        <p>Tell me what your shop does and how many staff you have. I will set you up with a working demo, on your domain or my domain, in an hour.</p>
+        <div class="mono" style="color:#9a96ad">§ 07 · Get in touch</div>
+        <h2>Two ways in. <em>Try the demo, then book a consultation for the admin keys.</em></h2>
+        <p>Visit <a href="/book" style="color:var(--paper);text-decoration:underline">gtrec.de/book</a> to book a fake appointment as a customer. For the staff dashboard and admin panel — multi-location setup, services, calendar, analytics — book a free 15-minute consultation. I will set you up with working demo keys during the call.</p>
       </div>
       <div class="contact-grid">
-        <a href="mailto:gt@gtrec.de">
+        <a href="/book" rel="nofollow">
           <div>
-            <div class="k">Email</div>
+            <div class="k">Try the demo</div>
+            <div class="v">gtrec.de/book</div>
+          </div>
+          <span class="arr">→</span>
+        </a>
+        <a href="mailto:gt@gtrec.de?subject=Booking%20app%20consultation%20%E2%80%94%20demo%20keys%20request&body=Hi%20GT%2C%0A%0AI%27d%20like%20to%20book%20a%20consultation%20to%20see%20the%20staff%20and%20admin%20panel.%0A%0AMy%20shop%20does%3A%20%0AHow%20many%20staff%20we%20have%3A%20%0ALocations%3A%20%0APreferred%20call%20time%20(your%20timezone)%3A%20%0A%0AThanks%2C%0A">
+          <div>
+            <div class="k">Book a consultation</div>
             <div class="v">gt@gtrec.de</div>
           </div>
           <span class="arr">→</span>
         </a>
         <a href="tel:+4915781431880">
           <div>
-            <div class="k">Phone</div>
+            <div class="k">Or call directly</div>
             <div class="v">+49 157 8143 1880</div>
           </div>
           <span class="arr">→</span>
         </a>
         <a href="mailto:gt@gtrec.de?subject=SAP%20role%20application">
           <div>
-            <div class="k">For Recruitment</div>
+            <div class="k">For SAP / IT recruitment</div>
             <div class="v">Send CV directly</div>
           </div>
           <span class="arr">→</span>
