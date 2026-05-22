@@ -594,6 +594,7 @@ function serveStaff(file) {
 // Root → GTREC marketing landing page. The booking app's own index.html
 // remains reachable via the static fallback if you ever link to it directly.
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public-landing', 'index.html')));
+app.get('/home', servePublic('index.html'));
 app.get('/login',       servePublic('login.html'));
 app.get('/forgot-password', servePublic('forgot-password.html'));
 app.get('/reset-password',  servePublic('reset-password.html'));
