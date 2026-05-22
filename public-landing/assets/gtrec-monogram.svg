@@ -4,9 +4,24 @@
   <rect width="256" height="256" rx="48" ry="48" fill="#0a0a0d"/>
 
   <!-- horizon lines behind the G -->
-  <line x1="44"  y1="178" x2="212" y2="178" stroke="#7CD4D4" stroke-width="2" opacity="0.85" stroke-linecap="round"/>
-  <line x1="72"  y1="192" x2="184" y2="192" stroke="#4FB3B3" stroke-width="1.2" opacity="0.55" stroke-linecap="round"/>
-  <line x1="92"  y1="204" x2="164" y2="204" stroke="#4FB3B3" stroke-width="0.8" opacity="0.3" stroke-linecap="round"/>
+  <line x1="44"  y1="178" x2="212" y2="178" stroke="#7CD4D4" stroke-width="2" opacity="0.85" stroke-linecap="round">
+    <animate attributeName="x1" values="44;42;44" dur="3s" repeatCount="indefinite" />
+    <animate attributeName="x2" values="212;210;212" dur="3s" repeatCount="indefinite" />
+    <animate attributeName="y1" values="178;176;178" dur="3s" repeatCount="indefinite" />
+    <animate attributeName="y2" values="178;176;178" dur="3s" repeatCount="indefinite" />
+  </line>
+  <line x1="72"  y1="192" x2="184" y2="192" stroke="#4FB3B3" stroke-width="1.2" opacity="0.55" stroke-linecap="round">
+    <animate attributeName="x1" values="72;70;72" dur="2.6s" repeatCount="indefinite" />
+    <animate attributeName="x2" values="184;182;184" dur="2.6s" repeatCount="indefinite" />
+    <animate attributeName="y1" values="192;190;192" dur="2.6s" repeatCount="indefinite" />
+    <animate attributeName="y2" values="192;190;192" dur="2.6s" repeatCount="indefinite" />
+  </line>
+  <line x1="92"  y1="204" x2="164" y2="204" stroke="#4FB3B3" stroke-width="0.8" opacity="0.3" stroke-linecap="round">
+    <animate attributeName="x1" values="92;94;92" dur="2.2s" repeatCount="indefinite" />
+    <animate attributeName="x2" values="164;166;164" dur="2.2s" repeatCount="indefinite" />
+    <animate attributeName="y1" values="204;202;204" dur="2.2s" repeatCount="indefinite" />
+    <animate attributeName="y2" values="204;202;204" dur="2.2s" repeatCount="indefinite" />
+  </line>
 
   <!-- the G -->
   <path d="M 178 92
@@ -21,7 +36,15 @@
         stroke-linejoin="round"/>
 
   <!-- a gull, top right -->
-  <path d="M 184 60 C 190 52, 196 50, 200 58 C 204 50, 210 52, 216 60"
-        fill="none" stroke="#7CD4D4" stroke-width="3"
-        stroke-linecap="round" stroke-linejoin="round"/>
+  <g>
+    <path d="M 184 60 C 190 52, 196 50, 200 58 C 204 50, 210 52, 216 60"
+          fill="none" stroke="#7CD4D4" stroke-width="3"
+          stroke-linecap="round" stroke-linejoin="round"/>
+    <animateTransform attributeName="transform" type="translate"
+                      values="0 0; -1 -2; 1 -2; 0 0"
+                      dur="1.2s" repeatCount="indefinite" />
+    <animateTransform attributeName="transform" type="rotate"
+                      values="0 0 56; 4 0 56; -4 0 56; 0 0 56"
+                      dur="1.3s" repeatCount="indefinite" additive="sum" />
+  </g>
 </svg>
