@@ -135,7 +135,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://gtrec.de/#bookingapp",
       "name": "GTREC Booking App",
-      "operatingSystem": "Web, iOS, Android",
+      "operatingSystem": "Web",
       "applicationCategory": "BusinessApplication",
       "applicationSubCategory": "AppointmentBooking",
       "url": "https://gtrec.de/book",
@@ -155,14 +155,7 @@
         "GDPR-compliant data export and deletion",
         "Greek and English interface"
       ],
-      "softwareVersion": "2026.1",
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "5",
-        "ratingCount": "12",
-        "bestRating": "5",
-        "worstRating": "1"
-      }
+      "softwareVersion": "2026.1"
     }
   ]
 }
@@ -477,6 +470,7 @@
   .marquee-rule{
     margin-top:60px;border-top:1px solid var(--line);padding-top:14px;
     display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;
+    overflow:hidden;white-space:nowrap;
   }
 
   /* SECTIONS */
@@ -750,7 +744,6 @@
   }
 
   /* ── Animation 7: marquee ticker ────────────────────────────────── */
-  .marquee-rule{overflow:hidden;white-space:nowrap}
   .marquee-inner{
     display:inline-flex;gap:0;
     animation:marquee 28s linear infinite;
@@ -941,7 +934,7 @@
       </aside>
     </div>
 
-    <div class="marquee-rule" style="border-top:1px solid var(--line);padding-top:14px;margin-top:60px">
+    <div class="marquee-rule">
       <div class="marquee-inner" aria-hidden="true">
         <span class="item">Independent studio</span><span class="sep">·</span>
         <span class="item">Since 2021</span><span class="sep">·</span>
@@ -1280,7 +1273,7 @@
       <div>
         <div class="mono" style="color:#9a96ad">§ 07 · Get in touch</div>
         <h2>Two ways in. <em>Try the demo, then book a consultation for the admin keys.</em></h2>
-        <p>Visit <a href="/book" style="color:var(--paper);text-decoration:underline">gtrec.de/book</a> to book a customer demo appointment. To explore the staff dashboard and admin panel, including multi location setup, services, calendar management, and analytics, book a free 15 minute consultation. During the call, I will provide fully working demo keys so you can test everything yourself. </p>
+        <p>Visit <a href="/book" style="color:var(--paper);text-decoration:underline">gtrec.de/book</a> to book a customer demo appointment. To explore the staff dashboard and admin panel, including multi location setup, services, calendar management, and analytics, book a free 15-minute consultation. During the call, I will provide fully working demo keys so you can test everything yourself.</p>
       </div>
       <div class="contact-grid">
         <a href="/book" rel="nofollow">
@@ -1544,16 +1537,16 @@
 
   function burst(len, ok) {
     const tipY = HAIR_BASE - len;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 24; i++) {
       g.particles.push({
-        x: HEAD_CX + (Math.random() - .5) * HAIR_W * 1.8,
+        x: HEAD_CX + (Math.random() - .5) * 20,
         y: tipY,
-        vx: (Math.random() - .5) * 4,
-        vy: -Math.random() * 4 - .5,
+        vx: (Math.random() - .5) * 5,
+        vy: -Math.random() * 5 - .5,
         life: 1,
         col: ok ? P.ok : P.er,
         w: 1.5 + Math.random() * 2,
-        h: 4 + Math.random() * 5,
+        h: 4 + Math.random() * 6,
       });
     }
   }
@@ -1590,6 +1583,35 @@
       ctx.fill();
     });
 
+    // ── Beard ────────────────────────────────────────────────────
+    const bTopY = HEAD_CY + 5,  bBotY = HEAD_CY + HEAD_R * 0.94;
+    const bTopW = 40,           bBotW = 14;
+    ctx.beginPath();
+    ctx.moveTo(HEAD_CX - bTopW, bTopY);
+    ctx.bezierCurveTo(
+      HEAD_CX - bTopW * 1.06, bTopY + (bBotY - bTopY) * 0.52,
+      HEAD_CX - bBotW * 1.1,  bBotY - 4,
+      HEAD_CX,                 bBotY + 3
+    );
+    ctx.bezierCurveTo(
+      HEAD_CX + bBotW * 1.1,  bBotY - 4,
+      HEAD_CX + bTopW * 1.06, bTopY + (bBotY - bTopY) * 0.52,
+      HEAD_CX + bTopW,        bTopY
+    );
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(20,9,2,.8)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 0.55; ctx.lineCap = 'round';
+    for (let i = 0; i < 11; i++) {
+      const t  = i / 10;
+      const bx = HEAD_CX - bTopW * 0.9 + bTopW * 1.8 * t;
+      const ex = HEAD_CX + (bx - HEAD_CX) * (bBotW / bTopW) * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(bx, bTopY + 2);
+      ctx.quadraticCurveTo(bx * 0.45 + ex * 0.55, bTopY + (bBotY - bTopY) * 0.62, ex, bBotY - 2);
+      ctx.stroke();
+    }
+
     // eyes
     [[-15, -7], [15, -7]].forEach(([ex, ey]) => {
       ctx.beginPath();
@@ -1603,7 +1625,7 @@
     });
 
     // eyebrows
-    ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.strokeStyle = '#3a2010';
+    ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.strokeStyle = '#1a0c04';
     [[-15, -17], [15, -17]].forEach(([bx, by]) => {
       ctx.beginPath();
       const tilt = mood === 'sad' ? 3 : mood === 'happy' ? -2 : 0;
@@ -1612,43 +1634,100 @@
       ctx.stroke();
     });
 
-    // mouth
+    // ── Mustache ─────────────────────────────────────────────────
+    const mY = HEAD_CY + 12;
+    ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.strokeStyle = '#14080100';
+    ctx.strokeStyle = 'rgba(18,8,1,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(HEAD_CX, mY + 2);
+    ctx.bezierCurveTo(HEAD_CX - 3, mY - 1, HEAD_CX - 8, mY - 4, HEAD_CX - 13, mY + 1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(HEAD_CX, mY + 2);
+    ctx.bezierCurveTo(HEAD_CX + 3, mY - 1, HEAD_CX + 8, mY - 4, HEAD_CX + 13, mY + 1);
+    ctx.stroke();
+
+    // mouth (drawn last, over beard + mustache)
     ctx.strokeStyle = '#5a3010'; ctx.lineWidth = 1.8;
     ctx.beginPath();
     if (mood === 'happy') {
-      ctx.arc(HEAD_CX, HEAD_CY + 20, 11, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.arc(HEAD_CX, HEAD_CY + 22, 10, 0.1 * Math.PI, 0.9 * Math.PI);
     } else if (mood === 'sad') {
-      ctx.arc(HEAD_CX, HEAD_CY + 34, 11, 1.1 * Math.PI, 1.9 * Math.PI);
+      ctx.arc(HEAD_CX, HEAD_CY + 35, 10, 1.1 * Math.PI, 1.9 * Math.PI);
     } else {
-      ctx.moveTo(HEAD_CX - 9, HEAD_CY + 20);
-      ctx.quadraticCurveTo(HEAD_CX, HEAD_CY + 23, HEAD_CX + 9, HEAD_CY + 20);
+      ctx.moveTo(HEAD_CX - 8, HEAD_CY + 22);
+      ctx.quadraticCurveTo(HEAD_CX, HEAD_CY + 24, HEAD_CX + 8, HEAD_CY + 22);
     }
     ctx.stroke();
   }
 
   function drawHair() {
     const len = g.hairLen;
-    if (len < 1) return;
-    const hx = HEAD_CX - HAIR_W / 2;
-    const hy = HAIR_BASE - len;
+    if (len < 2) return;
     const inZone = g.phase === 'growing' && len >= g.pMin && len <= g.pMax;
 
-    if (inZone) { ctx.shadowColor = P.ok; ctx.shadowBlur = 14; }
+    // rootY: the crown of the head. The head ellipse is drawn on top so the
+    // spike bases are clipped naturally into the scalp — no floating hair.
+    const rootY = HAIR_BASE;
 
-    const hg = ctx.createLinearGradient(hx, 0, hx + HAIR_W, 0);
-    hg.addColorStop(0,   inZone ? '#133d13' : P.hair);
-    hg.addColorStop(0.45, inZone ? '#1f6b1f' : P.hairHi);
-    hg.addColorStop(1,   inZone ? '#133d13' : P.hair);
-    ctx.fillStyle = hg;
-    ctx.fillRect(hx, hy, HAIR_W, len);
+    // Draw one spike. rootXoff = x offset of base center from HEAD_CX,
+    // rootW = base width, tipXoff = x offset of tip, hFrac = height as
+    // fraction of full len (so outer spikes are shorter than the center one).
+    function drawSpike(rootXoff, rootW, tipXoff, hFrac) {
+      const rX = HEAD_CX + rootXoff;
+      const tX = HEAD_CX + tipXoff;
+      const tY = rootY - len * hFrac;
+      const h  = rootY - tY;
+      if (h < 1) return;
+
+      // Spike silhouette: two bezier sides meeting at a sharp tip
+      ctx.beginPath();
+      ctx.moveTo(rX - rootW / 2, rootY);
+      ctx.bezierCurveTo(
+        rX - rootW * 0.55, rootY - h * 0.30,
+        tX - 5,            tY    + h * 0.18,
+        tX, tY
+      );
+      ctx.bezierCurveTo(
+        tX + 5,            tY    + h * 0.18,
+        rX + rootW * 0.55, rootY - h * 0.30,
+        rX + rootW / 2, rootY
+      );
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(rX, rootY, tX, tY);
+      grad.addColorStop(0,    inZone ? '#0d3a0d' : '#1c0d03');
+      grad.addColorStop(0.45, inZone ? '#2e8a2e' : '#3e2008');
+      grad.addColorStop(1,    inZone ? '#155015' : '#100801');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Single highlight strand down the middle of the spike
+      ctx.beginPath();
+      ctx.moveTo(rX - rootW * 0.06, rootY - h * 0.08);
+      ctx.quadraticCurveTo(tX - 1.5, rootY - h * 0.62, tX - 0.5, tY + h * 0.07);
+      ctx.strokeStyle = inZone ? 'rgba(100,215,100,.28)' : 'rgba(255,255,255,.09)';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    // ── Outer back spikes (drawn first so they sit behind everything) ─
+    if (inZone) { ctx.shadowColor = P.ok; ctx.shadowBlur = 8; }
+    drawSpike(-38, 11, -52, 0.48);
+    drawSpike( 38, 11,  52, 0.48);
     ctx.shadowBlur = 0;
 
-    // strand lines
-    ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = .5;
-    for (let i = 1; i < 5; i++) {
-      const lx = hx + i * HAIR_W / 5;
-      ctx.beginPath(); ctx.moveTo(lx, hy); ctx.lineTo(lx, HAIR_BASE); ctx.stroke();
-    }
+    // ── Inner mid spikes ──────────────────────────────────────────
+    if (inZone) { ctx.shadowColor = P.ok; ctx.shadowBlur = 14; }
+    drawSpike(-20, 14, -28, 0.76);
+    drawSpike( 20, 14,  28, 0.76);
+    ctx.shadowBlur = 0;
+
+    // ── Center spike — tallest, drawn last so it sits on top ─────
+    if (inZone) { ctx.shadowColor = P.ok; ctx.shadowBlur = 22; }
+    drawSpike(0, 17, 0, 1.00);
+    ctx.shadowBlur = 0;
   }
 
   function drawRuler() {
@@ -1682,7 +1761,7 @@
   function drawScissors() {
     if (g.phase !== 'growing') return;
     const tipY   = HAIR_BASE - g.hairLen;
-    const sx     = HEAD_CX + HAIR_W / 2 + 18;
+    const sx     = HEAD_CX + 32;           // right of center spike
     const inZone = g.hairLen >= g.pMin && g.hairLen <= g.pMax;
     const col    = inZone ? '#4ade80' : 'rgba(255,255,255,.65)';
 
@@ -1694,11 +1773,11 @@
     ctx.fillText('✂', sx - 10, tipY + 7);
     ctx.shadowBlur = 0;
 
-    // dashed guide line
+    // dashed guide line from center spike tip to scissors
     ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
     ctx.strokeStyle = inZone ? 'rgba(74,222,128,.35)' : 'rgba(255,255,255,.12)';
     ctx.beginPath();
-    ctx.moveTo(HEAD_CX + HAIR_W / 2, tipY);
+    ctx.moveTo(HEAD_CX + 9, tipY);
     ctx.lineTo(sx - 12, tipY);
     ctx.stroke();
     ctx.setLineDash([]);

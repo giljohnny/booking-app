@@ -371,7 +371,7 @@ app.locals.recordError = recordError;
 
 // Liveness check — does the process answer? Used by Render's healthcheck.
 app.get('/api/health', async (req, res) => {
-  res.json({ ok: true, uptime: Math.round(process.uptime()), env: { SHOP_ID: !!process.env.SHOP_ID, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY, SESSION_SECRET: !!process.env.SESSION_SECRET, DATABASE_URL: !!process.env.DATABASE_URL, APP_URL: process.env.APP_URL || null } });
+  res.json({ ok: true, uptime: Math.round(process.uptime()), env: { SHOP_ID: !!process.env.SHOP_ID, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY, SESSION_SECRET: !!process.env.SESSION_SECRET, DATABASE_URL: !!process.env.DATABASE_URL, APP_URL: !!process.env.APP_URL} });
 });
 
 // Readiness check — does the DB respond? Use this for deeper monitors
@@ -383,7 +383,7 @@ app.get('/api/ready', async (req, res) => {
     res.json({ ok: true });
   } catch (e) {
     recordError('ready_check', e);
-    res.status(503).json({ ok: false, error: String(e.message || e) });
+    res.status(503).json({ ok: false });
   }
 });
 

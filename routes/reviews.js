@@ -108,6 +108,18 @@ router.post('/bookings/mine/:id/review', requireUser, reviewSubmitLimiter, async
   }
 });
 
+// Public: get latest shop reviews for display on the landing page.
+// Returns up to 6 submitted reviews that have a comment, newest first.
+router.get('/latest', async (req, res) => {
+  try {
+    const reviews = await db.getShopLatestReviews(req.shopId, 6);
+    res.json({ reviews });
+  } catch (e) {
+    console.error('Latest reviews error:', e);
+    res.status(500).json({ error: 'Could not load reviews' });
+  }
+});
+
 // Public: get staff reviews (for display on booking page)
 router.get('/staff/:staffId/reviews', async (req, res) => {
   try {
