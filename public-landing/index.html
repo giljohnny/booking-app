@@ -846,6 +846,31 @@
   /* Hero note (consultation line) */
   .hero-note a:hover{text-decoration:underline}
 
+  /* ── Game modal ─────────────────────────────────────────────────── */
+  .game-wrap{
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    position:relative;
+  }
+  #snipCanvas{
+    border-radius:18px;
+    max-width:100%;
+    display:block;
+    cursor:pointer;
+    box-shadow:0 0 0 1px rgba(255,255,255,.06),0 32px 80px -20px rgba(10,10,13,.7);
+  }
+  .game-hint{
+    font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(255,255,255,.28);
+  }
+  #gameCloseBtn{
+    position:absolute;top:-40px;right:0;
+    color:rgba(255,255,255,.55);font-size:22px;
+    width:34px;height:34px;border-radius:8px;
+    display:grid;place-items:center;
+    transition:background .15s,color .15s;
+  }
+  #gameCloseBtn:hover{background:rgba(255,255,255,.08);color:#fff}
+
   /* Visually hidden (for screen-reader-only SEO labels) */
   .sr-only{
     position:absolute;width:1px;height:1px;padding:0;margin:-1px;
@@ -897,6 +922,7 @@
         <div class="hero-ctas fade d3">
           <a class="btn" href="/book" rel="nofollow">Try the live booking demo <span class="arr">→</span></a>
           <a class="btn btn-ghost" href="#contact">Book a consultation</a>
+          <button class="btn btn-ghost" id="gameOpenBtn" style="border-style:dashed;font-size:13px" title="Snap & Style — hair snipping mini game">✂ Play</button>
         </div>
         <p class="hero-note fade d3" style="font-size:13px;color:var(--mu);margin-top:14px;max-width:560px">
           The customer side is open at <a href="/book" style="color:var(--purple);font-weight:500">gtrec.de/book</a>.
@@ -1321,6 +1347,14 @@
   </div>
 </div>
 
+<div class="cv-modal" id="gameModal" role="dialog" aria-modal="true" aria-label="Snap &amp; Style mini game">
+  <div class="game-wrap">
+    <button id="gameCloseBtn" aria-label="Close game">×</button>
+    <canvas id="snipCanvas"></canvas>
+    <p class="game-hint">Space or tap · ✂ snap at the right length</p>
+  </div>
+</div>
+
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
 
@@ -1397,7 +1431,20 @@
   function closeModal(){ modal.classList.remove('open'); }
   closeBtn.addEventListener('click', closeModal);
   modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // Game modal
+  const gameModal    = document.getElementById('gameModal');
+  const gameOpenBtn  = document.getElementById('gameOpenBtn');
+  const gameCloseBtn = document.getElementById('gameCloseBtn');
+  function openGame()  { gameModal.classList.add('open');    window._snipGame && window._snipGame.open(); }
+  function closeGame() { gameModal.classList.remove('open'); window._snipGame && window._snipGame.close(); }
+  gameOpenBtn.addEventListener('click', openGame);
+  gameCloseBtn.addEventListener('click', closeGame);
+  gameModal.addEventListener('click', e => { if (e.target === gameModal) closeGame(); });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeModal(); closeGame(); }
+  });
 
   copyBtn.addEventListener('click', async () => {
     try {
@@ -1409,6 +1456,434 @@
       copyBtn.textContent = 'gt@gtrec.de';
     }
   });
+</script>
+
+<script>
+/* ── Snap & Style — hair snipping mini game ─────────────────────── */
+(function () {
+  const canvas = document.getElementById('snipCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  // fixed logical size; CSS scales it on small screens
+  const W = 320, H = 460;
+  canvas.width  = W;
+  canvas.height = H;
+
+  // site palette
+  const P = {
+    bg0:    '#0c0a18', bg1:  '#08070f',
+    purple: '#3a1bb1', purpleGlow: 'rgba(58,27,177,.5)',
+    ok:     '#1d7f3e', okGlow:   'rgba(29,127,62,.45)',
+    er:     '#b3261e',
+    paper:  '#fafaf7', mu: '#6a6a76',
+    hair:   '#231408', hairHi: '#3d2510',
+    skin:   '#f0d0b0', skinSh: '#c9a07a',
+    gold:   '#f59e0b',
+  };
+
+  // ── Layout ───────────────────────────────────────────────────────
+  const HEAD_CX   = W / 2;
+  const HEAD_CY   = H - 108;         // 352
+  const HEAD_R    = 44;
+  const HAIR_BASE = HEAD_CY - HEAD_R + 4;  // 312 — y where hair meets head
+  const HAIR_W    = 26;
+  const MAX_LEN   = 195;             // max logical hair length (px)
+  const RX        = W - 20;          // ruler x centre
+  const RT        = HAIR_BASE - MAX_LEN;   // ruler top y
+  const RH        = MAX_LEN;         // ruler height
+
+  // ── State ────────────────────────────────────────────────────────
+  let g, raf = null;
+
+  function reset() {
+    g = {
+      phase:     'idle',   // idle | growing | paused | gameover
+      hairLen:   0,
+      speed:     0.9,
+      pMin: 72,  pMax: 118,
+      lives:     3,
+      score:     0,
+      round:     1,
+      feedback:  null,     // { text, color, alpha }
+      particles: [],
+      hs: +localStorage.getItem('snipHS') || 0,
+    };
+  }
+
+  function beginRound() {
+    g.phase   = 'growing';
+    g.hairLen = 0;
+    g.speed   = 0.88 + (g.round - 1) * 0.16;
+    const zw  = Math.max(14, 50 - (g.round - 1) * 4);
+    const zc  = 78 + Math.random() * 42;
+    g.pMin    = zc - zw / 2;
+    g.pMax    = zc + zw / 2;
+    g.feedback = null;
+  }
+
+  function doSnip() {
+    if (g.phase !== 'growing') return;
+    g.phase = 'paused';
+    const len = g.hairLen;
+    if (len >= g.pMin && len <= g.pMax) {
+      const acc = 1 - Math.abs(len - (g.pMin + g.pMax) / 2) / ((g.pMax - g.pMin) / 2);
+      const pts = Math.round(10 + acc * 40);
+      g.score  += pts;
+      if (g.score > g.hs) { g.hs = g.score; localStorage.setItem('snipHS', g.hs); }
+      g.feedback = { text: 'Perfect! +' + pts, color: P.ok, alpha: 1 };
+      burst(len, true);
+      g.round++;
+      setTimeout(beginRound, 950);
+    } else {
+      g.lives--;
+      g.feedback = { text: len < g.pMin ? 'Too short!' : 'Too long!', color: P.er, alpha: 1 };
+      burst(len, false);
+      if (g.lives <= 0) setTimeout(() => { g.phase = 'gameover'; }, 850);
+      else setTimeout(beginRound, 950);
+    }
+  }
+
+  function burst(len, ok) {
+    const tipY = HAIR_BASE - len;
+    for (let i = 0; i < 20; i++) {
+      g.particles.push({
+        x: HEAD_CX + (Math.random() - .5) * HAIR_W * 1.8,
+        y: tipY,
+        vx: (Math.random() - .5) * 4,
+        vy: -Math.random() * 4 - .5,
+        life: 1,
+        col: ok ? P.ok : P.er,
+        w: 1.5 + Math.random() * 2,
+        h: 4 + Math.random() * 5,
+      });
+    }
+  }
+
+  // ── Draw helpers ─────────────────────────────────────────────────
+
+  function drawBg() {
+    const grd = ctx.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, P.bg0);
+    grd.addColorStop(1, P.bg1);
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawHead(mood) {
+    // neck
+    ctx.fillStyle = P.skinSh;
+    ctx.fillRect(HEAD_CX - 13, HEAD_CY + HEAD_R - 6, 26, 26);
+
+    // head
+    ctx.beginPath();
+    ctx.ellipse(HEAD_CX, HEAD_CY, HEAD_R, HEAD_R * 1.08, 0, 0, Math.PI * 2);
+    const sg = ctx.createRadialGradient(HEAD_CX - 14, HEAD_CY - 14, 4, HEAD_CX, HEAD_CY, HEAD_R);
+    sg.addColorStop(0, P.skin);
+    sg.addColorStop(1, P.skinSh);
+    ctx.fillStyle = sg;
+    ctx.fill();
+
+    // ears
+    [-1, 1].forEach(s => {
+      ctx.beginPath();
+      ctx.ellipse(HEAD_CX + s * (HEAD_R - 1), HEAD_CY + 2, 7, 10, 0, 0, Math.PI * 2);
+      ctx.fillStyle = P.skinSh;
+      ctx.fill();
+    });
+
+    // eyes
+    [[-15, -7], [15, -7]].forEach(([ex, ey]) => {
+      ctx.beginPath();
+      ctx.ellipse(HEAD_CX + ex, HEAD_CY + ey, 5, 6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#2a1505';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(HEAD_CX + ex + 2, HEAD_CY + ey - 2, 1.8, 1.8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.fill();
+    });
+
+    // eyebrows
+    ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.strokeStyle = '#3a2010';
+    [[-15, -17], [15, -17]].forEach(([bx, by]) => {
+      ctx.beginPath();
+      const tilt = mood === 'sad' ? 3 : mood === 'happy' ? -2 : 0;
+      ctx.moveTo(HEAD_CX + bx - 7, HEAD_CY + by + tilt);
+      ctx.lineTo(HEAD_CX + bx + 7, HEAD_CY + by - tilt);
+      ctx.stroke();
+    });
+
+    // mouth
+    ctx.strokeStyle = '#5a3010'; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    if (mood === 'happy') {
+      ctx.arc(HEAD_CX, HEAD_CY + 20, 11, 0.1 * Math.PI, 0.9 * Math.PI);
+    } else if (mood === 'sad') {
+      ctx.arc(HEAD_CX, HEAD_CY + 34, 11, 1.1 * Math.PI, 1.9 * Math.PI);
+    } else {
+      ctx.moveTo(HEAD_CX - 9, HEAD_CY + 20);
+      ctx.quadraticCurveTo(HEAD_CX, HEAD_CY + 23, HEAD_CX + 9, HEAD_CY + 20);
+    }
+    ctx.stroke();
+  }
+
+  function drawHair() {
+    const len = g.hairLen;
+    if (len < 1) return;
+    const hx = HEAD_CX - HAIR_W / 2;
+    const hy = HAIR_BASE - len;
+    const inZone = g.phase === 'growing' && len >= g.pMin && len <= g.pMax;
+
+    if (inZone) { ctx.shadowColor = P.ok; ctx.shadowBlur = 14; }
+
+    const hg = ctx.createLinearGradient(hx, 0, hx + HAIR_W, 0);
+    hg.addColorStop(0,   inZone ? '#133d13' : P.hair);
+    hg.addColorStop(0.45, inZone ? '#1f6b1f' : P.hairHi);
+    hg.addColorStop(1,   inZone ? '#133d13' : P.hair);
+    ctx.fillStyle = hg;
+    ctx.fillRect(hx, hy, HAIR_W, len);
+    ctx.shadowBlur = 0;
+
+    // strand lines
+    ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = .5;
+    for (let i = 1; i < 5; i++) {
+      const lx = hx + i * HAIR_W / 5;
+      ctx.beginPath(); ctx.moveTo(lx, hy); ctx.lineTo(lx, HAIR_BASE); ctx.stroke();
+    }
+  }
+
+  function drawRuler() {
+    // track
+    ctx.fillStyle = 'rgba(255,255,255,.04)';
+    ctx.fillRect(RX - 4, RT, 8, RH);
+
+    // perfect zone
+    const pTop = RT + RH * (1 - g.pMax / MAX_LEN);
+    const pH   = RH * (g.pMax - g.pMin) / MAX_LEN;
+    ctx.fillStyle = 'rgba(29,127,62,.28)';
+    ctx.fillRect(RX - 4, pTop, 8, pH);
+
+    ctx.strokeStyle = P.ok; ctx.lineWidth = 1.5;
+    [pTop, pTop + pH].forEach(y => {
+      ctx.beginPath(); ctx.moveTo(RX - 9, y); ctx.lineTo(RX + 5, y); ctx.stroke();
+    });
+
+    ctx.font = '8px Geist Mono, monospace';
+    ctx.fillStyle = P.ok; ctx.textAlign = 'right';
+    ctx.fillText('ZONE', RX - 12, pTop + pH / 2 + 3);
+
+    // current position indicator
+    if (g.phase === 'growing' || g.phase === 'paused') {
+      const iy = RT + RH * (1 - Math.min(g.hairLen, MAX_LEN) / MAX_LEN);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(RX, iy, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawScissors() {
+    if (g.phase !== 'growing') return;
+    const tipY   = HAIR_BASE - g.hairLen;
+    const sx     = HEAD_CX + HAIR_W / 2 + 18;
+    const inZone = g.hairLen >= g.pMin && g.hairLen <= g.pMax;
+    const col    = inZone ? '#4ade80' : 'rgba(255,255,255,.65)';
+
+    if (inZone) { ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 16; }
+
+    ctx.font = '20px sans-serif';
+    ctx.fillStyle = col;
+    ctx.textAlign = 'left';
+    ctx.fillText('✂', sx - 10, tipY + 7);
+    ctx.shadowBlur = 0;
+
+    // dashed guide line
+    ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+    ctx.strokeStyle = inZone ? 'rgba(74,222,128,.35)' : 'rgba(255,255,255,.12)';
+    ctx.beginPath();
+    ctx.moveTo(HEAD_CX + HAIR_W / 2, tipY);
+    ctx.lineTo(sx - 12, tipY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawParticles() {
+    g.particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.col;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHUD() {
+    for (let i = 0; i < 3; i++) {
+      ctx.globalAlpha = i < g.lives ? 1 : .15;
+      ctx.font = '14px sans-serif';
+      ctx.fillStyle = '#ef4444';
+      ctx.textAlign = 'left';
+      ctx.fillText('♥', 14 + i * 20, 30);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.textAlign = 'right';
+    ctx.font = '700 22px Geist, Inter, system-ui, sans-serif';
+    ctx.fillStyle = P.paper;
+    ctx.fillText(g.score, W - 14, 30);
+
+    ctx.font = '400 9px Geist Mono, monospace';
+    ctx.fillStyle = P.mu;
+    ctx.fillText('ROUND ' + g.round, W - 14, 44);
+
+    if (g.hs > 0) {
+      ctx.textAlign = 'left';
+      ctx.font = '400 9px Geist Mono, monospace';
+      ctx.fillStyle = P.mu;
+      ctx.fillText('BEST ' + g.hs, 14, 44);
+    }
+  }
+
+  function drawFeedback() {
+    const f = g.feedback;
+    if (!f || f.alpha <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = f.alpha;
+    ctx.textAlign = 'center';
+    ctx.font = '700 23px Geist, Inter, system-ui, sans-serif';
+    ctx.fillStyle = f.color;
+    ctx.shadowColor = f.color;
+    ctx.shadowBlur  = 18;
+    ctx.fillText(f.text, W / 2, H / 2 - 8);
+    ctx.restore();
+    f.alpha -= 0.016;
+  }
+
+  function drawIdle() {
+    ctx.textAlign = 'center';
+    ctx.font = '700 26px Geist, Inter, system-ui, sans-serif';
+    ctx.fillStyle = P.paper;
+    ctx.fillText('Snap & Style ✂', W / 2, 78);
+
+    ctx.font = '400 11px Geist Mono, monospace';
+    ctx.fillStyle = P.mu;
+    ctx.fillText('A HAIR SNIPPING TIMING GAME', W / 2, 100);
+
+    drawHead('neutral');
+
+    // simple zone diagram hint
+    const demoX = HEAD_CX - 60, demoY = 148, demoH = 120, demoW = 12;
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    ctx.fillRect(demoX, demoY, demoW, demoH);
+    ctx.fillStyle = 'rgba(29,127,62,.35)';
+    ctx.fillRect(demoX, demoY + 44, demoW, 36);
+    ctx.strokeStyle = P.ok; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(demoX - 5, demoY + 44); ctx.lineTo(demoX + demoW + 4, demoY + 44); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(demoX - 5, demoY + 80); ctx.lineTo(demoX + demoW + 4, demoY + 80); ctx.stroke();
+    ctx.font = '8px Geist Mono, monospace';
+    ctx.fillStyle = P.ok; ctx.textAlign = 'left';
+    ctx.fillText('← aim here', demoX + demoW + 8, demoY + 65);
+
+    ctx.textAlign = 'center';
+    ctx.font = '400 13.5px Geist, Inter, system-ui, sans-serif';
+    ctx.fillStyle = P.paper;
+    ctx.fillText('Space or tap to start', W / 2, H - 56);
+    ctx.font = '400 11px Geist Mono, monospace';
+    ctx.fillStyle = P.mu;
+    ctx.fillText('SNIP WHEN HAIR HITS THE GREEN ZONE', W / 2, H - 34);
+  }
+
+  function drawGameOver() {
+    ctx.textAlign = 'center';
+    ctx.font = '700 30px Geist, Inter, system-ui, sans-serif';
+    ctx.fillStyle = P.paper;
+    ctx.fillText('Game Over', W / 2, 86);
+
+    ctx.font = '400 11px Geist Mono, monospace';
+    ctx.fillStyle = P.mu;
+    ctx.fillText('REACHED ROUND ' + g.round, W / 2, 110);
+
+    ctx.font = '700 58px Geist, Inter, system-ui, sans-serif';
+    ctx.fillStyle = P.purple;
+    ctx.shadowColor = P.purpleGlow;
+    ctx.shadowBlur  = 28;
+    ctx.fillText(g.score, W / 2, 192);
+    ctx.shadowBlur = 0;
+
+    ctx.font = '400 10px Geist Mono, monospace';
+    ctx.fillStyle = P.mu;
+    ctx.fillText('FINAL SCORE', W / 2, 212);
+
+    if (g.score > 0 && g.score >= g.hs) {
+      ctx.font = '600 14px Geist, Inter, system-ui, sans-serif';
+      ctx.fillStyle = P.gold;
+      ctx.fillText('★ New high score!', W / 2, 240);
+    } else if (g.hs > 0) {
+      ctx.font = '400 12px Geist, Inter, system-ui, sans-serif';
+      ctx.fillStyle = P.mu;
+      ctx.fillText('Best: ' + g.hs, W / 2, 240);
+    }
+
+    drawHead('sad');
+
+    ctx.font = '400 13px Geist, Inter, system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.fillText('Space or tap to try again', W / 2, H - 22);
+  }
+
+  // ── Game loop ────────────────────────────────────────────────────
+
+  function tick() {
+    drawBg();
+
+    if (g.phase === 'idle') {
+      drawIdle();
+    } else if (g.phase === 'gameover') {
+      drawGameOver();
+      drawParticles();
+    } else {
+      const mood = g.feedback
+        ? (g.feedback.color === P.ok ? 'happy' : 'sad')
+        : 'neutral';
+      drawRuler();
+      drawHair();
+      drawHead(mood);
+      drawScissors();
+      drawParticles();
+      drawHUD();
+      drawFeedback();
+
+      if (g.phase === 'growing') {
+        g.hairLen += g.speed;
+        if (g.hairLen >= MAX_LEN) { g.hairLen = MAX_LEN; doSnip(); }
+      }
+    }
+
+    g.particles = g.particles.filter(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.13; p.life -= 0.022;
+      return p.life > 0;
+    });
+
+    raf = requestAnimationFrame(tick);
+  }
+
+  function handleInput() {
+    if      (g.phase === 'idle')     beginRound();
+    else if (g.phase === 'growing')  doSnip();
+    else if (g.phase === 'gameover') { reset(); beginRound(); }
+  }
+
+  canvas.addEventListener('click', handleInput);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); handleInput(); }, { passive: false });
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && document.getElementById('gameModal').classList.contains('open')) {
+      e.preventDefault();
+      handleInput();
+    }
+  });
+
+  window._snipGame = {
+    open()  { reset(); if (!raf) raf = requestAnimationFrame(tick); },
+    close() { if (raf) { cancelAnimationFrame(raf); raf = null; } },
+  };
+})();
 </script>
 </body>
 </html>
