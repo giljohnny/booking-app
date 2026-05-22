@@ -31,26 +31,34 @@
 .idx-section-hero h1 { animation: heroIn .5s .1s ease both; }
 .idx-section-hero p  { animation: heroIn .5s .2s ease both; }
 .idx-section-hero .hero-next { animation: heroIn .5s .3s ease both; }
-.idx-section-logo img { animation: heroIn .6s .1s ease both; }
+.idx-hero-logo { animation: heroIn .6s .35s ease both; }
 @keyframes heroIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
-/* Three full-viewport sections */
+/* Two full-viewport sections */
 .idx-section {
   min-height: calc(100vh - var(--top-h));
   min-height: calc(100svh - var(--top-h));
   display: flex;
   flex-direction: column;
 }
-.idx-section-hero { justify-content: flex-start; padding-top: 1.5rem; }
-.idx-section-logo {
+/* Section 1: text at top, logo pushed to bottom */
+.idx-section-hero {
+  justify-content: space-between;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+.idx-hero-logo {
+  display: none; /* shown by JS once image loads */
   align-items: center;
   justify-content: center;
+  padding-top: 1rem;
 }
-.idx-section-logo img {
-  max-width: 82%;
-  max-height: 55vh;
+.idx-hero-logo img {
+  max-width: 75%;
+  max-height: 30vh;
   object-fit: contain;
   display: block;
+  margin: 0 auto;
 }
 .idx-section-map {
   padding-top: 1.2rem;
@@ -86,38 +94,40 @@
 
 <div class="screen">
 
-  <!-- SECTION 1: eyebrow + headline + tagline + book CTA -->
+  <!-- SECTION 1: eyebrow + headline + tagline + book CTA, logo anchored at bottom -->
   <section class="idx-section idx-section-hero hero">
-    <span class="eyebrow" data-brand="eyebrow">Athens · since 2014</span>
+    <div>
+      <span class="eyebrow" data-brand="eyebrow">Athens · since 2014</span>
 
-    <h1 data-brand="heroHeadline"
-        data-en-html="The art of <em>looking</em><br>your finest"
-        data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
+      <h1 data-brand="heroHeadline"
+          data-en-html="The art of <em>looking</em><br>your finest"
+          data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
 
-    <p data-brand="tagline"
-       data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
-       data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.">Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.</p>
+      <p data-brand="tagline"
+         data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
+         data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.">Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.</p>
 
-    <a href="/book" class="hero-next" id="heroNext" aria-label="Book now">
-      <div style="flex:1;min-width:0">
-        <div class="hn-label" data-brand="ctaLabel"  data-en="Book your visit" data-el="Κλείστε ραντεβού">Κλείστε ραντεβού</div>
-        <div class="hn-when"  data-brand="ctaButton" data-en="Book Now" data-el="Κράτηση τώρα">Κράτηση τώρα</div>
-        <div class="hn-meta"  data-brand="ctaMeta"   data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · σε λιγότερο από ένα λεπτό</div>
-      </div>
-      <div class="hn-arrow" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
-          <path d="M5 12h14M13 5l7 7-7 7"/>
-        </svg>
-      </div>
-    </a>
+      <a href="/book" class="hero-next" id="heroNext" aria-label="Book now">
+        <div style="flex:1;min-width:0">
+          <div class="hn-label" data-brand="ctaLabel"  data-en="Book your visit" data-el="Κλείστε ραντεβού">Κλείστε ραντεβού</div>
+          <div class="hn-when"  data-brand="ctaButton" data-en="Book Now" data-el="Κράτηση τώρα">Κράτηση τώρα</div>
+          <div class="hn-meta"  data-brand="ctaMeta"   data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · σε λιγότερο από ένα λεπτό</div>
+        </div>
+        <div class="hn-arrow" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </div>
+      </a>
+    </div>
+
+    <!-- Logo anchored at the bottom of section 1; hidden until loaded -->
+    <div class="idx-hero-logo" id="logoSection">
+      <img id="heroLogoImg" alt="">
+    </div>
   </section>
 
-  <!-- SECTION 2: logo (hidden until config loads a logoUrl) -->
-  <section class="idx-section idx-section-logo" id="logoSection" style="display:none">
-    <img id="heroLogoImg" alt="" style="display:block">
-  </section>
-
-  <!-- SECTION 3: today's hours + map -->
+  <!-- SECTION 2: today's hours + map -->
   <section class="idx-section idx-section-map">
     <div class="today-block">
       <span class="eyebrow" data-en="Today" data-el="Σήμερα">Σήμερα</span>
