@@ -1583,34 +1583,6 @@
       ctx.fill();
     });
 
-    // ── Beard ────────────────────────────────────────────────────
-    const bTopY = HEAD_CY + 5,  bBotY = HEAD_CY + HEAD_R * 0.94;
-    const bTopW = 40,           bBotW = 14;
-    ctx.beginPath();
-    ctx.moveTo(HEAD_CX - bTopW, bTopY);
-    ctx.bezierCurveTo(
-      HEAD_CX - bTopW * 1.06, bTopY + (bBotY - bTopY) * 0.52,
-      HEAD_CX - bBotW * 1.1,  bBotY - 4,
-      HEAD_CX,                 bBotY + 3
-    );
-    ctx.bezierCurveTo(
-      HEAD_CX + bBotW * 1.1,  bBotY - 4,
-      HEAD_CX + bTopW * 1.06, bTopY + (bBotY - bTopY) * 0.52,
-      HEAD_CX + bTopW,        bTopY
-    );
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(20,9,2,.8)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 0.55; ctx.lineCap = 'round';
-    for (let i = 0; i < 11; i++) {
-      const t  = i / 10;
-      const bx = HEAD_CX - bTopW * 0.9 + bTopW * 1.8 * t;
-      const ex = HEAD_CX + (bx - HEAD_CX) * (bBotW / bTopW) * 0.85;
-      ctx.beginPath();
-      ctx.moveTo(bx, bTopY + 2);
-      ctx.quadraticCurveTo(bx * 0.45 + ex * 0.55, bTopY + (bBotY - bTopY) * 0.62, ex, bBotY - 2);
-      ctx.stroke();
-    }
 
     // eyes
     [[-15, -7], [15, -7]].forEach(([ex, ey]) => {
@@ -1634,18 +1606,6 @@
       ctx.stroke();
     });
 
-    // ── Mustache ─────────────────────────────────────────────────
-    const mY = HEAD_CY + 12;
-    ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.strokeStyle = '#14080100';
-    ctx.strokeStyle = 'rgba(18,8,1,0.9)';
-    ctx.beginPath();
-    ctx.moveTo(HEAD_CX, mY + 2);
-    ctx.bezierCurveTo(HEAD_CX - 3, mY - 1, HEAD_CX - 8, mY - 4, HEAD_CX - 13, mY + 1);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(HEAD_CX, mY + 2);
-    ctx.bezierCurveTo(HEAD_CX + 3, mY - 1, HEAD_CX + 8, mY - 4, HEAD_CX + 13, mY + 1);
-    ctx.stroke();
 
     // mouth (drawn last, over beard + mustache)
     ctx.strokeStyle = '#5a3010'; ctx.lineWidth = 1.8;
