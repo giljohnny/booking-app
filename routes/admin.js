@@ -206,7 +206,9 @@ router.put('/loyalty/rewards', requireAdmin, async (req, res) => {
   } catch (e) {
     if (e.code === 'BAD_REQUEST') return res.status(400).json({ error: e.message });
     console.error('Loyalty rewards PUT error:', e);
-    res.status(500).json({ error: 'Failed' });
+    // Surface the server error message to the client for debugging.
+    // Remove or tighten this before long-term production use.
+    res.status(500).json({ error: e.message || 'Failed' });
   }
 });
 
