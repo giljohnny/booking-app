@@ -290,7 +290,7 @@ router.get('/loyalty/transactions', requireAdmin, async (req, res) => {
     const limit = Math.min(Number(req.query.limit) || 100, 500);
     res.json(await db.getLoyaltyShopTransactions(req.shopId, limit));
   } catch (e) {
-    console.error('Loyalty transactions error:', e);
+    console.error('Loyalty transactions error:', e && e.message ? e.message : e, e && e.stack ? '\n' + e.stack : '');
     res.status(500).json({ error: 'Failed' });
   }
 });
