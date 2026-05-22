@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="GTREC mark">
+  <title>GTREC mark</title>
+  <desc>Standalone GTREC horizon mark.</desc>
+
+  <defs>
+    <radialGradient id="sky2" cx="50%" cy="40%" r="80%">
+      <stop offset="0%" stop-color="#10171c"/>
+      <stop offset="100%" stop-color="#0a0a0d"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="240" height="240" fill="url(#sky2)"/>
+
+  <g transform="translate(40,40)">
+    <line x1="0"   y1="110" x2="50"  y2="110" stroke="#4FB3B3" stroke-width="2.4" stroke-linecap="round" opacity="0.4"/>
+    <line x1="10"  y1="110" x2="150" y2="110" stroke="#7CD4D4" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="110" y1="110" x2="160" y2="110" stroke="#4FB3B3" stroke-width="2.4" stroke-linecap="round" opacity="0.4"/>
+    <line x1="28"  y1="122" x2="132" y2="122" stroke="#4FB3B3" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+    <line x1="48"  y1="132" x2="112" y2="132" stroke="#4FB3B3" stroke-width="0.7" stroke-linecap="round" opacity="0.35"/>
+    <path d="M 50 64 C 60 52, 70 50, 78 60 C 86 50, 96 52, 106 64"
+          fill="none" stroke="#F5F5F2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 122 78 C 126 74, 130 73, 132 77 C 134 73, 138 74, 142 78"
+          fill="none" stroke="#F5F5F2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+  </g>
+</svg>

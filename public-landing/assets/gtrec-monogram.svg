@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="GTREC monogram">
+  <title>G</title>
+
+  <rect width="256" height="256" rx="48" ry="48" fill="#0a0a0d"/>
+
+  <!-- horizon lines behind the G -->
+  <line x1="44"  y1="178" x2="212" y2="178" stroke="#7CD4D4" stroke-width="2" opacity="0.85" stroke-linecap="round"/>
+  <line x1="72"  y1="192" x2="184" y2="192" stroke="#4FB3B3" stroke-width="1.2" opacity="0.55" stroke-linecap="round"/>
+  <line x1="92"  y1="204" x2="164" y2="204" stroke="#4FB3B3" stroke-width="0.8" opacity="0.3" stroke-linecap="round"/>
+
+  <!-- the G -->
+  <path d="M 178 92
+           A 60 60 0 1 0 178 168
+           L 148 168
+           L 148 134
+           L 188 134"
+        fill="none"
+        stroke="#F5F5F2"
+        stroke-width="14"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+
+  <!-- a gull, top right -->
+  <path d="M 184 60 C 190 52, 196 50, 200 58 C 204 50, 210 52, 216 60"
+        fill="none" stroke="#7CD4D4" stroke-width="3"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
