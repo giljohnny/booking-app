@@ -686,12 +686,111 @@
   footer{padding:30px 0 50px;border-top:1px solid var(--line);margin-top:60px}
   .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--mu)}
 
+  /* ── Animation: page-load fades (hero only) ─────────────────────── */
   .fade{opacity:0;transform:translateY(10px);animation:fade .9s ease forwards}
   .fade.d1{animation-delay:.08s}
   .fade.d2{animation-delay:.16s}
   .fade.d3{animation-delay:.24s}
   .fade.d4{animation-delay:.32s}
   @keyframes fade{to{opacity:1;transform:none}}
+
+  /* ── Animation 2: scroll-triggered reveal ───────────────────────── */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .55s ease,transform .55s ease}
+  .reveal.visible{opacity:1;transform:none}
+  .reveal.d1{transition-delay:.06s}
+  .reveal.d2{transition-delay:.12s}
+  .reveal.d3{transition-delay:.18s}
+  .reveal.d4{transition-delay:.24s}
+  .reveal.d5{transition-delay:.30s}
+  .reveal.d6{transition-delay:.36s}
+
+  /* ── Animation 4: live dot pulse ring ───────────────────────────── */
+  .liveDot{position:relative}
+  .liveDot::after{
+    content:"";position:absolute;inset:-3px;border-radius:999px;
+    background:rgba(29,127,62,.35);
+    animation:ping 1.8s ease-out infinite;
+  }
+  @keyframes ping{
+    0%{transform:scale(1);opacity:.8}
+    70%{transform:scale(2.4);opacity:0}
+    100%{transform:scale(2.4);opacity:0}
+  }
+
+  /* ── Animation 5: floating background orbs ──────────────────────── */
+  body::before,body::after{
+    content:"";position:fixed;border-radius:999px;pointer-events:none;z-index:-1;
+    filter:blur(80px);
+  }
+  body::before{
+    width:700px;height:420px;
+    top:-8%;right:10%;
+    background:rgba(58,27,177,.09);
+    animation:orbA 18s ease-in-out infinite alternate;
+  }
+  body::after{
+    width:560px;height:360px;
+    bottom:10%;left:-8%;
+    background:rgba(28,13,94,.07);
+    animation:orbB 22s ease-in-out infinite alternate;
+  }
+  @keyframes orbA{
+    0%{transform:translate(0,0) scale(1)}
+    50%{transform:translate(-40px,30px) scale(1.08)}
+    100%{transform:translate(30px,-20px) scale(.94)}
+  }
+  @keyframes orbB{
+    0%{transform:translate(0,0) scale(1)}
+    50%{transform:translate(50px,-40px) scale(1.1)}
+    100%{transform:translate(-20px,30px) scale(.96)}
+  }
+
+  /* ── Animation 7: marquee ticker ────────────────────────────────── */
+  .marquee-rule{overflow:hidden;white-space:nowrap}
+  .marquee-inner{
+    display:inline-flex;gap:0;
+    animation:marquee 28s linear infinite;
+  }
+  .marquee-inner .item{
+    display:inline-block;padding:0 52px;
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--mu);
+  }
+  .marquee-inner .sep{
+    display:inline-block;color:var(--purple);font-size:14px;
+    line-height:1;vertical-align:middle;
+  }
+  @keyframes marquee{
+    0%{transform:translateX(0)}
+    100%{transform:translateX(-50%)}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .marquee-inner{animation:none}
+    body::before,body::after{animation:none}
+    .liveDot::after{animation:none}
+  }
+
+  /* ── Animation 1: cycling hero text ─────────────────────────────── */
+  .hero-cycle{
+    display:inline-block;position:relative;
+    color:var(--purple);font-style:normal;
+    min-width:4ch;
+  }
+  .hero-cycle-word{
+    display:inline-block;
+    animation:wordIn .5s ease forwards;
+  }
+  .hero-cycle-word.out{
+    animation:wordOut .35s ease forwards;
+  }
+  @keyframes wordIn{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:none}
+  }
+  @keyframes wordOut{
+    from{opacity:1;transform:none}
+    to{opacity:0;transform:translateY(-8px)}
+  }
 
   /* FAQ */
   .faq-list{
@@ -787,7 +886,7 @@
           <span class="sr-only"> — Custom booking app, restaurant QR ordering, e-shop development, and SAP, IT and SaaS sales recruitment across Germany, Greece and Albania.</span>
         </h1>
         <p class="lede fade d2">
-          GTREC builds booking apps, restaurant QR ordering and e-shops for owner-run businesses,
+          GTREC builds <em id="heroWord" class="hero-cycle"><span class="hero-cycle-word">booking apps</span></em> for owner-run businesses,
           and places specialist IT, SAP and SaaS sales talent across Greece, Albania and Germany.
           One person, two trades, fewer middlemen.
         </p>
@@ -812,9 +911,30 @@
       </aside>
     </div>
 
-    <div class="marquee-rule">
-      <span class="mono">Independent studio · Since 2021</span>
-      <span class="mono">Greece · Albania · Germany</span>
+    <div class="marquee-rule" style="border-top:1px solid var(--line);padding-top:14px;margin-top:60px">
+      <div class="marquee-inner" aria-hidden="true">
+        <span class="item">Independent studio</span><span class="sep">·</span>
+        <span class="item">Since 2021</span><span class="sep">·</span>
+        <span class="item">Greece</span><span class="sep">·</span>
+        <span class="item">Albania</span><span class="sep">·</span>
+        <span class="item">Germany</span><span class="sep">·</span>
+        <span class="item">A recruiter that codes</span><span class="sep">·</span>
+        <span class="item">Custom software</span><span class="sep">·</span>
+        <span class="item">SAP recruitment</span><span class="sep">·</span>
+        <span class="item">QR ordering</span><span class="sep">·</span>
+        <span class="item">GDPR-clean</span><span class="sep">·</span>
+        <!-- duplicate for seamless loop -->
+        <span class="item">Independent studio</span><span class="sep">·</span>
+        <span class="item">Since 2021</span><span class="sep">·</span>
+        <span class="item">Greece</span><span class="sep">·</span>
+        <span class="item">Albania</span><span class="sep">·</span>
+        <span class="item">Germany</span><span class="sep">·</span>
+        <span class="item">A recruiter that codes</span><span class="sep">·</span>
+        <span class="item">Custom software</span><span class="sep">·</span>
+        <span class="item">SAP recruitment</span><span class="sep">·</span>
+        <span class="item">QR ordering</span><span class="sep">·</span>
+        <span class="item">GDPR-clean</span><span class="sep">·</span>
+      </div>
     </div>
   </section>
 
@@ -828,31 +948,31 @@
     </div>
 
     <div class="services">
-      <div class="card">
+      <div class="card reveal d1">
         <span class="num">01 / 05</span>
         <span class="tag">Software</span>
         <h3>Web apps &amp; e-shops</h3>
         <p>Custom builds for booking, ordering, internal tools and storefronts. Production-grade, not slide-deck-grade.</p>
       </div>
-      <div class="card dark">
+      <div class="card dark reveal d2">
         <span class="num">02 / 05</span>
         <span class="tag">Software</span>
         <h3>Booking app</h3>
         <p>Multi-location, multi-staff scheduling with waitlist, automated reminders and review collection. Live preview below.</p>
       </div>
-      <div class="card">
+      <div class="card reveal d3">
         <span class="num">03 / 05</span>
         <span class="tag">Software</span>
         <h3>Restaurant QR ordering</h3>
         <p>Guests scan, order and pay from the table. Kitchen sees tickets in real time. Multilingual menus included.</p>
       </div>
-      <div class="card">
+      <div class="card reveal d4">
         <span class="num">04 / 05</span>
         <span class="tag">Recruitment</span>
         <h3>IT &amp; SAP recruitment</h3>
         <p>Developers, consultants, architects, functional and technical SAP roles. Focus on Greece, Albania and Germany.</p>
       </div>
-      <div class="card">
+      <div class="card reveal d5">
         <span class="num">05 / 05</span>
         <span class="tag">Recruitment</span>
         <h3>SaaS sales recruitment</h3>
@@ -916,7 +1036,7 @@
     </div>
 
     <div class="roles">
-      <article class="role">
+      <article class="role reveal d1">
         <div class="role-top">
           <span class="role-code">SAP-FICO</span>
           <span class="role-loc">Remote · DE</span>
@@ -929,7 +1049,7 @@
         <a class="apply" href="#" data-role="SAP FICO Consultant" data-code="SAP-FICO">Send CV →</a>
       </article>
 
-      <article class="role">
+      <article class="role reveal d2">
         <div class="role-top">
           <span class="role-code">SAP-EWM</span>
           <span class="role-loc">Remote · DE</span>
@@ -942,7 +1062,7 @@
         <a class="apply" href="#" data-role="SAP EWM Consultant" data-code="SAP-EWM">Send CV →</a>
       </article>
 
-      <article class="role">
+      <article class="role reveal d3">
         <div class="role-top">
           <span class="role-code">SAP-SD</span>
           <span class="role-loc">Remote · DE</span>
@@ -955,7 +1075,7 @@
         <a class="apply" href="#" data-role="SAP SD Consultant" data-code="SAP-SD">Send CV →</a>
       </article>
 
-      <article class="role">
+      <article class="role reveal d4">
         <div class="role-top">
           <span class="role-code">SAP-PP</span>
           <span class="role-loc">Remote · DE</span>
@@ -968,7 +1088,7 @@
         <a class="apply" href="#" data-role="SAP PP Consultant" data-code="SAP-PP">Send CV →</a>
       </article>
 
-      <article class="role">
+      <article class="role reveal d5">
         <div class="role-top">
           <span class="role-code">SAP-MM</span>
           <span class="role-loc">Remote · DE</span>
@@ -981,7 +1101,7 @@
         <a class="apply" href="#" data-role="SAP MM Consultant" data-code="SAP-MM">Send CV →</a>
       </article>
 
-      <article class="role">
+      <article class="role reveal d6">
         <div class="role-top">
           <span class="role-code">SAP-OTHER</span>
           <span class="role-loc">Remote · DE</span>
@@ -1074,52 +1194,52 @@
     </div>
 
     <div class="faq-list">
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>How much does a custom booking app from GTREC cost?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Pricing depends on scope, but most single-shop deployments are a one-time build fee plus a small monthly hosting cost. Multi-location and custom workflows are quoted individually. Book a free consultation to get a specific number.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>Does the booking app work for hair salons, barbershops and beauty studios?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Yes. The app is built for any appointment-based business — hair salons, barbershops, beauty studios, nail bars, massage and physiotherapy clinics, tattoo studios and similar. Multi-staff calendars, per-stylist schedules, service durations and waitlists are all built in.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>Can the booking app handle multiple locations under one shop?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Yes. Each location has its own address, working hours and staff roster. Customers see the right slots for the location they book. Owners see all locations from one dashboard.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>Is the booking app GDPR-compliant?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Yes. Users can view, export and delete their own data from inside the app without contacting support. Shops only see data for their own bookings. Marketing is opt-in. Lawful basis under GDPR Article 6 is documented per data category, and full erasure happens within 30 days.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>Can I try the booking app before paying anything?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Yes. The customer side is publicly accessible at <a href="/book" style="color:var(--purple);font-weight:500">gtrec.de/book</a> — anyone can book a fake appointment. To see the staff dashboard and admin panel, book a free 15-minute consultation and you will receive demo keys for a guided walkthrough during the call.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>Does GTREC place SAP FICO, EWM, SD, PP and MM consultants in Germany?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Yes. Actively hiring for FICO, EWM, SD, PP, MM and adjacent modules — German-speaking, remote, EU-based. HCM/SuccessFactors, BW/4HANA, ABAP, Basis, BTP and CPI candidates can also send their profile and will be routed to matching briefs.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>Does GTREC place IT and SaaS sales talent in Greece and Albania?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Yes. Developers, IT consultants and B2B SaaS sales hires (AE, SDR, CSM and sales leadership) across Greece, Albania and Germany. Working languages: English, German, Greek.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>Why is GTREC called &ldquo;a recruiter that codes&rdquo;?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Because the same person who builds the software also runs the recruitment. SAP and IT candidates are evaluated by someone who can actually read their work. Software clients get a build partner who understands the operational side of their business.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>What is restaurant QR ordering and does GTREC build it?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Restaurant QR ordering lets guests scan a code at the table, order and pay from their phone. Tickets go to the kitchen in real time. Multilingual menus included. Typical use cases: Greek tavernas, German restaurants, beach bars and seasonal spots in Albania.</p></div>
       </details>
 
-      <details class="faq-item">
+      <details class="faq-item reveal">
         <summary><span>How do I book a consultation?</span><span class="faq-chev">+</span></summary>
         <div class="faq-body"><p>Email <a href="mailto:gt@gtrec.de?subject=Booking%20app%20consultation%20%E2%80%94%20demo%20keys%20request" style="color:var(--purple);font-weight:500">gt@gtrec.de</a> or call <a href="tel:+4915781431880" style="color:var(--purple);font-weight:500">+49 157 8143 1880</a>. A short call (15&ndash;30 min) covers your use case, gives you demo keys for the staff and admin panel if relevant, and ends with a clear next step.</p></div>
       </details>
@@ -1199,6 +1319,31 @@
 
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
+
+  /* ── Animation 2: scroll-triggered reveal via IntersectionObserver ── */
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+  /* ── Animation 1: cycling hero word ─────────────────────────────── */
+  const cycleWords = ['booking apps', 'QR ordering systems', 'e-shops', 'custom web apps', 'specialist placements'];
+  let cycleIdx = 0;
+  const heroWord = document.getElementById('heroWord');
+  function nextWord() {
+    const current = heroWord.querySelector('.hero-cycle-word');
+    current.classList.add('out');
+    current.addEventListener('animationend', () => {
+      cycleIdx = (cycleIdx + 1) % cycleWords.length;
+      heroWord.innerHTML = '<span class="hero-cycle-word">' + cycleWords[cycleIdx] + '</span>';
+    }, { once: true });
+  }
+  setInterval(nextWord, 2800);
 
   const modal   = document.getElementById('cvModal');
   const roleEl  = document.getElementById('cvRole');
