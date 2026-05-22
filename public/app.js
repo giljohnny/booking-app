@@ -391,7 +391,7 @@ window.renderTopbar = function (bizName) {
 // ── Bottom tab nav ────────────────────────────────────────────────────────────
 window.renderTabnav = function (active) {
   var tabs = [
-    { id: 'home', href: '/', en: 'Home', el: 'Αρχική',
+    { id: 'home', href: '/home', en: 'Home', el: 'Αρχική',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12L12 3l9 9"/><path d="M9 21V12h6v9"/></svg>' },
     { id: 'book', href: '/book', en: 'Book', el: 'Κράτηση',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>' },
