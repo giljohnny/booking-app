@@ -288,7 +288,7 @@ router.post('/bookings', requireStaff, async (req, res) => {
       const bEnd = bStart + (b.serviceDuration || 30);
       return newStart < bEnd && newEnd > bStart;
     });
-    if (conflict) return res.status(409).json({ error: 'Slot already taken' });
+    if (conflict) return res.status(409).json({ error: 'That slot was just taken. Please pick another time.' });
 
     const finalSource = (source && ['walkin','phone','staff'].includes(source)) ? source : (customerEmail ? 'phone' : 'walkin');
     const booking = {

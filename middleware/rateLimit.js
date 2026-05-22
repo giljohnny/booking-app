@@ -10,7 +10,7 @@ function rateLimit({ bucket, max, windowMs }) {
     // Trust ONLY req.ip — Express derives this from `trust proxy` config.
     // Never fall through to raw x-forwarded-for; that header is attacker-controlled.
     const ip = req.ip || req.connection?.remoteAddress || 'unknown';
-    const key  = bucket + ':' + ip;
+    const key  = bucket + ':' + (req.shopId || '') + ':' + ip;
     const now  = Date.now();
     const rec  = rlBuckets.get(key) || { count: 0, resetAt: now + windowMs };
     if (now > rec.resetAt) { rec.count = 0; rec.resetAt = now + windowMs; }

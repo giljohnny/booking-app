@@ -63,7 +63,14 @@ async function runReviewEmailJob() {
           }
           const reviewUrl = (appUrl || '').replace(/\/$/, '') + '/review?token=' + encodeURIComponent(token);
           await email.sendReviewRequest(booking, reviewUrl, cfg.businessName, emailCfg);
-          await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
+          // Increment attempts on success too: if this write fails and the
+          // job re-picks the booking, the higher attempts value means the
+          // backoff window is longer before it can send again.
+          await db.updateBooking(shopId, {
+            ...booking,
+            reviewEmailSentAt: new Date().toISOString(),
+            reviewEmailAttempts: (booking.reviewEmailAttempts || 0) + 1,
+          });
           console.log('[review-job] Sent review email for booking', booking.id);
         } catch (e) {
           const nextAttempts = (booking.reviewEmailAttempts || 0) + 1;

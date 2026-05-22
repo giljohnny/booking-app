@@ -84,19 +84,6 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
     });
   } catch (e) { console.error('[notification] Failed to create:', e.message); }
 
-  // Email the staff member if they have an address configured.
-  // Fire-and-forget so the response isn't delayed by SMTP latency.
-  (async () => {
-    try {
-      const staff = await db.getStaffById(shopId, booking.staffId);
-      if (staff && staff.email) {
-        const [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
-        const staffBooking = { ...booking, userName: staff.name, userEmail: staff.email, notes: `[New Booking] Customer: ${booking.userName} · ${booking.userPhone || ''}${booking.notes ? '\nNote: ' + booking.notes : ''}` };
-        await email.sendBookingConfirmation(staffBooking, cfg.businessName + ' (Staff)', emailCfg);
-      }
-    } catch (e) { console.error('[email] staff notify failed:', e.message); }
-  })();
-
   return { booking, svc, stf };
 }
 
@@ -119,8 +106,25 @@ router.post('/', requireUser, bookingLimiter, async (req, res) => {
       db.getEmailConfig(req.shopId),
       db.getStaffLocation(req.shopId, booking.staffId).catch(() => null),
     ]);
+
+    // Customer confirmation — fire-and-forget
     email.sendBookingConfirmation(booking, cfg.businessName, emailCfg, location)
       .catch(e => console.error('[email] booking confirmation failed:', e.message));
+
+    // Staff notification — fire-and-forget; failures are counted in /api/metrics
+    // The in-app notification (createNotification above) is already persisted, so
+    // staff can still see the booking even if this email fails.
+    ;(async () => {
+      try {
+        const staff = await db.getStaffById(req.shopId, booking.staffId);
+        if (staff && staff.email) {
+          const staffBooking = { ...booking, userName: staff.name, userEmail: staff.email, notes: `[New Booking] Customer: ${booking.userName} · ${booking.userPhone || ''}${booking.notes ? '\nNote: ' + booking.notes : ''}` };
+          await email.sendBookingConfirmation(staffBooking, cfg.businessName + ' (Staff)', emailCfg);
+        }
+      } catch (e) {
+        (req.app.locals.recordError || console.error)('email_staff_notify', e);
+      }
+    })();
 
     res.json({ ok: true, bookingId: booking.id });
   } catch (e) {
