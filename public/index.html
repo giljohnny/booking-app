@@ -29,7 +29,7 @@
 /* Section entry animations */
 .idx-section-hero { animation: heroIn .5s ease both; }
 .idx-section-hero h1 { animation: heroIn .5s .1s ease both; }
-.idx-section-hero p  { animation: heroIn .5s .2s ease both; }
+.idx-section-hero .hero-tagline { animation: heroIn .5s .2s ease both; }
 .idx-section-hero .hero-next { animation: heroIn .5s .3s ease both; }
 .idx-hero-logo { animation: heroIn .6s .35s ease both; }
 @keyframes heroIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
@@ -93,9 +93,14 @@
           data-en-html="The art of <em>looking</em><br>your finest"
           data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
 
-      <p data-brand="tagline"
-         data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
-         data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.">Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της.</p>
+      <p class="hero-tagline" data-brand="tagline">
+        <span class="hero-tagline__track">
+          <span class="hero-tagline__text"
+                data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
+                data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της."></span>
+          <span class="hero-tagline__text hero-tagline__clone" aria-hidden="true"></span>
+        </span>
+      </p>
 
       <a href="/book" class="hero-next" id="heroNext" aria-label="Book now">
         <div style="flex:1;min-width:0">
@@ -173,6 +178,16 @@
 // updates the existing title node once config arrives.
 window.renderTopbar('\u00A0');
 window.renderTabnav('home');
+
+function syncHeroTaglineClone() {
+  var text = document.querySelector('.hero-tagline__text');
+  var clone = document.querySelector('.hero-tagline__clone');
+  if (!text || !clone) return;
+  clone.textContent = text.textContent;
+}
+
+syncHeroTaglineClone();
+window.addEventListener('langchanged', syncHeroTaglineClone);
 
 // Build maps URL
 function buildMapsUrl(lat, lng, address) {

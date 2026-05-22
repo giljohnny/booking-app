@@ -432,6 +432,49 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .hero p::before { content: '— '; }
 
+.hero-tagline {
+  max-width: none;
+  margin: 0.9rem 0 1.4rem;
+  padding: 0.2rem 0;
+  overflow: hidden;
+  color: rgba(255,255,255,0.8);
+  font-family: var(--sans);
+  font-size: 0.96rem;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.hero-tagline::before { content: none; }
+.hero-tagline__track {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.4rem;
+  white-space: nowrap;
+  will-change: transform;
+  animation: heroTaglineMarquee 18s linear infinite;
+}
+.hero-tagline__text {
+  display: inline-block;
+  white-space: nowrap;
+  color: rgba(255,255,255,0.85);
+}
+.hero-tagline__clone {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+}
+@keyframes heroTaglineMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-tagline__track {
+    animation: none;
+    transform: none;
+  }
+}
+
 .hero-next {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 1.2rem 0 0;
