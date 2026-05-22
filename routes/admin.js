@@ -285,7 +285,18 @@ router.post('/loyalty/push-reward', requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/loyalty/transactions', requireAdmin, async (req, res) => {
+router.get('/loyalty/transactions', (req, res, next) => {
+  try {
+    console.log('[debug] /loyalty/transactions request:', {
+      hasCookie: !!req.headers.cookie,
+      cookieKeys: req.headers.cookie ? req.headers.cookie.split(';').map(s=>s.split('=')[0].trim()) : [],
+      hasSession: !!req.session,
+      sessionStaff: req.session && req.session.staff ? { id: req.session.staff.id, shopId: req.session.staff.shopId, role: req.session.staff.role } : null,
+      shopId: req.shopId || null,
+    });
+  } catch (e) { console.error('[debug] logging error', e && e.message); }
+  next();
+}, requireAdmin, async (req, res) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 100, 500);
     res.json(await db.getLoyaltyShopTransactions(req.shopId, limit));
