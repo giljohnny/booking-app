@@ -71,13 +71,13 @@
 .carousel-track {
   position: relative;
   user-select: none;
-  height: 520px;
+  height: 480px;
 }
 @media (min-width: 720px) {
-  .carousel-track { height: 600px; }
+  .carousel-track { height: 540px; }
 }
 @media (max-width: 380px) {
-  .carousel-track { height: 460px; }
+  .carousel-track { height: 420px; }
 }
 
 /* Each card is absolutely positioned; states (.center/.prev/.next/.far)
@@ -107,10 +107,10 @@
   transition: box-shadow 0.3s, border-color 0.3s;
 }
 
-/* PHOTO — dominant. Big square, no rounding. ─────────────────────── */
+/* PHOTO — dominant. Portrait crop fills more of the card. ────────── */
 .staff-card-3d .card-photo {
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 5;
   background: #15151b;
   background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1.4px);
   background-size: 12px 12px;
