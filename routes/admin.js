@@ -192,7 +192,10 @@ router.put('/loyalty/config', requireAdmin, async (req, res) => {
 
 router.get('/loyalty/rewards', requireAdmin, async (req, res) => {
   try { res.json(await db.getLoyaltyRewards(req.shopId, false)); }
-  catch (e) { console.error('Loyalty rewards GET error:', e); res.status(500).json({ error: 'Failed' }); }
+  catch (e) {
+    console.error('Loyalty rewards GET error:', e);
+    res.status(500).json({ error: e.message || 'Failed' });
+  }
 });
 
 router.put('/loyalty/rewards', requireAdmin, async (req, res) => {

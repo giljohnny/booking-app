@@ -59,7 +59,12 @@ async function loadConfig() {
   renderTierRows(_cfg.tierThresholds || {});
 
   const rr = await api('GET', '/staff/api/loyalty/rewards');
-  if (rr.ok) { _rewards = Array.isArray(rr.data) ? rr.data : []; }
+  if (rr.ok) {
+    _rewards = Array.isArray(rr.data) ? rr.data : [];
+  } else {
+    console.error('Failed to load loyalty rewards', rr);
+    toast((rr.data && rr.data.error) || 'Failed to load rewards', 'err');
+  }
 }
 
 function applyConfigToForm(c) {
