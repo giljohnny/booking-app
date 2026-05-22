@@ -190,6 +190,25 @@ function renderCatalog() {
 }
 
 async function saveCatalog() {
+  for (const reward of _rewards) {
+    if (!String(reward.name || '').trim()) {
+      toast(lang() === 'el' ? 'Δώστε όνομα σε κάθε επαθλο' : 'Please name each reward', 'err');
+      return;
+    }
+    if (!REWARD_TYPES.includes(reward.type)) {
+      toast(lang() === 'el' ? 'Μη έγκυρος τύπος επαθλου' : 'Invalid reward type', 'err');
+      return;
+    }
+    if (!Number.isFinite(Number(reward.value)) || Number(reward.value) < 0) {
+      toast(lang() === 'el' ? 'Εισάγετε έγκυρη τιμή για κάθε επαθλο' : 'Enter a valid reward value', 'err');
+      return;
+    }
+    if (!Number.isFinite(Number(reward.pointsCost)) || Number(reward.pointsCost) < 0) {
+      toast(lang() === 'el' ? 'Εισάγετε έγκυρο κόστος πόντων' : 'Enter a valid points cost', 'err');
+      return;
+    }
+  }
+
   const r = await api('PUT', '/staff/api/loyalty/rewards', _rewards);
   const msg = document.getElementById('ly_catMsg');
   if (r.ok) {

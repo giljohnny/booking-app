@@ -200,7 +200,11 @@ router.put('/loyalty/rewards', requireAdmin, async (req, res) => {
     if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Array expected' });
     await db.saveLoyaltyRewards(req.shopId, req.body);
     res.json({ ok: true });
-  } catch (e) { console.error('Loyalty rewards PUT error:', e); res.status(500).json({ error: 'Failed' }); }
+  } catch (e) {
+    if (e.code === 'BAD_REQUEST') return res.status(400).json({ error: e.message });
+    console.error('Loyalty rewards PUT error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
 });
 
 router.get('/loyalty/customers', requireAdmin, async (req, res) => {
