@@ -18,6 +18,7 @@ import { loadSettings }     from './settings.js';
 import { loadEmailConfig }  from './email-config.js';
 import { loadAnalyticsV2 }  from './analytics.js';
 import { loadReviewsOverview, loadMyReviewStats } from './reviews.js';
+import { initLoyaltyPane } from './loyalty.js';
 
 // Expose globally for any non-module code that needs it (e.g. inline onclicks
 // or the waitlist "Book" jump elsewhere in the app).
@@ -90,6 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (pane === 'staff')     loadStaffPane();
     if (pane === 'customers') loadCustomers();
     if (pane === 'reviews')   loadReviewsOverview();
+    if (pane === 'loyalty')   initLoyaltyPane();
     if (pane === 'settings')  loadSettings();
     if (pane === 'email')     loadEmailConfig();
     if (pane === 'analytics') {

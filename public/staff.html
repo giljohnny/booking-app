@@ -887,10 +887,11 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     <button class="staff-tab" data-pane="waitlist" data-en="Waitlist" data-el="Λίστα Αναμονής">Waitlist</button>
     <button class="staff-tab adm" data-pane="services" data-en="Services" data-el="Υπηρεσίες">Services</button>
     <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Stylists">Staff</button>
-    <button class="staff-tab adm" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
+    <button class="staff-tab" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
     <button class="staff-tab adm" data-pane="reviews" data-en="Reviews" data-el="Κριτικές">Reviews</button>
     <button class="staff-tab adm" data-pane="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
     <button class="staff-tab adm" data-pane="email" data-en="Email" data-el="Email">Email</button>
+    <button class="staff-tab adm" data-pane="loyalty" data-en="Rewards" data-el="Επαθλα">Rewards</button>
     <button class="staff-tab" data-pane="analytics" data-en="Analytics" data-el="Αναλύσεις">Analytics</button>
   </nav>
 
@@ -1363,6 +1364,83 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     </div>
   </section>
 
+
+  <!-- ── REWARDS / LOYALTY PANE (admin) ─────────────────────────────────── -->
+  <section class="pane" id="pane-loyalty" style="display:none">
+    <h3 class="h2" style="margin-bottom:0.4rem" data-en="Rewards Program" data-el="Πρόγραμμα Επαθλων">Rewards Program</h3>
+
+    <!-- Inner tabs -->
+    <div class="sub-tabs" id="loyaltyTabs" style="margin-bottom:1.2rem">
+      <button class="sub-tab on" data-ltab="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
+      <button class="sub-tab" data-ltab="tiers" data-en="Tiers" data-el="Επίπεδα">Tiers</button>
+      <button class="sub-tab" data-ltab="catalog" data-en="Catalog" data-el="Κατάλογος">Catalog</button>
+      <button class="sub-tab" data-ltab="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
+      <button class="sub-tab" data-ltab="history" data-en="History" data-el="Ιστορικό">History</button>
+    </div>
+
+    <!-- Settings panel -->
+    <div id="ltab-settings">
+      <div class="card">
+        <div class="field" style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem">
+          <label style="font-weight:600" data-en="Enable loyalty program" data-el="Ενεργοποίηση προγράμματος">Enable loyalty program</label>
+          <input type="checkbox" id="ly_enabled" style="width:1.2rem;height:1.2rem">
+        </div>
+        <div class="field">
+          <label data-en="Points name (e.g. GT Points, TM Points)" data-el="Όνομα πόντων">Points name</label>
+          <input type="text" id="ly_pointsName" maxlength="30" placeholder="GT Points">
+        </div>
+        <p style="font-size:0.78rem;color:var(--mu);margin:0.8rem 0 0.4rem" data-en="Earning rates (EXP / Points per action)" data-el="Ρυθμοί απόκτησης EXP / Πόντων">Earning rates</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem 1rem">
+          <div class="field"><label data-en="EXP per booking" data-el="EXP ανά κράτηση">EXP / booking</label><input type="number" id="ly_expPerBooking" min="0" max="9999"></div>
+          <div class="field"><label data-en="Points per booking" data-el="Πόντοι ανά κράτηση">Points / booking</label><input type="number" id="ly_pointsPerBooking" min="0" max="9999"></div>
+          <div class="field"><label data-en="EXP per 5★ review" data-el="EXP ανά 5★ κριτική">EXP / 5★ review</label><input type="number" id="ly_expPerFiveStar" min="0" max="9999"></div>
+          <div class="field"><label data-en="Points per 5★ review" data-el="Πόντοι ανά 5★ κριτική">Points / 5★ review</label><input type="number" id="ly_pointsPerFiveStar" min="0" max="9999"></div>
+          <div class="field"><label data-en="EXP per €1 spent" data-el="EXP ανά €1">EXP / €1 spent</label><input type="number" id="ly_expPerEuro" min="0" max="999" step="0.1"></div>
+          <div class="field"><label data-en="Points per €1 spent" data-el="Πόντοι ανά €1">Points / €1 spent</label><input type="number" id="ly_pointsPerEuro" min="0" max="999" step="0.1"></div>
+          <div class="field"><label data-en="Points deducted on cancel" data-el="Πόντοι αφαίρεσης ακύρωσης">Points penalty / cancel</label><input type="number" id="ly_cancelPenalty" min="0" max="9999"></div>
+        </div>
+        <div id="ly_cfgMsg" class="banner" style="display:none;margin-top:0.7rem"></div>
+        <button class="btn" id="ly_cfgSave" style="margin-top:0.9rem" data-en="Save settings" data-el="Αποθήκευση">Save settings</button>
+      </div>
+    </div>
+
+    <!-- Tiers panel -->
+    <div id="ltab-tiers" style="display:none">
+      <div class="card">
+        <p class="muted" style="font-size:0.82rem;margin-bottom:1rem"
+           data-en="Set the EXP threshold for each tier. Names and colors are fixed."
+           data-el="Ορίστε το όριο EXP για κάθε επίπεδο. Τα ονόματα και χρώματα είναι σταθερά.">
+          Set the EXP threshold for each tier. Names and colors are fixed.</p>
+        <div id="tierRows"></div>
+        <div id="ly_tierMsg" class="banner" style="display:none;margin-top:0.7rem"></div>
+        <button class="btn" id="ly_tierSave" style="margin-top:0.9rem" data-en="Save tiers" data-el="Αποθήκευση">Save tiers</button>
+      </div>
+    </div>
+
+    <!-- Catalog panel -->
+    <div id="ltab-catalog" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem">
+        <span style="font-weight:600;font-size:0.92rem" data-en="Reward catalog" data-el="Κατάλογος επαθλων">Reward catalog</span>
+        <button class="btn" style="padding:0.4rem 0.9rem;font-size:0.8rem" id="ly_addReward" data-en="+ Add reward" data-el="+ Προσθήκη">+ Add reward</button>
+      </div>
+      <div id="rewardCatalogList"></div>
+      <div id="ly_catMsg" class="banner" style="display:none;margin-top:0.7rem"></div>
+      <button class="btn" id="ly_catSave" style="margin-top:0.9rem;display:none" data-en="Save catalog" data-el="Αποθήκευση">Save catalog</button>
+    </div>
+
+    <!-- Customers panel -->
+    <div id="ltab-customers" style="display:none">
+      <input type="search" id="ly_custSearch" class="cust-search" style="width:100%;margin-bottom:0.8rem"
+             placeholder="Search customer…" autocomplete="off">
+      <div id="ly_custTable"></div>
+    </div>
+
+    <!-- History panel -->
+    <div id="ltab-history" style="display:none">
+      <div id="ly_historyList"><div class="spinner"></div></div>
+    </div>
+
+  </section>
 
   <!-- ── ANALYTICS PANE ──────────────────────────────────────────────────── -->
   <section class="pane" id="pane-analytics" style="display:none">

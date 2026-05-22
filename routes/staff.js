@@ -138,6 +138,33 @@ router.patch('/bookings/:id', requireStaff, async (req, res) => {
       }).catch(e => console.error(e.message));
     }
 
+    // Loyalty earning hooks — fire and forget, never block the response
+    if (booking.userId) {
+      if (transitioningToCompleted) {
+        db.getLoyaltyConfig(req.shopId).then(cfg => {
+          if (!cfg.enabled) return;
+          const price = Number(booking.servicePrice) || 0;
+          const expTotal = (cfg.expPerBooking || 0) + Math.floor(price * (cfg.expPerEuro || 0));
+          const ptTotal  = (cfg.pointsPerBooking || 0) + Math.floor(price * (cfg.pointsPerEuro || 0));
+          return db.addLoyaltyPoints(req.shopId, booking.userId, {
+            expDelta: expTotal, pointsDelta: ptTotal,
+            type: 'booking_complete', bookingId: booking.id,
+          });
+        }).catch(e => console.error('[loyalty] booking_complete failed:', e.message));
+      }
+      if (newStatus === 'cancelled' && booking.status === 'completed') {
+        db.getLoyaltyConfig(req.shopId).then(cfg => {
+          if (!cfg.enabled) return;
+          const penalty = cfg.pointsCancelPenalty || 0;
+          if (!penalty) return;
+          return db.addLoyaltyPoints(req.shopId, booking.userId, {
+            expDelta: 0, pointsDelta: -penalty,
+            type: 'cancellation_penalty', bookingId: booking.id,
+          });
+        }).catch(e => console.error('[loyalty] cancellation_penalty failed:', e.message));
+      }
+    }
+
     if (newStatus === 'cancelled' && booking.status !== 'cancelled') {
       if (hasRealEmail) {
         const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
@@ -405,11 +432,7 @@ router.put('/waitlist/order', requireStaff, async (req, res) => {
 // ──────────────────────────────────────────────────────────────
 router.get('/customers', requireStaff, async (req, res) => {
   try {
-    if (req.currentStaff.role === 'admin') {
-      res.json(await db.getCustomers(req.shopId));
-    } else {
-      res.json(await db.getCustomersByStaff(req.shopId, req.currentStaff.id));
-    }
+    res.json(await db.getCustomers(req.shopId));
   } catch (e) {
     console.error('Customers error:', e);
     res.status(500).json({ error: 'Could not load customers' });

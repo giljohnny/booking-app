@@ -253,6 +253,17 @@ router.delete('/:id', requireUser, async (req, res) => {
 
     await db.updateBooking(req.shopId, { ...booking, status: 'cancelled' });
 
+    // Loyalty cancellation penalty — fire and forget
+    if (booking.userId && booking.status === 'completed') {
+      db.getLoyaltyConfig(req.shopId).then(cfg => {
+        if (!cfg.enabled || !cfg.pointsCancelPenalty) return;
+        return db.addLoyaltyPoints(req.shopId, booking.userId, {
+          expDelta: 0, pointsDelta: -(cfg.pointsCancelPenalty),
+          type: 'cancellation_penalty', bookingId: booking.id,
+        });
+      }).catch(e => console.error('[loyalty] customer cancel penalty failed:', e.message));
+    }
+
     // From here on, the booking is cancelled. Anything that fails downstream
     // (config read, staff lookup, email send, waitlist trigger) is best-effort
     // and MUST NOT bubble up — otherwise the user sees a 500 and retries the

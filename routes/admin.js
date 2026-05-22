@@ -174,4 +174,116 @@ router.put('/locations', requireAdmin, async (req, res) => {
 // definition here was dead code and a maintenance hazard.)
 // ──────────────────────────────────────────────────────────────
 
+// ──────────────────────────────────────────────────────────────
+// Loyalty admin endpoints
+// ──────────────────────────────────────────────────────────────
+
+router.get('/loyalty/config', requireAdmin, async (req, res) => {
+  try { res.json(await db.getLoyaltyConfig(req.shopId)); }
+  catch (e) { console.error('Loyalty config GET error:', e); res.status(500).json({ error: 'Failed' }); }
+});
+
+router.put('/loyalty/config', requireAdmin, async (req, res) => {
+  try {
+    await db.saveLoyaltyConfig(req.shopId, req.body || {});
+    res.json({ ok: true });
+  } catch (e) { console.error('Loyalty config PUT error:', e); res.status(500).json({ error: 'Failed' }); }
+});
+
+router.get('/loyalty/rewards', requireAdmin, async (req, res) => {
+  try { res.json(await db.getLoyaltyRewards(req.shopId, false)); }
+  catch (e) { console.error('Loyalty rewards GET error:', e); res.status(500).json({ error: 'Failed' }); }
+});
+
+router.put('/loyalty/rewards', requireAdmin, async (req, res) => {
+  try {
+    if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Array expected' });
+    await db.saveLoyaltyRewards(req.shopId, req.body);
+    res.json({ ok: true });
+  } catch (e) { console.error('Loyalty rewards PUT error:', e); res.status(500).json({ error: 'Failed' }); }
+});
+
+router.get('/loyalty/customers', requireAdmin, async (req, res) => {
+  try { res.json(await db.getCustomerLoyaltyBalances(req.shopId)); }
+  catch (e) { console.error('Loyalty customers error:', e); res.status(500).json({ error: 'Failed' }); }
+});
+
+router.post('/loyalty/grant', requireAdmin, async (req, res) => {
+  try {
+    const { userId, points, note } = req.body || {};
+    if (!userId) return res.status(400).json({ error: 'userId required' });
+    const p = Number(points);
+    if (!Number.isFinite(p) || p <= 0) return res.status(400).json({ error: 'points must be positive number' });
+
+    const result = await db.adminGrantPoints(req.shopId, userId, {
+      points: p, note: String(note || '').slice(0, 200), staffId: req.currentStaff.id,
+    });
+    // Notify customer by email — fire and forget
+    ;(async () => {
+      try {
+        const [user, cfg, emailCfg, shopCfg] = await Promise.all([
+          db.getUserById(userId),
+          db.getLoyaltyConfig(req.shopId),
+          db.getEmailConfig(req.shopId),
+          req.getConfigCached(),
+        ]);
+        if (user && user.email && !db.isPlaceholderEmail(user.email)) {
+          await email.sendLoyaltyPointsGranted(
+            user,
+            { points: p, pointsName: cfg.pointsName, newBalance: result.points, note },
+            shopCfg.businessName, emailCfg,
+          );
+        }
+      } catch (e) { console.error('[loyalty] grant email failed:', e.message); }
+    })();
+
+    res.json({ ok: true, newBalance: result.points });
+  } catch (e) {
+    console.error('Loyalty grant error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+router.post('/loyalty/push-reward', requireAdmin, async (req, res) => {
+  try {
+    const { userId, rewardId } = req.body || {};
+    if (!userId || !rewardId) return res.status(400).json({ error: 'userId and rewardId required' });
+
+    const result = await db.adminPushReward(req.shopId, userId, rewardId, req.currentStaff.id);
+    // Notify customer — fire and forget
+    ;(async () => {
+      try {
+        const [user, cfg, emailCfg, shopCfg] = await Promise.all([
+          db.getUserById(userId),
+          db.getLoyaltyConfig(req.shopId),
+          db.getEmailConfig(req.shopId),
+          req.getConfigCached(),
+        ]);
+        if (user && user.email && !db.isPlaceholderEmail(user.email)) {
+          await email.sendLoyaltyRewardPushed(
+            user, { reward: result.reward, couponCode: result.couponCode, expiresAt: null },
+            shopCfg.businessName, emailCfg,
+          );
+        }
+      } catch (e) { console.error('[loyalty] push-reward email failed:', e.message); }
+    })();
+
+    res.json({ ok: true, couponCode: result.couponCode });
+  } catch (e) {
+    if (e.code === 'NOT_FOUND') return res.status(404).json({ error: 'Reward not found.' });
+    console.error('Loyalty push-reward error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+router.get('/loyalty/transactions', requireAdmin, async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 100, 500);
+    res.json(await db.getLoyaltyShopTransactions(req.shopId, limit));
+  } catch (e) {
+    console.error('Loyalty transactions error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
 module.exports = router;

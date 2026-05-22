@@ -43,12 +43,21 @@ router.post('/submit', reviewSubmitLimiter, async (req, res) => {
     if (existing.submittedAt) return res.status(410).json({ error: 'Review already submitted.' });
 
     await db.submitReview(String(token), r, c);
-    // Notify the staff member that a review just landed.
     db.createNotification(existing.shopId, existing.staffId, 'review_submitted', {
       bookingId: existing.bookingId, rating: Math.round(r),
       customerName: existing.userName || null,
       hasComment: !!c,
     }).catch(e => console.error('[notification] review_submitted failed:', e.message));
+    // Loyalty: 5-star bonus
+    if (r === 5 && existing.userId) {
+      db.getLoyaltyConfig(existing.shopId).then(cfg => {
+        if (!cfg.enabled) return;
+        return db.addLoyaltyPoints(existing.shopId, existing.userId, {
+          expDelta: cfg.expPerFiveStar || 0, pointsDelta: cfg.pointsPerFiveStar || 0,
+          type: 'five_star_review', bookingId: existing.bookingId,
+        });
+      }).catch(e => console.error('[loyalty] five_star_review (token) failed:', e.message));
+    }
     res.json({ ok: true });
   } catch (e) {
     console.error('Review submit error:', e);
@@ -100,6 +109,16 @@ router.post('/bookings/mine/:id/review', requireUser, reviewSubmitLimiter, async
       customerName: booking.userName,
       hasComment: !!c,
     }).catch(e => console.error('[notification] review_submitted failed:', e.message));
+    // Loyalty: 5-star bonus
+    if (r === 5 && booking.userId) {
+      db.getLoyaltyConfig(req.shopId).then(cfg => {
+        if (!cfg.enabled) return;
+        return db.addLoyaltyPoints(req.shopId, booking.userId, {
+          expDelta: cfg.expPerFiveStar || 0, pointsDelta: cfg.pointsPerFiveStar || 0,
+          type: 'five_star_review', bookingId: booking.id,
+        });
+      }).catch(e => console.error('[loyalty] five_star_review (in-app) failed:', e.message));
+    }
     res.json({ ok: true });
   } catch (e) {
     if (e.code === 'BAD_RATING') return res.status(400).json({ error: e.message });

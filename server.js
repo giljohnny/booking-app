@@ -191,6 +191,7 @@ app.use('/auth', require('./routes/auth'));
 app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/waitlist', require('./routes/waitlist'));
 app.use('/api/reviews', require('./routes/reviews'));
+app.use('/api/loyalty', require('./routes/loyalty'));
 // Staff area — all endpoints under /staff/api.
 // The three routers below are *namespace partitions* of the same mount:
 //   - routes/staff     → general staff endpoints (requireStaff)
@@ -600,6 +601,7 @@ app.get('/forgot-password', servePublic('forgot-password.html'));
 app.get('/reset-password',  servePublic('reset-password.html'));
 app.get('/book',        serveProtected('book.html'));
 app.get('/my-bookings', serveProtected('my-bookings.html'));
+app.get('/rewards',     serveProtected('rewards.html'));
 app.get('/account',     serveProtected('account.html'));
 app.get('/complete-profile', serveProtected('complete-profile.html'));
 app.get('/staff/login', servePublic('staff-login.html'));
