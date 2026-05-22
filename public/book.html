@@ -71,13 +71,9 @@
 .carousel-track {
   position: relative;
   user-select: none;
-  height: 480px;
-}
-@media (min-width: 720px) {
-  .carousel-track { height: 540px; }
-}
-@media (max-width: 380px) {
-  .carousel-track { height: 420px; }
+  /* Fill the viewport minus topbar + steps + pane header + tab nav + all padding.
+     clamp keeps it sane on very short or very tall screens. */
+  height: clamp(290px, calc(100svh - 470px), 520px);
 }
 
 /* Each card is absolutely positioned; states (.center/.prev/.next/.far)
@@ -107,10 +103,11 @@
   transition: box-shadow 0.3s, border-color 0.3s;
 }
 
-/* PHOTO — dominant. Portrait crop fills more of the card. ────────── */
+/* PHOTO — dominant. Height tracks the available viewport space so the card
+   fills the carousel with no dead space below it. */
 .staff-card-3d .card-photo {
   width: 100%;
-  aspect-ratio: 4 / 5;
+  height: clamp(200px, calc(100svh - 560px), 430px);
   background: #15151b;
   background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1.4px);
   background-size: 12px 12px;
