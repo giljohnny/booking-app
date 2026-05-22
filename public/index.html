@@ -26,125 +26,69 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin="">
 <style>
-/* Hero entry */
-.hero { animation: heroIn .5s ease both; }
-.hero h1 { animation: heroIn .5s .1s ease both; }
-.hero p   { animation: heroIn .5s .2s ease both; }
-.hero .hero-next { animation: heroIn .5s .3s ease both; }
-.hero-sun { animation: sunIn .6s .1s ease both; }
+/* Section entry animations */
+.idx-section-hero { animation: heroIn .5s ease both; }
+.idx-section-hero h1 { animation: heroIn .5s .1s ease both; }
+.idx-section-hero p  { animation: heroIn .5s .2s ease both; }
+.idx-section-hero .hero-next { animation: heroIn .5s .3s ease both; }
+.idx-section-logo img { animation: heroIn .6s .1s ease both; }
 @keyframes heroIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes sunIn  { from { opacity: 0; transform: scale(0.6) rotate(-20deg); } to { opacity: 0.85; transform: none; } }
 
-.hero-sun {
-  position: absolute; top: 20px; right: 18px;
-  width: 56px; height: 56px;
-  opacity: 0.85;
+/* Three full-viewport sections */
+.idx-section {
+  min-height: calc(100vh - var(--top-h));
+  min-height: calc(100svh - var(--top-h));
+  display: flex;
+  flex-direction: column;
 }
-.hero-sun svg { width: 100%; height: 100%; }
+.idx-section-hero { justify-content: flex-start; padding-top: 1.5rem; }
+.idx-section-logo {
+  align-items: center;
+  justify-content: center;
+}
+.idx-section-logo img {
+  max-width: 82%;
+  max-height: 55vh;
+  object-fit: contain;
+  display: block;
+}
+.idx-section-map {
+  padding-top: 1.2rem;
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 5rem);
+}
+@media (min-width: 720px) {
+  .idx-section-map { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14rem); }
+}
 
-/* "Today" block — sits below the aegean panel on cream */
+/* "Today" block */
 .today-block { padding: 1.2rem 0 0.4rem; }
-.today-open {
-  display: flex; align-items: baseline; gap: 12px;
-  margin-top: 6px;
-}
-.today-open .open-word {
-  font-family: var(--serif); font-style: italic; font-size: 1.9rem; color: var(--purple);
-}
+.today-open { display: flex; align-items: baseline; gap: 12px; margin-top: 6px; }
+.today-open .open-word { font-family: var(--serif); font-style: italic; font-size: 1.9rem; color: var(--purple); }
 .today-open .open-hours { font-family: var(--mono); font-size: 0.85rem; color: var(--mu); }
 
-/* Visit block */
-.visit-grid {
-  display: grid; grid-template-columns: 1fr 100px;
-  gap: 14px; margin-top: 0.8rem;
-  align-items: stretch;
-}
-.visit-addr-text {
-  font-family: var(--serif); font-size: 1.15rem; line-height: 1.25;
-  margin-top: 0.4rem;
-}
-.visit-phone {
-  font-family: var(--mono); font-size: 0.78rem; color: var(--mu); margin-top: 0.5rem;
-}
-.visit-phone a { color: var(--purple); }
-.visit-phone a:hover { color: var(--gold); }
-
 /* Map card */
-.map-card {
-  padding: 0;
-  overflow: hidden;
-  position: relative;
-  z-index: 1;
-  background: var(--cardBg);
-  border: 1px solid var(--gold);
-}
-.map-frame {
-  width: 100%;
-  height: 154px;
-  background: var(--paperDp);
-  position: relative;
-  overflow: hidden;
-}
-      
-@media (min-width: 720px) {
-  body {
-    /* Was tab-h + 8rem — too tight when the map card has address + phone +
-       directions button (>200px of footer). Pump it up so the whole card,
-       including the "Open in Maps" button, scrolls fully above the tabnav. */
-    padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14rem);
-  }
-}
-      
+.map-card { padding: 0; overflow: hidden; position: relative; z-index: 1; background: var(--cardBg); border: 1px solid var(--gold); }
+.map-frame { width: 100%; height: 154px; background: var(--paperDp); position: relative; overflow: hidden; }
 #shopMap { width: 100%; height: 100%; position: relative; z-index: 1; }
 .leaflet-control-container { z-index: 2; }
-.leaflet-control-attribution {
-  background: rgba(250,250,246,0.85) !important;
-  color: #555 !important;
-  font-size: 9px !important;
-  padding: 0 3px !important;
-  z-index: 2;
-}
+.leaflet-control-attribution { background: rgba(250,250,246,0.85) !important; color: #555 !important; font-size: 9px !important; padding: 0 3px !important; z-index: 2; }
 .leaflet-map-pane { z-index: 1; }
 .leaflet-top, .leaflet-bottom { z-index: 2; }
-
-.map-footer {
-  padding: 0.9rem 1rem 1rem;
-  display: flex; flex-direction: column; gap: 0.5rem;
-  background: var(--cardBg);
-}
-.map-footer .addr-line {
-  font-size: 0.92rem; color: var(--ink);
-  font-family: var(--serif);
-  display: flex; align-items: flex-start; gap: 0.5rem;
-  line-height: 1.3;
-}
+.map-footer { padding: 0.9rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; background: var(--cardBg); }
+.map-footer .addr-line { font-size: 0.92rem; color: var(--ink); font-family: var(--serif); display: flex; align-items: flex-start; gap: 0.5rem; line-height: 1.3; }
 .map-footer .addr-line .pin { color: var(--gold); flex-shrink: 0; margin-top: 2px; }
-.map-footer .phone-line {
-  font-family: var(--mono); font-size: 0.76rem; color: var(--mu);
-  display: flex; align-items: center; gap: 0.5rem;
-}
+.map-footer .phone-line { font-family: var(--mono); font-size: 0.76rem; color: var(--mu); display: flex; align-items: center; gap: 0.5rem; }
 .map-footer .phone-line a { color: var(--purple); }
-
 .map-fallback { padding: 1rem; text-align: left; }
-
-/* Mobile + small screens — keep the existing 5rem buffer (was already fine). */
-body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 5rem); }
-      
 </style>
 </head>
 <body>
 
-<div class="screen screen-pad-bottom">
-  <section class="hero">
-    <span class="eyebrow" data-brand="eyebrow">Athens · since 2014</span>
+<div class="screen">
 
-    <!-- Per-tenant logo. Hidden by default; applyBranding() reveals it
-         when /api/config/public returns a logoUrl. The wrapper keeps
-         max-height/max-width in check so a giant upload can't blow up the
-         layout. -->
-    <div class="hero-logo" id="heroLogo" style="display:none;margin:0.6rem 0 0.4rem">
-      <img id="heroLogoImg" alt="" style="max-height:72px;max-width:240px;display:block;object-fit:contain">
-    </div>
+  <!-- SECTION 1: eyebrow + headline + tagline + book CTA -->
+  <section class="idx-section idx-section-hero hero">
+    <span class="eyebrow" data-brand="eyebrow">Athens · since 2014</span>
 
     <h1 data-brand="heroHeadline"
         data-en-html="The art of <em>looking</em><br>your finest"
@@ -168,46 +112,54 @@ body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 5rem); 
     </a>
   </section>
 
-  <!-- Today -->
-  <div class="today-block">
-    <span class="eyebrow" data-en="Today" data-el="Σήμερα">Σήμερα</span>
-    <div class="today-open">
-      <span class="open-word" data-en="Open" data-el="Ανοιχτά">Ανοιχτά</span>
-      <span class="open-hours" id="todayHours">10:00 — 19:00</span>
-    </div>
-  </div>
+  <!-- SECTION 2: logo (hidden until config loads a logoUrl) -->
+  <section class="idx-section idx-section-logo" id="logoSection" style="display:none">
+    <img id="heroLogoImg" alt="" style="display:block">
+  </section>
 
-  <!-- Map card (hidden until config loads + coords are present) -->
-  <div id="visitBox" style="display:none;margin-top:1.4rem">
-    <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε">Επισκεφθείτε · Visit Us</span>
-    <div class="card map-card">
-      <div class="map-frame">
-        <div id="shopMap" aria-label="Map showing the shop location"></div>
-      </div>
-      <div class="map-footer">
-        <div class="addr-line">
-          <span class="pin" aria-hidden="true">◆</span>
-          <span id="bizAddr"></span>
-        </div>
-        <div class="phone-line" id="phoneRow" style="display:none">
-          <span aria-hidden="true">☎</span>
-          <a id="bizPhone" href="#"></a>
-        </div>
-        <a id="directionsBtn" href="#" target="_blank" rel="noopener" class="btn-link"
-           style="margin-top:0.3rem"
-           data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Άνοιγμα στους Χάρτες</a>
+  <!-- SECTION 3: today's hours + map -->
+  <section class="idx-section idx-section-map">
+    <div class="today-block">
+      <span class="eyebrow" data-en="Today" data-el="Σήμερα">Σήμερα</span>
+      <div class="today-open">
+        <span class="open-word" data-en="Open" data-el="Ανοιχτά">Ανοιχτά</span>
+        <span class="open-hours" id="todayHours">10:00 — 19:00</span>
       </div>
     </div>
-  </div>
 
-  <!-- Address-only fallback (no coordinates configured yet) -->
-  <div id="addrFallback" class="card map-fallback" style="display:none;margin-top:1.4rem">
-    <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε μας">Επισκεφθείτε μας</span>
-    <p id="bizAddrFb" style="font-family:var(--serif);font-size:1.1rem;margin:0.5rem 0 0.4rem"></p>
-    <p id="bizPhoneFb" class="muted" style="display:none;margin-bottom:0.6rem;font-family:var(--mono);font-size:0.78rem"></p>
-    <a id="directionsBtnFb" href="#" target="_blank" rel="noopener" class="btn-link"
-       data-en="Get Directions" data-el="Οδηγίες">Οδηγίες</a>
-  </div>
+    <!-- Map card (hidden until config loads + coords are present) -->
+    <div id="visitBox" style="display:none;margin-top:1.4rem">
+      <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε">Επισκεφθείτε · Visit Us</span>
+      <div class="card map-card">
+        <div class="map-frame">
+          <div id="shopMap" aria-label="Map showing the shop location"></div>
+        </div>
+        <div class="map-footer">
+          <div class="addr-line">
+            <span class="pin" aria-hidden="true">◆</span>
+            <span id="bizAddr"></span>
+          </div>
+          <div class="phone-line" id="phoneRow" style="display:none">
+            <span aria-hidden="true">☎</span>
+            <a id="bizPhone" href="#"></a>
+          </div>
+          <a id="directionsBtn" href="#" target="_blank" rel="noopener" class="btn-link"
+             style="margin-top:0.3rem"
+             data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Άνοιγμα στους Χάρτες</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Address-only fallback (no coordinates configured yet) -->
+    <div id="addrFallback" class="card map-fallback" style="display:none;margin-top:1.4rem">
+      <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε μας">Επισκεφθείτε μας</span>
+      <p id="bizAddrFb" style="font-family:var(--serif);font-size:1.1rem;margin:0.5rem 0 0.4rem"></p>
+      <p id="bizPhoneFb" class="muted" style="display:none;margin-bottom:0.6rem;font-family:var(--mono);font-size:0.78rem"></p>
+      <a id="directionsBtnFb" href="#" target="_blank" rel="noopener" class="btn-link"
+         data-en="Get Directions" data-el="Οδηγίες">Οδηγίες</a>
+    </div>
+  </section>
+
 </div>
 
 <script src="/app.js"></script>
@@ -343,16 +295,16 @@ Promise.all([
       if (topbarTitle) topbarTitle.textContent = c.businessName.toUpperCase();
     }
 
-    // Hero logo. Only show after the image actually loads — a broken URL
-    // would otherwise leave a sad icon sitting above the headline. Reserve
-    // no layout space until then (display:none on the wrapper).
+    // Logo section. Only show after the image actually loads — a broken URL
+    // would otherwise leave an empty viewport-tall section. The section stays
+    // display:none until the load event fires.
     if (c.logoUrl) {
-      var logoWrap = document.getElementById('heroLogo');
-      var logoImg  = document.getElementById('heroLogoImg');
-      if (logoWrap && logoImg) {
+      var logoSection = document.getElementById('logoSection');
+      var logoImg     = document.getElementById('heroLogoImg');
+      if (logoSection && logoImg) {
         logoImg.alt = c.businessName || '';
-        logoImg.onload  = function () { logoWrap.style.display = 'block'; };
-        logoImg.onerror = function () { logoWrap.style.display = 'none'; };
+        logoImg.onload  = function () { logoSection.style.display = 'flex'; };
+        logoImg.onerror = function () { logoSection.style.display = 'none'; };
         logoImg.src = c.logoUrl;
       }
     }
