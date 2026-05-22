@@ -50,8 +50,5 @@
           style="font-feature-settings: 'kern' 1;">GTREC<tspan fill="#7CD4D4">.</tspan></text>
   </g>
 
-  <!-- tagline -->
-  <text x="266" y="178"
-        font-family="'Helvetica Neue', 'Inter', 'Arial', sans-serif"
-        font-size="11" letter-spacing="6" fill="#7a7d82" font-weight="400">A  RECRUITER  THAT  CODES</text>
+  <!-- tagline removed: 'A RECRUITER THAT CODES' -->
 </svg>
