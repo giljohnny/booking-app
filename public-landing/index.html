@@ -492,9 +492,13 @@
   .card{
     background:var(--cardBg);border:1px solid var(--line);border-radius:16px;
     padding:26px 24px 24px;display:flex;flex-direction:column;gap:14px;
-    transition:transform .22s ease,box-shadow .22s ease,border-color .22s;
+    transition:transform .12s ease,box-shadow .12s ease,border-color .12s;
+    will-change:transform;transform-style:preserve-3d;
   }
-  .card:hover{transform:translateY(-3px);box-shadow:0 18px 38px -22px rgba(28,13,94,.28);border-color:rgba(58,27,177,.25)}
+  .card:hover{box-shadow:0 22px 44px -22px rgba(28,13,94,.32);border-color:rgba(58,27,177,.28)}
+  @media(hover:none){
+    .card:hover{transform:translateY(-3px);box-shadow:0 18px 38px -22px rgba(28,13,94,.28)}
+  }
   .card .num{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--mu)}
   .card h3{font-weight:600;font-size:22px;letter-spacing:-.01em}
   .card p{font-size:14.5px;line-height:1.55;color:#3a3a44}
@@ -1344,6 +1348,20 @@
     }, { once: true });
   }
   setInterval(nextWord, 2800);
+
+  /* ── Animation 8: 3D tilt on service cards ──────────────────────── */
+  const MAX_TILT = 10;
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width  - 0.5;
+      const y = (e.clientY - r.top)  / r.height - 0.5;
+      card.style.transform = `perspective(600px) rotateY(${x * MAX_TILT}deg) rotateX(${-y * MAX_TILT}deg) translateZ(6px)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+    });
+  });
 
   const modal   = document.getElementById('cvModal');
   const roleEl  = document.getElementById('cvRole');
