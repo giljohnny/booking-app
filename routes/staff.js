@@ -110,6 +110,7 @@ router.patch('/bookings/:id', requireStaff, async (req, res) => {
     const allowedStatuses = ['confirmed', 'completed', 'cancelled', 'no-show'];
     const newStatus = body.status && allowedStatuses.includes(body.status) ? body.status : booking.status;
     const transitioningToCompleted = newStatus === 'completed' && booking.status !== 'completed';
+    const transitioningToNoShow = newStatus === 'no-show' && booking.status !== 'no-show';
     const wantsReview = !!body.requestReview;
     const hasRealEmail = booking.userEmail && !db.isPlaceholderEmail(booking.userEmail);
     const patch = {
@@ -162,6 +163,17 @@ router.patch('/bookings/:id', requireStaff, async (req, res) => {
             type: 'cancellation_penalty', bookingId: booking.id,
           });
         }).catch(e => console.error('[loyalty] cancellation_penalty failed:', e.message));
+      }
+      if (transitioningToNoShow) {
+        db.getLoyaltyConfig(req.shopId).then(cfg => {
+          if (!cfg.enabled) return;
+          const penalty = cfg.pointsCancelPenalty || 0;
+          if (!penalty) return;
+          return db.addLoyaltyPoints(req.shopId, booking.userId, {
+            expDelta: 0, pointsDelta: -penalty,
+            type: 'no_show_penalty', bookingId: booking.id,
+          });
+        }).catch(e => console.error('[loyalty] no_show_penalty failed:', e.message));
       }
     }
 

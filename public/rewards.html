@@ -363,7 +363,7 @@
       el.innerHTML = '<p class="muted" style="padding:1rem">' + t('No transactions yet.', 'Δεν υπάρχουν συναλλαγές ακόμα.') + '</p>';
       return;
     }
-    var icons = { booking_complete: '📅', five_star_review: '⭐', redemption: '🎁', admin_grant: '🎀', cancellation_penalty: '❌', admin_push: '🎁', spend: '💶' };
+    var icons = { booking_complete: '📅', five_star_review: '⭐', redemption: '🎁', admin_grant: '🎀', cancellation_penalty: '❌', no_show_penalty: '⚠️', admin_push: '🎁', spend: '💶' };
     el.innerHTML = '<div style="padding:0.2rem 0">' + state.history.map(function (tx) {
       var icon = icons[tx.type] || '·';
       var expStr = tx.expDelta ? '<span class="' + (tx.expDelta > 0 ? 'tx-plus' : 'tx-minus') + '">' + (tx.expDelta > 0 ? '+' : '') + tx.expDelta + ' EXP</span> ' : '';

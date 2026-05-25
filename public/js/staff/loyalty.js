@@ -309,7 +309,7 @@ async function loadHistory() {
   if (!r.ok) { el.innerHTML = '<p class="muted">Error loading history.</p>'; return; }
   const txns = Array.isArray(r.data) ? r.data : [];
   if (!txns.length) { el.innerHTML = '<p class="muted" style="padding:1rem;font-size:0.85rem">' + (lang() === 'el' ? 'Δεν υπάρχουν συναλλαγές.' : 'No transactions yet.') + '</p>'; return; }
-  const icons = { booking_complete: '📅', five_star_review: '⭐', redemption: '🎁', admin_grant: '🎀', cancellation_penalty: '❌', admin_push: '🎁' };
+  const icons = { booking_complete: '📅', five_star_review: '⭐', redemption: '🎁', admin_grant: '🎀', cancellation_penalty: '❌', no_show_penalty: '⚠️', admin_push: '🎁' };
   el.innerHTML = txns.map(tx => {
     const icon = icons[tx.type] || '·';
     const expStr  = tx.expDelta    ? `<span style="color:${tx.expDelta > 0 ? 'var(--ok)':'var(--er)'}">${tx.expDelta > 0 ? '+' : ''}${tx.expDelta} EXP</span> ` : '';

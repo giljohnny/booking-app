@@ -108,16 +108,26 @@ router.get('/email-config', requireAdmin, async (req, res) => {
 router.put('/email-config', requireAdmin, async (req, res) => {
   try {
     const incoming = req.body || {};
+    // Empty provider = admin cleared the form → delete per-shop config entirely
+    // so the server falls back to env-var email settings (RESEND_API_KEY / EMAIL_USER+EMAIL_PASS).
+    if (!incoming.provider) {
+      await db.saveEmailConfig(req.shopId, null);
+      return res.json({ ok: true });
+    }
     const existing = (await db.getEmailConfig(req.shopId)) || {};
     const merged = {
-      provider: incoming.provider || existing.provider,
-      host: incoming.host || existing.host,
-      port: incoming.port || existing.port,
-      secure: incoming.secure !== undefined ? incoming.secure : existing.secure,
-      user: incoming.user || existing.user,
-      pass: incoming.pass || existing.pass,
-      resendKey: incoming.resendKey || existing.resendKey,
-      from: incoming.from || existing.from,
+      provider: incoming.provider,
+      // For SMTP fields: use the incoming value as-is (null = admin left the field empty).
+      // The UI always pre-fills from existing, so null means intentionally cleared.
+      host:      incoming.host      !== undefined ? incoming.host      : existing.host,
+      port:      incoming.port      !== undefined ? incoming.port      : existing.port,
+      secure:    incoming.secure    !== undefined ? incoming.secure    : existing.secure,
+      user:      incoming.user      !== undefined ? incoming.user      : existing.user,
+      from:      incoming.from      !== undefined ? incoming.from      : existing.from,
+      // pass / resendKey: null in the request means the admin left those fields blank
+      // ("don't change") — preserve the stored credential in that case.
+      pass:      incoming.pass      || existing.pass      || null,
+      resendKey: incoming.resendKey || existing.resendKey || null,
     };
     await db.saveEmailConfig(req.shopId, merged);
     res.json({ ok: true });
@@ -217,12 +227,15 @@ router.get('/loyalty/customers', requireAdmin, async (req, res) => {
   catch (e) { console.error('Loyalty customers error:', e); res.status(500).json({ error: 'Failed' }); }
 });
 
+const MAX_GRANT_PER_OPERATION = 10000;
+
 router.post('/loyalty/grant', requireAdmin, async (req, res) => {
   try {
     const { userId, points, note } = req.body || {};
     if (!userId) return res.status(400).json({ error: 'userId required' });
     const p = Number(points);
-    if (!Number.isFinite(p) || p <= 0) return res.status(400).json({ error: 'points must be positive number' });
+    if (!Number.isFinite(p) || p <= 0 || p > MAX_GRANT_PER_OPERATION)
+      return res.status(400).json({ error: `points must be between 1 and ${MAX_GRANT_PER_OPERATION}` });
 
     const result = await db.adminGrantPoints(req.shopId, userId, {
       points: p, note: String(note || '').slice(0, 200), staffId: req.currentStaff.id,
@@ -285,18 +298,32 @@ router.post('/loyalty/push-reward', requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/loyalty/transactions', (req, res, next) => {
+router.post('/loyalty/consume-coupon', requireAdmin, async (req, res) => {
   try {
-    console.log('[debug] /loyalty/transactions request:', {
-      hasCookie: !!req.headers.cookie,
-      cookieKeys: req.headers.cookie ? req.headers.cookie.split(';').map(s=>s.split('=')[0].trim()) : [],
-      hasSession: !!req.session,
-      sessionStaff: req.session && req.session.staff ? { id: req.session.staff.id, shopId: req.session.staff.shopId, role: req.session.staff.role } : null,
-      shopId: req.shopId || null,
+    const { couponCode } = req.body || {};
+    const redeemed = await db.consumeLoyaltyRedemption(req.shopId, couponCode);
+    const reward = await db.getLoyaltyRewards(req.shopId, false).then(list => list.find(r => r.id === redeemed.reward_id));
+    res.json({
+      ok: true,
+      couponCode: redeemed.coupon_code,
+      userId: redeemed.user_id,
+      rewardId: redeemed.reward_id,
+      rewardName: reward?.name || null,
+      source: redeemed.source,
+      pointsSpent: redeemed.points_spent,
+      usedAt: redeemed.used_at,
     });
-  } catch (e) { console.error('[debug] logging error', e && e.message); }
-  next();
-}, requireAdmin, async (req, res) => {
+  } catch (e) {
+    if (e.code === 'BAD_REQUEST') return res.status(400).json({ error: e.message });
+    if (e.code === 'NOT_FOUND') return res.status(404).json({ error: 'Coupon not found.' });
+    if (e.code === 'ALREADY_USED') return res.status(409).json({ error: 'Coupon has already been used.' });
+    if (e.code === 'EXPIRED') return res.status(410).json({ error: 'Coupon has expired.' });
+    console.error('Loyalty consume-coupon error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+router.get('/loyalty/transactions', requireAdmin, async (req, res) => {
   try {
     const limit = Math.min(Number(req.query.limit) || 100, 500);
     res.json(await db.getLoyaltyShopTransactions(req.shopId, limit));

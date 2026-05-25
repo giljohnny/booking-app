@@ -4,6 +4,11 @@ const express = require('express');
 const router = express.Router();
 const db = require('../lib/db');
 const { requireUser } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
+
+// Max 5 redemptions per IP per 15 minutes — prevents abuse of the race window
+// and limits coupon farming by automated scripts.
+const redeemLimiter = rateLimit({ bucket: 'loyalty-redeem', max: 5, windowMs: 15 * 60 * 1000 });
 
 // GET /api/loyalty/account — balance, tier, recent transactions
 router.get('/account', requireUser, async (req, res) => {
@@ -43,7 +48,7 @@ router.get('/rewards', requireUser, async (req, res) => {
 });
 
 // POST /api/loyalty/redeem/:rewardId — self-redeem
-router.post('/redeem/:rewardId', requireUser, async (req, res) => {
+router.post('/redeem/:rewardId', requireUser, redeemLimiter, async (req, res) => {
   try {
     const cfg = await db.getLoyaltyConfig(req.shopId);
     if (!cfg.enabled) return res.status(400).json({ error: 'Loyalty program is not active.' });
