@@ -1,131 +1,132 @@
-# Brand + Manager Panel Redesign — May 2026
+# Manager Panel Layout Rebuild — v2 (May 2026)
 
-A focused pass on identity, palette consistency, and the rewards/loyalty
-flow. Every existing capability is preserved; the changes below are
-visual + one new feature (QR coupon redemption).
+Second pass. The first pass swapped colors only; this one rebuilds the
+admin/staff layout to a real sidebar dashboard while keeping every
+existing capability and every existing route.
 
-## 1 · Identity — new monogram (horizon-only)
+## TL;DR for the operator
 
-**Why:** the previous monogram tucked a lowercase "g" inside the capital G,
-which read as a smudge at favicon scale and never made the "horizon and
-gulls" idea pop.
+| Area | What changed | Files |
+| --- | --- | --- |
+| Staff top bar | Purple gradient → ink (`#0A0A0D`); brand horizon mark added next to the shop name | `public/staff.html` |
+| Staff tabs | Horizontally-scrolling strip on mobile **kept**; on ≥1024 px screens it becomes a left sidebar (220 px wide) via CSS Grid, grouped under Today / Shop / Growth / Admin | `public/staff.html` |
+| Overview pane | **New default landing**: greeting, 4 KPIs (today's bookings, day revenue estimate, waitlist queue, 30-day rating), today's schedule, "next up" list | `public/staff.html`, `public/js/staff/overview.js`, `public/js/staff/main.js` |
+| Rewards | New ⌬ Redeem sub-tab with QR scanner + manual entry + result card + recent-redemptions log | `public/staff.html`, `public/js/staff/loyalty.js` |
+| Customer wallet | Every unredeemed coupon now renders as a scannable QR card | `public/rewards.html` |
+| Backend | Two new endpoints + an enriched response | `routes/admin.js`, `lib/db.js` |
+| Brand | New horizon-only monogram replaces the small-g-in-G mark | `public-landing/assets/*` |
+| Palette | Purple `#3a1bb1` → Aegean `#2D8F8F` everywhere in the app code (the brand sheet's actual color); the legacy `--purple` token still exists so all downstream rules cascade unchanged | `public/app.css`, `public-landing/index.html`, several pages |
 
-**Files replaced** (same paths, new content — no reference updates needed):
-- `public-landing/assets/gtrec-monogram.svg` — new SVG (ink + Aegean horizon)
-- `public-landing/assets/gtrec-monogram.png` — rasterized 1200×1200
-- `public-landing/assets/gtrec-mark.svg` — refined gulls/horizon mark
-- `public-landing/assets/gtrec-mark.png` — rasterized 960×640
-- `public-landing/assets/gtrec-logo-primary-dark.svg` — wordmark lockup
-- `public-landing/assets/gtrec-logo-primary-light.svg` — wordmark lockup
+## What I did NOT touch
 
-The wordmark + tagline stay identical; only the symbol changed.
+- Any backend route URL or contract (one new field added to
+  `consume-coupon`, two new endpoints added — none renamed, none removed).
+- Any database schema. The `coupon_voided` transaction type slots into
+  the existing `loyalty_transactions.type` text column.
+- The mobile barber portal layout. The sidebar only kicks in at ≥1024 px;
+  below that the existing scroll-tab strip is unchanged so a barber on
+  their phone gets the same UX they have today.
+- Shop-level `brandColor`. Existing shops keep whatever accent they
+  chose (Elite Cuts is purple — that's their setting, not GTREC's).
+  Only the default fallback was updated to Aegean for new shops.
 
-## 2 · Palette — Aegean across the product
+## Layout detail: how the sidebar works
 
-**Why:** the brand sheet specifies Aegean (`#7CD4D4`) / Deep Sea (`#4FB3B3`)
-/ Ink (`#0A0A0D`) / Foam (`#F5F5F2`). The app code was using a deep purple
-(`#3a1bb1`) as its sole accent — visibly different from the marketing site.
-Brand now reads as one system.
+The grid is implemented purely in CSS. The HTML is the same `<div class="app">`
+with a `<header>`, a `<nav class="staff-tabs">`, and a bunch of
+`<section class="pane">` siblings — no React, no template rewrite.
 
-**Where the swap happened** (the existing `--purple` variables now hold
-teal values, so every downstream rule still cascades correctly):
-- `public/app.css` — root token swap (purple → `#2D8F8F` and friends)
-- `public-landing/index.html` — same token swap inline
-- Hardcoded `rgba(58,27,177,…)` / `rgba(74,58,134,…)` / hex `#3a1bb1` /
-  `#7c5af7` in `my-bookings.html`, `staff.html`, `book.html`,
-  `analytics.js`, `settings.js` → mechanically replaced with the Aegean
-  equivalents (`rgba(124,212,212,…)` / `rgba(45,143,143,…)` / `#2D8F8F` /
-  `#7CD4D4`)
-- `<meta name="theme-color">` across all twelve customer/staff HTML files
-  → `#0A0A0D` (ink) instead of the old `#1a1244` (deep purple)
+```css
+@media (min-width: 1024px) {
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: auto 1fr;
+    max-width: 1400px;
+  }
+  .staff-top { grid-column: 1 / -1; }
+  .staff-tabs {
+    grid-column: 1; grid-row: 2;
+    flex-direction: column; align-items: stretch;
+    /* + sticky, scroll, etc. */
+  }
+  .pane { grid-column: 2; grid-row: 2; }
+}
+```
 
-## 3 · Landing page
+So all `.pane` siblings land in the same right-column slot, and the
+existing `main.js` `display:none` / `display:block` switcher continues
+to work without any modification.
 
-- New `<svg>` horizon mark next to the wordmark in the top nav — first
-  surface where visitors actually see your symbol.
-- Palette aligned to the brand sheet (see §2).
-- Hero copy and SEO blocks unchanged; JSON-LD blocks unchanged; FAQ,
-  services grid, live product preview, SAP roles, contact — all unchanged.
+## Overview pane behaviour
 
-## 4 · Rewards · QR coupon redemption (new feature)
+Pulls data client-side from existing endpoints, so no new backend route
+was needed:
 
-**The flow:** the customer holds an unredeemed coupon in their wallet.
-Their Rewards screen now renders a scannable QR per coupon. In the staff
-panel, **Rewards → ⌬ Redeem** opens a live camera viewport. Scan the QR,
-the coupon is decoded, validated and marked redeemed atomically. The
-result card shows the customer name, the reward, and confirms the strike.
+- `GET /staff/api/bookings?date=<today>` → today's bookings, used for the
+  count, the revenue estimate (price × non-cancelled), the schedule list,
+  and the "next up" list (next 5 starting at or after `HH:MM`).
+- `GET /staff/api/services` → price table for the revenue estimate.
+- `GET /staff/api/waitlist` → waitlist queue length.
+- `GET /staff/api/reviews-overview` → 30-day shop average rating.
 
-### New endpoints
-- `POST /staff/api/loyalty/consume-coupon` — **already existed**; now
-  returns `customerName`, `customerEmail`, and a `reward` object in
-  addition to the previous fields. Backward-compatible (only adds fields).
-- `DELETE /staff/api/loyalty/coupon/:code` — **new**, admin-only void of an
-  unredeemed coupon. Requires a `{ reason }` body and writes a
-  `coupon_voided` row to `loyalty_transactions` for audit.
-- `GET /staff/api/loyalty/customer-coupons/:userId` — **new**, returns
-  the same shape as `getLoyaltyRedemptions`; lets the manager inspect a
-  single customer's coupons for striking off / voiding.
+The barber-scope authorization on these endpoints is already in place
+(`requireStaff`), so non-admins seeing the Overview just see numbers for
+their own bookings — which is the right behaviour.
 
-### New `lib/db.js` function
-- `voidLoyaltyCoupon(shopId, code, { reason, staffId })` — marks the
-  coupon used, logs a `coupon_voided` transaction. Refuses to void a
-  coupon that has already been redeemed (409 on race).
+## Rewards · QR redemption (carried over from v1)
 
-### Customer-side (`public/rewards.html`)
-- Loads `qrcode-generator@1.4.4` from unpkg (already allowed by CSP).
-- "My Coupons" tab now renders each unused coupon as a card with a
-  scannable QR plus the human-readable code (kept for accessibility and
-  manual fallback).
+- `POST /staff/api/loyalty/consume-coupon` — existing endpoint; response
+  now includes `customerName`, `customerEmail`, and a `reward` object.
+  Backward-compatible.
+- `DELETE /staff/api/loyalty/coupon/:code` — **new**, admin-only void.
+  Requires `{ reason }` in body; writes a `coupon_voided` row to
+  `loyalty_transactions` for audit.
+- `GET /staff/api/loyalty/customer-coupons/:userId` — **new**, returns a
+  customer's coupons for the Customers sub-tab.
+- `lib/db.voidLoyaltyCoupon(shopId, code, { reason, staffId })` —
+  marks unused coupons used + logs a `coupon_voided` transaction.
 
-### Staff-side (`public/staff.html` + `public/js/staff/loyalty.js`)
-- New inner sub-tab `⌬ Redeem` (first in the Rewards pane).
-- Live QR scanner using `jsQR@1.4.0` from unpkg (no DOM injection from
-  the lib — we own the `<video>` and overlay). Falls back to
-  `navigator.mediaDevices.getUserMedia` errors gracefully.
-- Manual code input for offline / no-camera situations.
+Customer side: `public/rewards.html` loads `qrcode-generator@1.4.4` from
+unpkg and renders each unused coupon as a QR card.
+
+Staff side: `public/staff.html` loads `jsqr@1.4.0` for pure-JS QR
+decoding. The new Redeem panel:
+- Camera viewport with overlay + scanline animation.
+- Auto-stops when the user switches tabs, hides the page, or the page
+  loses focus — no orange dot left dangling in the address bar.
+- Manual code input fallback (no-camera situations).
 - Result card with three states: ok / err / already-used.
-- In-session "Recent redemptions" list for quick reference during a busy
-  hour.
-- Camera auto-stops when the user switches sub-tab, the page tab loses
-  focus, or visibility changes. No permission indicator left dangling.
+- In-session "Recent redemptions" log.
 
-## 5 · No-op / preserved
-
-- All existing routes, all existing functions, the loyalty SQL schema,
-  the customer auth flow, the booking flow, the multi-tenant guard,
-  CSP rules, GDPR exports, the i18n attributes — untouched.
-- The customer booking site (`book.html` and the bottom-tab portal) has
-  the palette pulled in by the `--purple` token swap and nothing else.
-
-## Files touched (summary)
+## Files touched
 
 ```
-public-landing/index.html              palette + brand mark in nav
-public-landing/assets/                 6 new logo files (SVG + PNG)
-public/app.css                         root token swap
-public/staff.html                      Redeem sub-tab + CSS + jsQR script tag + theme color
-public/rewards.html                    QR card per coupon + qrcode-generator script
-public/my-bookings.html                hardcoded purple swap + theme color
-public/book.html                       hardcoded purple swap + theme color
-public/{index,login,account,...}.html  theme-color meta update only
-public/js/staff/loyalty.js             new redeem panel logic
-public/js/staff/analytics.js           bar colors → teal
-public/js/staff/settings.js            default brand color picker
-routes/admin.js                        2 new loyalty endpoints, enriched consume-coupon
-lib/db.js                              voidLoyaltyCoupon() added + exported
+public-landing/index.html                          — palette + brand mark in nav
+public-landing/assets/gtrec-mark.{svg,png}         — new horizon-only mark
+public-landing/assets/gtrec-monogram.{svg,png}     — app-icon variant
+public-landing/assets/gtrec-logo-primary-{dark,light}.svg
+public/app.css                                     — root token swap
+public/staff.html                                  — sidebar grid + Overview + Redeem
+public/js/staff/main.js                            — Overview wired as default
+public/js/staff/overview.js                        — NEW
+public/js/staff/loyalty.js                         — QR scanner + result + recent list
+public/js/staff/analytics.js                       — bar colors → teal
+public/js/staff/settings.js                        — default brand color → #2D8F8F
+public/rewards.html                                — QR card per coupon
+public/{my-bookings,book,index,login,…}.html       — theme-color meta update
+routes/admin.js                                    — 2 new endpoints + enriched response
+lib/db.js                                          — voidLoyaltyCoupon() added & exported
 ```
 
-## Operator checklist before deploy
+## Operator checklist
 
-1. No new SQL migration needed. The `coupon_voided` transaction type
-   reuses the existing `loyalty_transactions.type` text column.
-2. Confirm CSP still allows `https://unpkg.com` in `scriptSrc` (it
-   already does — see `server.js` line ~89). Two new tiny libs load
-   from there:
-   - `jsqr@1.4.0` (staff Redeem scanner, ~45 kB)
-   - `qrcode-generator@1.4.4` (customer wallet QR, ~20 kB)
-3. Camera access on `/staff` requires HTTPS in production (already in
-   place via your existing TLS). On `localhost` the browser allows it
-   without TLS for development.
-4. After deploy, give browsers a hard refresh — the favicon updates
-   are cached aggressively by Chrome/Safari.
+1. No SQL migration. The `coupon_voided` row uses the existing column.
+2. CSP already allows `https://unpkg.com` in `scriptSrc` (server.js line ~89).
+   The new client deps load from there: `jsqr@1.4.0` (~45 kB) and
+   `qrcode-generator@1.4.4` (~20 kB).
+3. Camera access on `/staff` requires HTTPS in production. `localhost`
+   is exempt by browsers for development.
+4. Hard-refresh after deploy — Chrome/Safari cache favicons aggressively.
+5. Existing shops keep their saved `brandColor`. To force everyone to
+   the new Aegean default, run a one-off `UPDATE shop_config SET brand_color = NULL`.
