@@ -235,15 +235,18 @@ function tryInitMap(pins) {
     var latlngs = [];
     pins.forEach(function (p) {
       var m = L.marker([p.lat, p.lng]).addTo(map);
-      // Popup with the location name + a small "Open in Maps" link.
+      // Popup with the location name + a translated "Open in Maps" link.
       var safeName = String(p.label || '').replace(/[<>&"']/g, function(c){
         return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c];
       });
       var url = p.mapsUrl || buildMapsUrl(p.lat, p.lng, p.label);
-      m.bindPopup(
-        '<div style="font-family:var(--serif),serif;font-size:0.95rem;font-weight:500;margin-bottom:4px">' + safeName + '</div>' +
-        '<a href="' + url + '" target="_blank" rel="noopener" style="font-family:monospace;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#4a3a86">Open in Maps →</a>'
-      );
+      function buildPopup() {
+        var linkText = LANG === 'el' ? 'Άνοιγμα στους Χάρτες →' : 'Open in Maps →';
+        return '<div style="font-family:var(--serif),serif;font-size:0.95rem;font-weight:500;margin-bottom:4px">' + safeName + '</div>' +
+          '<a href="' + url + '" target="_blank" rel="noopener" style="font-family:monospace;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#4a3a86">' + linkText + '</a>';
+      }
+      m.bindPopup(buildPopup());
+      window.addEventListener('langchanged', function () { m.setPopupContent(buildPopup()); });
       latlngs.push([p.lat, p.lng]);
     });
 
@@ -377,19 +380,19 @@ Promise.all([
     if (withinHours) {
       hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
       if (openEl) {
-        openEl.textContent = LANG === 'el' ? 'Ανοιχτά' : 'Open';
+        setLangText(openEl, 'Open', 'Ανοιχτά');
         openEl.style.color = '';
       }
     } else if (isWorkDay && hasHours) {
       hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
       if (openEl) {
-        openEl.textContent = LANG === 'el' ? 'Κλειστά' : 'Closed';
+        setLangText(openEl, 'Closed', 'Κλειστά');
         openEl.style.color = 'var(--er)';
       }
     } else {
       hoursEl.textContent = '';
       if (openEl) {
-        openEl.textContent = LANG === 'el' ? 'Κλειστά σήμερα' : 'Closed today';
+        setLangText(openEl, 'Closed today', 'Κλειστά σήμερα');
         openEl.style.color = 'var(--er)';
       }
     }
@@ -445,7 +448,11 @@ Promise.all([
         });
         return '<div style="margin-top:0.2rem"><a href="' + url + '" target="_blank" rel="noopener" style="color:var(--ink);border-bottom:1px solid var(--line)">' + safe + '</a></div>';
       }).join('');
-      addrEl.innerHTML = '<strong>' + pins.length + ' ' + (LANG === 'el' ? 'τοποθεσίες' : 'locations') + '</strong>' + listHtml;
+      function renderAddrMulti() {
+        addrEl.innerHTML = '<strong>' + pins.length + ' ' + (LANG === 'el' ? 'τοποθεσίες' : 'locations') + '</strong>' + listHtml;
+      }
+      renderAddrMulti();
+      window.addEventListener('langchanged', renderAddrMulti);
       // Directions button points to the first pin (most-used / primary).
       dirBtn.href = pins[0].mapsUrl || buildMapsUrl(pins[0].lat, pins[0].lng, pins[0].label);
     } else {

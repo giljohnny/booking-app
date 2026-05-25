@@ -2,14 +2,14 @@
 const crypto = require('crypto');
 const CSRF_COOKIE = 'csrf_token';
 
-// Exempt routes where CSRF is not required (no session yet or token‑gated)
+// Exempt routes where CSRF is not required.
+// Login and register use window.api() which always sends the CSRF cookie token
+// in X-CSRF-Token, so they are NOT exempt — removing them prevents login-CSRF
+// (force-login into attacker's account). OAuth and logout remain exempt.
 const CSRF_EXEMPT = new Set([
-  '/auth/login',
-  '/auth/register',
   '/auth/logout',
   '/auth/google',
   '/auth/google/callback',
-  '/api/reviews/submit',   // token-gated already
 ]);
 
 // Cookie parser middleware (simple, no external dep).

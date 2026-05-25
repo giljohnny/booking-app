@@ -5,6 +5,16 @@ const db = require('../lib/db');
 const email = require('../lib/email');
 const { requireAdmin } = require('../middleware/auth');
 
+// Strip HTML except the small set of tags allowed in hero/branding text fields.
+// Prevents stored XSS: an admin saving <script> in heroHeadline would otherwise
+// execute in every customer's browser when the config is rendered via innerHTML.
+const SAFE_TAGS_RE = /<(?!\/?(?:em|strong|br)\b)[^>]*>/gi;
+function stripUnsafeHtml(v) {
+  if (!v || typeof v !== 'string') return v;
+  return v.replace(SAFE_TAGS_RE, '').slice(0, 500);
+}
+const HTML_CONFIG_FIELDS = new Set(['heroHeadline', 'heroSubline', 'heroNote', 'brandOgEn', 'brandOgDe']);
+
 // ──────────────────────────────────────────────────────────────
 // Staff stats (admin only)
 // ──────────────────────────────────────────────────────────────
@@ -94,7 +104,18 @@ router.put('/config', requireAdmin, async (req, res) => {
     ];
     const sanitized = {};
     for (const key of ALLOWED_CONFIG_KEYS) {
-      if (key in incoming) sanitized[key] = incoming[key];
+      if (!(key in incoming)) continue;
+      if (HTML_CONFIG_FIELDS.has(key) && incoming[key] && typeof incoming[key] === 'object') {
+        // Bilingual HTML field — strip unsafe tags from both language values
+        sanitized[key] = {
+          en: stripUnsafeHtml(incoming[key].en),
+          el: stripUnsafeHtml(incoming[key].el),
+        };
+      } else if (HTML_CONFIG_FIELDS.has(key) && typeof incoming[key] === 'string') {
+        sanitized[key] = stripUnsafeHtml(incoming[key]);
+      } else {
+        sanitized[key] = incoming[key];
+      }
     }
     await db.saveConfig(req.shopId, { ...sanitized, lat, lng });
     res.json({ ok: true, lat, lng });
@@ -138,10 +159,11 @@ router.put('/email-config', requireAdmin, async (req, res) => {
       secure:    incoming.secure    !== undefined ? incoming.secure    : existing.secure,
       user:      incoming.user      !== undefined ? incoming.user      : existing.user,
       from:      incoming.from      !== undefined ? incoming.from      : existing.from,
-      // pass / resendKey: null in the request means the admin left those fields blank
-      // ("don't change") — preserve the stored credential in that case.
-      pass:      incoming.pass      || existing.pass      || null,
-      resendKey: incoming.resendKey || existing.resendKey || null,
+      // pass / resendKey: if the field is present in the request body (even as "")
+      // treat it as intentional — "" clears the stored credential. If the field is
+      // absent (undefined) the admin didn't touch it, so keep the stored value.
+      pass:      'pass'      in incoming ? (incoming.pass      || null) : (existing.pass      || null),
+      resendKey: 'resendKey' in incoming ? (incoming.resendKey || null) : (existing.resendKey || null),
     };
     await db.saveEmailConfig(req.shopId, merged);
     res.json({ ok: true });
@@ -232,9 +254,7 @@ router.put('/loyalty/rewards', requireAdmin, async (req, res) => {
   } catch (e) {
     if (e.code === 'BAD_REQUEST') return res.status(400).json({ error: e.message });
     console.error('Loyalty rewards PUT error:', e);
-    // Surface the server error message to the client for debugging.
-    // Remove or tighten this before long-term production use.
-    res.status(500).json({ error: e.message || 'Failed' });
+    res.status(500).json({ error: 'Failed to save rewards.' });
   }
 });
 

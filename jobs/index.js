@@ -63,15 +63,20 @@ async function runReviewEmailJob() {
           }
           const reviewUrl = (appUrl || '').replace(/\/$/, '') + '/review?token=' + encodeURIComponent(token);
           await email.sendReviewRequest(booking, reviewUrl, cfg.businessName, emailCfg);
-          // Increment attempts on success too: if this write fails and the
-          // job re-picks the booking, the higher attempts value means the
-          // backoff window is longer before it can send again.
-          await db.updateBooking(shopId, {
-            ...booking,
-            reviewEmailSentAt: new Date().toISOString(),
-            reviewEmailAttempts: (booking.reviewEmailAttempts || 0) + 1,
-          });
+          // Email delivered. Mark as sent in a separate try so a DB failure here
+          // doesn't surface as a send failure and cause a retry (which would send
+          // a duplicate email). Log the error instead and accept the missed mark.
           console.log('[review-job] Sent review email for booking', booking.id);
+          try {
+            await db.updateBooking(shopId, {
+              ...booking,
+              reviewEmailSentAt: new Date().toISOString(),
+              reviewEmailAttempts: (booking.reviewEmailAttempts || 0) + 1,
+            });
+          } catch (e2) {
+            console.error('[review-job] Could not mark sent for', booking.id, '(email was delivered):', e2.message);
+          }
+          continue; // skip the outer catch's attempts-bump
         } catch (e) {
           const nextAttempts = (booking.reviewEmailAttempts || 0) + 1;
           console.error('[review-job] Send failed for booking', booking.id,

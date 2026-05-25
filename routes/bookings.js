@@ -256,9 +256,10 @@ router.delete('/:id', requireUser, async (req, res) => {
     // Loyalty cancellation penalty — fire and forget
     if (booking.userId && booking.status === 'completed') {
       db.getLoyaltyConfig(req.shopId).then(cfg => {
-        if (!cfg.enabled || !cfg.pointsCancelPenalty) return;
+        const penalty = Number(cfg.pointsCancelPenalty);
+        if (!cfg.enabled || !Number.isFinite(penalty) || penalty <= 0) return;
         return db.addLoyaltyPoints(req.shopId, booking.userId, {
-          expDelta: 0, pointsDelta: -(cfg.pointsCancelPenalty),
+          expDelta: 0, pointsDelta: -penalty,
           type: 'cancellation_penalty', bookingId: booking.id,
         });
       }).catch(e => console.error('[loyalty] customer cancel penalty failed:', e.message));
