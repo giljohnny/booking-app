@@ -94,7 +94,31 @@ app.use(helmet({
     useDefaults: true,
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc:  ["'self'", 'https://unpkg.com'],
+      scriptSrc:  [
+        "'self'",
+        'https://unpkg.com',
+        // sha256 hashes of every inline <script> block across all HTML pages.
+        // Regenerate with: node -e "require('crypto').createHash('sha256').update(scriptContent).digest('base64')"
+        // if any inline script changes.
+        "'sha256-AyALso8euSDdb2+s5pdi5tkFR3HULos982DvYnNLSSA='", // index.html
+        "'sha256-ngnSYe8/ajb+PYrfuaIZWTmAVh2bDy3vTKEsmuAOF0Y='", // book.html
+        "'sha256-XJhp41mOyIBAt3O+SSXN0dGAVe2tMnJGThNZrT2lnjs='", // login.html
+        "'sha256-CpfYrQHVoc/r8UFKs04WiKud3v0UcxqcjEahQtgWV0o='", // my-bookings.html
+        "'sha256-apynQiOayRrzNTPBEGp+2aVc4vzkkh17NZ4/PMDdg1s='", // account.html
+        "'sha256-zLrNeK+6cuh1ElBwNu8mU2bumLpje6Qg404hFAqFXBU='", // rewards.html
+        "'sha256-OHEKEXDRTQwzLYKrW0ryepOLiK2fKrD3b964BZ+Ah8g='", // review.html
+        "'sha256-km07P3kXlmOEQoeMPEv6aPu2ZOAnBE/rnCm9u7myREo='", // complete-profile.html
+        "'sha256-XgOAP/exHBeyCuCuJrLzoC7n0X4MUBgmm7H0nFLggFc='", // forgot-password.html
+        "'sha256-CgsgyYMUoijfsGuKxnBsIpj2ruJ7GXQP3O62F1hiRM0='", // reset-password.html
+        "'sha256-NTRYf1QmJp7DBaGLyN2JbNWyfgyyAve6PtFqNCq35gc='", // staff.html
+        "'sha256-bSB0smCpBP4KF16/3yiNxGdFTkbSuXQsx8PqiU8KleU='", // staff-login.html
+        "'sha256-afTvQpfAp837Dh8Yb7qtMPWln66XenGNt9XI44RfmHM='", // landing (1)
+        "'sha256-GUoRiGyGdmnul2t0sW2hqyQwpP/mT+fd8GFLwqx1oR8='", // landing (2)
+        "'sha256-GfhhtRtYJjCnyQqxTYOfxGKsXUg8Ee2AUoCWIezqKNA='", // landing (3)
+        "'sha256-cPyE6a0+1mrC2Vmfw4HeCVdBhlFuz8lQBlxMf/W50Jk='", // landing (4)
+        "'sha256-FAVnL5PCBIY9XEXmqbxTBEUXfJwwXY49xDybwPmvntA='", // landing (5)
+        "'sha256-3BfKwjXU5iuGd+HeLUWIeidnI1PJBslDMmo9i3trWuk='", // landing (6)
+      ],
       styleSrc:   ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://fonts.googleapis.com'],
       imgSrc:     ["'self'", 'data:', 'https://unpkg.com', 'https://*.openstreetmap.org', 'https://fonts.gstatic.com'],
       fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
