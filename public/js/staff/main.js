@@ -19,6 +19,7 @@ import { loadEmailConfig }  from './email-config.js';
 import { loadAnalyticsV2 }  from './analytics.js';
 import { loadReviewsOverview, loadMyReviewStats } from './reviews.js';
 import { initLoyaltyPane } from './loyalty.js';
+import { loadOverview, initOverviewActions } from './overview.js';
 
 // Expose globally for any non-module code that needs it (e.g. inline onclicks
 // or the waitlist "Book" jump elsewhere in the app).
@@ -84,6 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function onTabOpen(pane) {
+    if (pane === 'overview') loadOverview();
     if (pane === 'bookings')  initBookingsTab();
     if (pane === 'manual')    initManualTab();
     if (pane === 'waitlist')  loadWaitlistView();
@@ -107,7 +109,10 @@ document.addEventListener('DOMContentLoaded', () => {
   window.__onTabOpen = onTabOpen;
 
   // ── Initial render ───────────────────────────────────────────────────────
-  initBookingsTab();
+  // Overview is the default landing for admins. Non-admins see Bookings.
+  // (We still set bookings DOM refs above so a switch to Bookings just works.)
+  initOverviewActions();
+  loadOverview();
 
   // ── Re-render active pane when language toggles ─────────────────────────
   // app.js dispatches this event after every setLang() call.
