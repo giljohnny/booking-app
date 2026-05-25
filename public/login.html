@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a1244">
+<meta name="theme-color" content="#0A0A0D">
 <link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
 <link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
 <meta property="og:type" content="website">
@@ -105,7 +105,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
       <button class="auth-tab"    id="tabReg"   data-en="Register" data-el="Εγγραφή">Εγγραφή</button>
     </div>
 
-    <div id="errBox" class="banner banner-err" style="display:none"></div>
+    <div id="errBox" class="banner banner-err" role="alert" aria-live="assertive" style="display:none"></div>
 
     <!-- Login -->
     <div id="loginForm">
@@ -115,7 +115,10 @@ body { padding-bottom: env(safe-area-inset-bottom); }
       </div>
       <div class="field">
         <label data-en="Password" data-el="Κωδικός">Κωδικός</label>
-        <input type="password" id="loginPass" autocomplete="current-password">
+        <div style="position:relative">
+          <input type="password" id="loginPass" autocomplete="current-password" style="padding-right:3rem;width:100%;box-sizing:border-box">
+          <button type="button" class="pw-toggle" aria-label="Show password" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:0.8rem;color:#6a6a76" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Show':'Hide'">Show</button>
+        </div>
       </div>
       <button class="btn" id="loginBtn" data-en="Sign In" data-el="Σύνδεση">Σύνδεση</button>
       <div style="text-align:center;margin-top:0.7rem">
@@ -135,12 +138,15 @@ body { padding-bottom: env(safe-area-inset-bottom); }
         <input type="email" id="regEmail" autocomplete="email">
       </div>
       <div class="field">
-        <label data-en="Phone" data-el="Τηλέφωνο">Τηλέφωνο</label>
+        <label data-en="Phone (optional)" data-el="Τηλέφωνο (προαιρετικό)">Τηλέφωνο (προαιρετικό)</label>
         <input type="tel" id="regPhone" autocomplete="tel" placeholder="+30 ...">
       </div>
       <div class="field">
         <label data-en="Password (8+ characters)" data-el="Κωδικός (8+ χαρακτήρες)">Κωδικός (8+ χαρακτήρες)</label>
-        <input type="password" id="regPass" autocomplete="new-password">
+        <div style="position:relative">
+          <input type="password" id="regPass" autocomplete="new-password" style="padding-right:3rem;width:100%;box-sizing:border-box">
+          <button type="button" class="pw-toggle" aria-label="Show password" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:0.8rem;color:#6a6a76" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Show':'Hide'">Show</button>
+        </div>
       </div>
       <div style="display:flex;align-items:flex-start;gap:0.5rem;margin:0.6rem 0 0.2rem">
         <input type="checkbox" id="regMarketing" style="margin-top:3px;width:18px;height:18px;flex-shrink:0">

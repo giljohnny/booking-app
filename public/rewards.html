@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a1244">
+<meta name="theme-color" content="#0A0A0D">
 <link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
 <link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
 <title>Rewards</title>
+<meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -133,6 +134,32 @@
 .rw-modal .actions { display: flex; gap: 0.75rem; margin-top: 1.2rem; }
 .rw-modal .btn { flex: 1; padding: 0.75rem; background: var(--ink); color: var(--cardBg); font-weight: 600; border: none; cursor: pointer; font-family: var(--mono); }
 .rw-modal .btn-ghost { background: none; color: var(--ink); border: 1px solid var(--line); }
+
+/* ── Coupon card with QR ──────────────────────────────────────── */
+.coupon-card {
+  border: 1px solid var(--line); background: var(--cardBg);
+  padding: 1rem; margin-bottom: 0.7rem;
+  display: grid; grid-template-columns: 116px 1fr; gap: 1rem;
+  align-items: center;
+}
+@media (max-width: 460px) {
+  .coupon-card { grid-template-columns: 96px 1fr; gap: 0.7rem; padding: 0.8rem; }
+}
+.coupon-qr {
+  width: 116px; height: 116px; background: #fff; padding: 6px;
+  border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.coupon-qr svg { width: 100%; height: 100%; display: block; }
+@media (max-width: 460px) { .coupon-qr { width: 96px; height: 96px; } }
+.coupon-body { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.coupon-body .reward { font-family: 'Geist', serif; font-size: 1.05rem; font-weight: 500; letter-spacing: -0.005em; }
+.coupon-body .code { font-family: var(--mono); font-size: 0.82rem; letter-spacing: 0.12em; color: var(--purple); font-weight: 600; word-break: break-all; }
+.coupon-body .expires { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.06em; color: var(--mu); }
+.coupon-body .show-hint { font-size: 0.78rem; color: var(--mu); margin-top: 0.2rem; }
+.coupon-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.3rem; }
+.coupon-actions button { font-family: var(--mono); font-size: 0.7rem; padding: 0.3rem 0.6rem; border: 1px solid var(--line); background: var(--cardBg); cursor: pointer; color: var(--ink); text-transform: uppercase; letter-spacing: 0.06em; }
+.coupon-actions button:hover { border-color: var(--ink); }
+.coupon-actions .primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 </style>
 </head>
 <body>
@@ -205,6 +232,8 @@
 </div>
 
 <script src="/app.js"></script>
+<!-- qrcode-generator — pure-JS QR builder used to render a scannable code for each coupon (~20kB). -->
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 (function () {
   var LANG = window.LANG || localStorage.getItem('lang') || 'en';
@@ -336,13 +365,28 @@
       el.innerHTML = '<p class="muted" style="padding:1rem">' + t('No unused coupons.', 'Δεν υπάρχουν αχρησιμοποίητα κουπόνια.') + '</p>';
       return;
     }
-    el.innerHTML = unused.map(function (c) {
+    // Each coupon renders as a card with a QR (scannable by staff Redeem tab)
+    // plus the human-readable code below it for fallback / manual entry.
+    el.innerHTML = unused.map(function (c, idx) {
+      var qrSvg = '';
+      try {
+        // qrcode-generator: typeNumber=0 auto-detects size; 'M' = ~15% error correction
+        var qr = qrcode(0, 'M'); qr.addData(c.couponCode); qr.make();
+        // Module size 4 + 0px margin (the wrapper has its own padding)
+        qrSvg = qr.createSvgTag({ scalable: true, margin: 0 });
+      } catch (e) { qrSvg = '<span class="muted">QR</span>'; }
+      var exp = c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : '';
       return [
-        '<div class="coupon-row">',
-        '<div class="coupon-code">' + escHtml(c.couponCode) + '</div>',
-        '<button class="coupon-copy" data-code="' + escAttr(c.couponCode) + '">' + t('Copy', 'Αντιγραφή') + '</button>',
-        '<div class="coupon-meta">',
-        escHtml(c.rewardName || '') + (c.expiresAt ? ' · ' + t('Expires', 'Λήγει') + ' ' + new Date(c.expiresAt).toLocaleDateString() : ''),
+        '<div class="coupon-card">',
+        '<div class="coupon-qr" data-code="' + escAttr(c.couponCode) + '">', qrSvg, '</div>',
+        '<div class="coupon-body">',
+        '<div class="reward">' + escHtml(c.rewardName || t('Reward', 'Επαθλο')) + '</div>',
+        '<div class="code">' + escHtml(c.couponCode) + '</div>',
+        exp ? ('<div class="expires">' + t('Expires', 'Λήγει') + ' ' + escHtml(exp) + '</div>') : '',
+        '<div class="show-hint">' + t('Show this QR to the barber to redeem.', 'Δείξτε το QR στον barber για εξαργύρωση.') + '</div>',
+        '<div class="coupon-actions">',
+          '<button class="coupon-copy" data-code="' + escAttr(c.couponCode) + '">' + t('Copy code', 'Αντιγραφή') + '</button>',
+        '</div>',
         '</div>',
         '</div>',
       ].join('');
@@ -351,7 +395,7 @@
       btn.addEventListener('click', function () {
         navigator.clipboard.writeText(btn.dataset.code).catch(function () {});
         btn.textContent = t('Copied!', 'Αντεγράφη!');
-        setTimeout(function () { btn.textContent = t('Copy', 'Αντιγραφή'); }, 1800);
+        setTimeout(function () { btn.textContent = t('Copy code', 'Αντιγραφή'); }, 1800);
       });
     });
   }

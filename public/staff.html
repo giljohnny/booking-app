@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a1244">
+<meta name="theme-color" content="#0A0A0D">
 <link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
 <link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
 <meta property="og:type" content="website">
@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://gtrec.de/assets/gtrec-monogram.png">
 <title>Staff Panel</title>
+<meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -457,7 +458,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   border: 1px solid var(--line);
 }
 .src-walkin { background: rgba(184,137,61,0.1); color: var(--goldShd); border-color: rgba(184,137,61,0.35); }
-.src-phone  { background: rgba(74,58,134,0.1);  color: var(--purple);  border-color: rgba(74,58,134,0.3); }
+.src-phone  { background: rgba(45,143,143,0.1);  color: var(--purple);  border-color: rgba(45,143,143,0.3); }
 .src-staff  { background: rgba(91,122,62,0.1);  color: var(--ok);      border-color: rgba(91,122,62,0.3); }
 .bk-actions { display: flex; gap: 0.4rem; }
 .bk-actions select {
@@ -625,7 +626,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 /* Booking block */
 .cal-block {
   position: absolute; left: 4px; right: 4px;
-  background: rgba(74,58,134,0.14);
+  background: rgba(45,143,143,0.14);
   border: 1px solid var(--purple);
   border-left: 3px solid var(--purple);
   border-radius: 0;
@@ -659,7 +660,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 .cal-column-drag-over {
   outline: 2px dashed var(--purple);
   outline-offset: -2px;
-  background-color: rgba(58,27,177,0.06) !important;
+  background-color: rgba(124,212,212,0.06) !important;
 }
 
 /* Reschedule sub-modal slot chips */
@@ -851,6 +852,192 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   text-transform: uppercase; transition: all 0.2s;
 }
 .stf-remove-btn:hover { background: var(--er, #c0392b); color: #fff; }
+
+/* ── REWARDS · Redeem panel (QR + manual) ──────────────────────────── */
+.rdm-grid {
+  display: grid; grid-template-columns: 1.05fr 1fr; gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+@media (max-width: 760px) { .rdm-grid { grid-template-columns: 1fr; } }
+
+.rdm-scanner {
+  background: #0A0A0D; color: var(--paper);
+  border-radius: 14px; padding: 1rem 1rem 0.9rem;
+  border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 0.7rem;
+}
+.rdm-scan-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.6rem;
+}
+.rdm-label {
+  font-family: var(--mono); font-size: 0.68rem;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--aegean, #7CD4D4);
+  font-weight: 500;
+}
+.rdm-cam-btn {
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.9rem; border-radius: 8px;
+  background: var(--aegean, #7CD4D4); color: #0A0A0D; border: none;
+  cursor: pointer; font-weight: 600;
+  transition: background 0.15s, transform 0.1s;
+}
+.rdm-cam-btn:hover { background: #9ee0e0; }
+.rdm-cam-btn:active { transform: translateY(1px); }
+.rdm-cam-btn.stopping { background: rgba(255,255,255,0.12); color: var(--paper); }
+
+.rdm-viewport {
+  position: relative; overflow: hidden;
+  aspect-ratio: 1 / 1; max-height: 360px;
+  background: #06060a;
+  border-radius: 10px;
+  background-image:
+    linear-gradient(rgba(124,212,212,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124,212,212,0.025) 1px, transparent 1px);
+  background-size: 20px 20px;
+  display: flex; align-items: center; justify-content: center;
+}
+.rdm-viewport video, .rdm-viewport canvas, .rdm-viewport img {
+  width: 100% !important; height: 100% !important;
+  object-fit: cover; border-radius: 10px;
+}
+.rdm-vp-placeholder {
+  text-align: center; padding: 1.4rem; color: rgba(245,245,242,0.45);
+  font-size: 0.85rem; line-height: 1.5; max-width: 18rem;
+}
+.rdm-vp-placeholder svg { margin: 0 auto 0.6rem; opacity: 0.55; }
+.rdm-vp-placeholder p { margin: 0; }
+/* html5-qrcode injects its own UI we don't need */
+.rdm-viewport #rdm_reader__dashboard_section,
+.rdm-viewport #rdm_reader__header_message,
+.rdm-viewport #rdm_reader__scan_region img { display: none !important; }
+.rdm-viewport #rdm_reader__scan_region { background: transparent !important; }
+
+.rdm-hint {
+  font-size: 0.75rem; color: rgba(245,245,242,0.55);
+  font-family: var(--mono); letter-spacing: 0.02em; margin: 0;
+}
+.rdm-side { display: flex; flex-direction: column; gap: 0.7rem; }
+
+.rdm-result {
+  background: var(--w); border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; box-shadow: 0 8px 24px -16px rgba(10,10,13,0.18);
+  animation: rdm-pop 0.25s ease;
+}
+@keyframes rdm-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.rdm-result.is-ok { border-color: rgba(29,127,62,0.4); }
+.rdm-result.is-err { border-color: rgba(179,38,30,0.4); }
+.rdm-result.is-used { border-color: rgba(184,137,61,0.4); }
+
+.rdm-result-head {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line);
+  background: var(--paperDp);
+}
+.rdm-result.is-ok .rdm-result-head { background: rgba(29,127,62,0.06); }
+.rdm-result.is-err .rdm-result-head { background: rgba(179,38,30,0.06); }
+.rdm-result.is-used .rdm-result-head { background: rgba(184,137,61,0.06); }
+.rdm-state {
+  font-size: 0.95rem; line-height: 1;
+  color: var(--mu);
+}
+.rdm-result.is-ok .rdm-state  { color: var(--ok); }
+.rdm-result.is-err .rdm-state { color: var(--er); }
+.rdm-result.is-used .rdm-state { color: #b8893d; }
+.rdm-code {
+  flex: 1;
+  font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.12em;
+  font-weight: 600; color: var(--ink); text-transform: uppercase;
+}
+.rdm-x {
+  background: transparent; border: none; cursor: pointer;
+  color: var(--mu); font-size: 1rem; line-height: 1;
+  padding: 0.2rem 0.4rem; border-radius: 6px;
+}
+.rdm-x:hover { background: var(--paperDp); color: var(--ink); }
+
+.rdm-result-body { padding: 0.9rem 1rem 0.4rem; }
+.rdm-cust { font-weight: 600; font-size: 1.05rem; letter-spacing: -0.005em; }
+.rdm-rwd  { font-size: 0.88rem; color: var(--mu); margin-top: 0.25rem; }
+.rdm-extra { font-size: 0.78rem; color: var(--mu); margin-top: 0.4rem; font-family: var(--mono); letter-spacing: 0.02em; }
+
+.rdm-actions {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.4rem 1rem 1rem;
+}
+.rdm-actions .btn { padding: 0.5rem 1rem; font-size: 0.85rem; min-height: 38px; width: auto; }
+.rdm-actions .btn-ok { background: var(--ok); }
+.rdm-actions .btn-ok:hover:not([disabled]) { background: #166632; }
+.rdm-actions .btn-danger { background: var(--er); }
+.rdm-actions .btn-danger:hover:not([disabled]) { background: #8e1f18; }
+.rdm-actions .btn-cancel {
+  background: transparent; color: var(--ink); border: 1px solid var(--lineHard);
+}
+
+.rdm-recent-h {
+  font-family: 'Geist', serif; font-size: 1rem; font-weight: 500;
+  margin: 1rem 0 0.4rem; color: var(--ink);
+}
+.rdm-recent { display: flex; flex-direction: column; gap: 0.4rem; }
+.rdm-recent .rdm-r-item {
+  display: grid; grid-template-columns: 28px 1fr auto auto; gap: 0.7rem;
+  align-items: center;
+  background: var(--w); border: 1px solid var(--line); border-radius: 10px;
+  padding: 0.55rem 0.8rem; font-size: 0.85rem;
+}
+.rdm-recent .rdm-r-ico {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.8rem;
+  background: rgba(29,127,62,0.12); color: var(--ok);
+}
+.rdm-recent .rdm-r-ico.err  { background: rgba(179,38,30,0.12); color: var(--er); }
+.rdm-recent .rdm-r-ico.used { background: rgba(184,137,61,0.14); color: #b8893d; }
+.rdm-recent .rdm-r-cust { font-weight: 500; }
+.rdm-recent .rdm-r-code { font-family: var(--mono); font-size: 0.74rem; color: var(--mu); letter-spacing: 0.08em; }
+.rdm-recent .rdm-r-time { font-family: var(--mono); font-size: 0.72rem; color: var(--mu); white-space: nowrap; }
+
+/* ── REWARDS · Customer coupons list (in Customers sub-tab) ──────── */
+.cpn-cust-coupons { margin-top: 0.5rem; }
+.cpn-cust-coupons .cpn-row {
+  display: grid; grid-template-columns: 32px 1fr auto auto; gap: 0.6rem;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.85rem;
+}
+.cpn-cust-coupons .cpn-row.used { opacity: 0.55; }
+.cpn-cust-coupons .cpn-ic {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: grid; place-items: center;
+  background: rgba(124,212,212,0.14); color: var(--deepSea, #4FB3B3);
+}
+.cpn-cust-coupons .cpn-row.used .cpn-ic { background: var(--paperDp); color: var(--mu); }
+.cpn-cust-coupons .cpn-mt { font-family: var(--mono); font-size: 0.7rem; color: var(--mu); letter-spacing: 0.04em; margin-top: 2px; }
+.cpn-cust-coupons s { color: var(--mu); }
+.cpn-cust-coupons .cpn-mini {
+  font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 0.3rem 0.55rem; border-radius: 6px;
+  border: 1px solid var(--lineHard); background: var(--w); color: var(--ink);
+  cursor: pointer;
+}
+.cpn-cust-coupons .cpn-mini.danger { color: var(--er); border-color: rgba(179,38,30,0.3); }
+.cpn-cust-coupons .cpn-mini.cyan   { background: var(--aegean, #7CD4D4); border-color: var(--aegean, #7CD4D4); font-weight: 600; }
+.cpn-cust-coupons .cpn-mini:hover  { border-color: var(--ink); }
+.cpn-cust-coupons .cpn-mini:disabled { opacity: 0.5; cursor: default; }
+
+/* "View coupons" expander button in the customer row */
+.ly-cust-expand {
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
+  padding: 0.3rem 0.6rem; border: 1px solid var(--lineHard); border-radius: 6px;
+  background: var(--w); color: var(--ink); cursor: pointer;
+}
+.ly-cust-expand:hover { border-color: var(--purple); color: var(--purple); }
+.ly-cust-expand.on { background: var(--purple); color: var(--paper); border-color: var(--purple); }
+.ly-cust-coupon-cell { padding: 0 0.5rem 0.6rem 0.5rem; background: var(--paperDp); }
+
 </style>
 </head>
 <body>
@@ -1251,7 +1438,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
           <label data-en="Brand colour" data-el="Χρώμα επωνυμίας">Brand colour</label>
           <div style="display:flex;gap:0.5rem;align-items:center">
             <input type="color" id="cfg_brand_color_picker" style="width:48px;height:38px;padding:2px;border-radius:6px;cursor:pointer">
-            <input type="text" id="cfg_brand_color" placeholder="#3a1bb1" pattern="^#[0-9a-fA-F]{6}$" style="flex:1;font-family:var(--mono),monospace">
+            <input type="text" id="cfg_brand_color" placeholder="#2D8F8F" pattern="^#[0-9a-fA-F]{6}$" style="flex:1;font-family:var(--mono),monospace">
             <button type="button" id="cfg_brand_color_clear" class="btn-link" style="color:var(--mu);font-size:0.78rem"
                     data-en="Reset" data-el="Επαναφορά">Reset</button>
           </div>
@@ -1371,15 +1558,84 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 
     <!-- Inner tabs -->
     <div class="sub-tabs" id="loyaltyTabs" style="margin-bottom:1.2rem">
-      <button class="sub-tab on" data-ltab="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
+      <button class="sub-tab on" data-ltab="redeem" data-en="⌬ Redeem" data-el="⌬ Εξαργύρωση">⌬ Redeem</button>
+      <button class="sub-tab" data-ltab="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
       <button class="sub-tab" data-ltab="tiers" data-en="Tiers" data-el="Επίπεδα">Tiers</button>
       <button class="sub-tab" data-ltab="catalog" data-en="Catalog" data-el="Κατάλογος">Catalog</button>
       <button class="sub-tab" data-ltab="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
       <button class="sub-tab" data-ltab="history" data-en="History" data-el="Ιστορικό">History</button>
     </div>
 
+    <!-- ── REDEEM PANEL (new) ───────────────────────────────────────────
+         Barber-facing QR scanner + manual code entry. Hits the existing
+         /staff/api/loyalty/consume-coupon endpoint. Customer's wallet
+         page renders a QR for each unredeemed coupon (see rewards.html). -->
+    <div id="ltab-redeem">
+      <div class="rdm-grid">
+
+        <!-- Live scanner -->
+        <div class="rdm-scanner">
+          <div class="rdm-scan-head">
+            <span class="rdm-label" data-en="Live scanner" data-el="Σαρωτής">Live scanner</span>
+            <button class="rdm-cam-btn" id="rdm_camBtn" data-en="Start camera" data-el="Έναρξη κάμερας">▶ Start camera</button>
+          </div>
+          <div id="rdm_reader" class="rdm-viewport">
+            <div class="rdm-vp-placeholder">
+              <svg viewBox="0 0 64 64" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                <rect x="6" y="6" width="16" height="16"/><rect x="42" y="6" width="16" height="16"/>
+                <rect x="6" y="42" width="16" height="16"/><rect x="42" y="42" width="16" height="16"/>
+                <rect x="28" y="28" width="8" height="8"/>
+              </svg>
+              <p data-en="Press start camera, then point at the customer's coupon QR."
+                 data-el="Πατήστε έναρξη κάμερας, μετά στοχεύστε το QR του πελάτη.">
+                Press start camera, then point at the customer's coupon QR.</p>
+            </div>
+          </div>
+          <p class="rdm-hint" id="rdm_camHint" data-en="" data-el=""></p>
+        </div>
+
+        <!-- Manual entry + result -->
+        <div class="rdm-side">
+          <div class="card" style="padding:1rem 1.1rem">
+            <label class="rdm-label" data-en="Enter code manually" data-el="Εισαγωγή κωδικού">Enter code manually</label>
+            <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+              <input type="text" id="rdm_manualCode" placeholder="e.g. GTR-XXXXXX"
+                     style="flex:1;font-family:var(--mono);font-size:0.92rem;letter-spacing:0.04em;text-transform:uppercase;padding:0.55rem 0.75rem;border:1px solid var(--bo);background:var(--w)">
+              <button class="btn btn-sm" id="rdm_manualBtn" style="width:auto;padding:0.55rem 1rem" data-en="Redeem" data-el="Εξαργύρωση">Redeem</button>
+            </div>
+            <p class="rdm-hint" id="rdm_manualHint" style="margin-top:0.4rem"
+               data-en="Tip: scan the QR for speed. Manual entry works when the camera is unavailable."
+               data-el="Συμβουλή: σαρώστε το QR για ταχύτητα. Η χειροκίνητη καταχώρηση δουλεύει χωρίς κάμερα."></p>
+          </div>
+
+          <!-- Result card (filled after a successful scan or lookup) -->
+          <div id="rdm_result" class="rdm-result" style="display:none">
+            <div class="rdm-result-head">
+              <span class="rdm-state" id="rdm_state">●</span>
+              <span class="rdm-code" id="rdm_code">—</span>
+              <button class="rdm-x" id="rdm_resultClose" aria-label="Close" title="Close">✕</button>
+            </div>
+            <div class="rdm-result-body">
+              <div class="rdm-cust" id="rdm_cust">—</div>
+              <div class="rdm-rwd" id="rdm_rwd">—</div>
+              <div id="rdm_extra" class="rdm-extra"></div>
+            </div>
+            <div class="rdm-actions" id="rdm_actions"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent redemptions for this barber session -->
+      <h4 class="rdm-recent-h" data-en="Recent redemptions" data-el="Πρόσφατες εξαργυρώσεις">Recent redemptions</h4>
+      <div id="rdm_recent" class="rdm-recent">
+        <p class="muted" style="font-size:0.82rem;padding:0.8rem"
+           data-en="Scanned coupons will appear here in this session."
+           data-el="Τα QR που σαρώνετε εμφανίζονται εδώ στην τρέχουσα σύνοδο.">Scanned coupons will appear here in this session.</p>
+      </div>
+    </div>
+
     <!-- Settings panel -->
-    <div id="ltab-settings">
+    <div id="ltab-settings" style="display:none">
       <div class="card">
         <div class="field" style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem">
           <label style="font-weight:600" data-en="Enable loyalty program" data-el="Ενεργοποίηση προγράμματος">Enable loyalty program</label>
@@ -1544,6 +1800,10 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 </div>
 
 <script src="/app.js"></script>
+<!-- jsQR — pure-JS QR decoder used by the Rewards · Redeem panel. ~45kB.
+     Camera is opened via navigator.mediaDevices.getUserMedia, frames are
+     piped through jsQR.decode. No DOM injection from the lib itself. -->
+<script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
 <script type="module" src="/js/staff/main.js"></script>
 <script>
 // Change-key modal handlers. Kept inline (not in a module) because all DOM

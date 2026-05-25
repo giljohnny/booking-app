@@ -42,6 +42,10 @@ async function isValidShopId(id) {
     ok = !error && !!data;
   } catch (_e) { ok = false; }
   _shopIdCache.set(id, { ok, exp: now + SHOP_ID_TTL_MS });
+  if (_shopIdCache.size > 500) {
+    const firstKey = _shopIdCache.keys().next().value;
+    _shopIdCache.delete(firstKey);
+  }
   return ok;
 }
 
@@ -506,10 +510,6 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Invalid credentials.' });
 
     const allStaff = await db.getAllStaffForAuth(req.shopId);
-    // Diagnostic log — leave on while you're rolling this out. Remove after.
-    console.log('[staff-login] shopId=%s typed=%j rows=%d usernames=%j',
-      req.shopId, username, allStaff.length,
-      allStaff.map(s => ({ id: s.id, u: s.username, name: s.name, hasHash: !!s.auth_key_hash, hasPlain: !!s.auth_key })));
 
     // Match against the `username` column first. If the column is missing or
     // NULL for legacy rows, fall back to a slug of the staff name so people
@@ -526,10 +526,8 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       return (nameSlug && nameSlug === username) || (firstName && firstName === username);
     });
     if (!candidate) {
-      // Constant-time-ish: still do a bcrypt compare so the response time
-      // doesn't reveal whether the username existed.
-      try { await require('bcryptjs').compare(key, '$2a$12$abcdefghijklmnopqrstuu'); } catch (_e) {}
-      console.log('[staff-login] no candidate matched username=%j', username);
+      // Fixed delay to prevent timing oracle on unknown usernames.
+      await new Promise(r => setTimeout(r, 200));
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
     if (candidate.locked_until && new Date(candidate.locked_until) > new Date()) {
@@ -550,22 +548,22 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       }
     }
     if (!ok) {
-      console.log('[staff-login] key mismatch for id=%s username=%s (hasHash=%s hasPlain=%s)',
-        candidate.id, candidate.username, !!candidate.auth_key_hash, !!candidate.auth_key);
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
     await db.resetStaffFailedLogin(candidate.id);
-    req.session.staff = { id: candidate.id, shopId: candidate.shop_id, name: candidate.name, role: candidate.role };
-    res.json({ ok: true, redirect: '/staff' });
+    req.session.regenerate((err) => {
+      if (err) return res.status(500).json({ error: 'Session error' });
+      req.session.staff = { id: candidate.id, shopId: candidate.shop_id, name: candidate.name, role: candidate.role };
+      res.json({ ok: true, redirect: '/staff' });
+    });
   } catch (e) {
     console.error('Staff login error:', e);
     res.status(500).json({ error: 'Login failed.' });
   }
 });
 app.get('/staff/logout', (req, res) => {
-  delete req.session.staff;
-  res.redirect('/staff/login');
+  req.session.destroy(() => res.redirect('/staff/login'));
 });
 
 // Serve frontend pages
@@ -618,7 +616,10 @@ app.use((err, req, res, next) => {
 // Crash visibility — without these, an unhandled rejection or uncaught
 // exception in a job would silently kill the process with no log line.
 process.on('unhandledRejection', (reason) => recordError('unhandled_rejection', reason));
-process.on('uncaughtException',  (err)    => recordError('uncaught_exception', err));
+process.on('uncaughtException', (err) => {
+  recordError('uncaught_exception', err);
+  process.exit(1);
+});
 
 // Start server and background jobs
 app.listen(PORT, () => {
@@ -629,5 +630,5 @@ app.listen(PORT, () => {
   // (claim_all_waiters RPC, job_locks table). Never blocks startup; the server
   // is already accepting traffic. See lib/db.js verifySchema() for what's checked.
   db.verifySchema().catch(e => console.warn('[schema] verification failed:', e.message));
+  startJobs();
 });
-startJobs();

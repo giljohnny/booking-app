@@ -171,8 +171,8 @@ function drawChart(weeks) {
   if (anySplit) {
     ctx.fillStyle = '#5b7a3e'; ctx.fillRect(pad.left, 14-9, 12, 10);
     ctx.fillStyle = '#3d3850'; ctx.fillText(lang()==='el'?'Ολοκληρωμένα (έσοδα)':'Completed (accrued)', pad.left+18, 14);
-    ctx.fillStyle = 'rgba(74,58,134,0.5)'; ctx.fillRect(pad.left+180, 14-9, 12, 10);
-    ctx.strokeStyle = 'rgba(74,58,134,0.85)'; ctx.strokeRect(pad.left+180.5, 14-9+0.5, 11, 9);
+    ctx.fillStyle = 'rgba(45,143,143,0.5)'; ctx.fillRect(pad.left+180, 14-9, 12, 10);
+    ctx.strokeStyle = 'rgba(45,143,143,0.85)'; ctx.strokeRect(pad.left+180.5, 14-9+0.5, 11, 9);
     ctx.fillStyle = '#3d3850'; ctx.fillText(lang()==='el'?'Επιβεβ. (πρόβλεψη)':'Confirmed (forecast)', pad.left+180+18, 14);
   }
   const barW = Math.max(6, cw / weeks.length - 6);
@@ -186,12 +186,12 @@ function drawChart(weeks) {
       const fcstH = ch * (fcst / maxV);
       const baseY = pad.top + ch;
       if (doneH > 0) { ctx.fillStyle = '#5b7a3e'; ctx.fillRect(bx, baseY - doneH, barW, doneH); }
-      if (fcstH > 0) { ctx.fillStyle = 'rgba(74,58,134,0.5)'; ctx.fillRect(bx, baseY - doneH - fcstH, barW, fcstH); ctx.strokeStyle = 'rgba(74,58,134,0.85)'; ctx.strokeRect(bx+0.5, baseY - doneH - fcstH + 0.5, barW-1, fcstH-1); }
+      if (fcstH > 0) { ctx.fillStyle = 'rgba(45,143,143,0.5)'; ctx.fillRect(bx, baseY - doneH - fcstH, barW, fcstH); ctx.strokeStyle = 'rgba(45,143,143,0.85)'; ctx.strokeRect(bx+0.5, baseY - doneH - fcstH + 0.5, barW-1, fcstH-1); }
       canvas._bars.push({ x:bx, y:baseY - doneH - fcstH, w:barW, h:doneH+fcstH, data:w, done, fcst });
     } else {
       const bh = ch * ((w.rev||0) / maxV);
       const by = pad.top + ch - bh;
-      ctx.fillStyle = 'rgba(74,58,134,0.65)'; ctx.fillRect(bx, by, barW, bh);
+      ctx.fillStyle = 'rgba(45,143,143,0.65)'; ctx.fillRect(bx, by, barW, bh);
       canvas._bars.push({ x:bx, y:by, w:barW, h:bh, data:w });
     }
     ctx.fillStyle = '#807a90'; ctx.font = '9px Geist Mono, monospace'; ctx.textAlign = 'center';

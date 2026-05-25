@@ -362,16 +362,20 @@
 
 <style>
   :root{
-    /* booking app palette, one source of truth */
+    /* aligned with brand sheet: Ink / Aegean / Deep Sea / Foam */
     --paper:    #fafaf7;
     --paperDp:  #ececea;
     --cardBg:   #ffffff;
     --ink:      #0a0a0d;
+    --ink-2:    #14141a;
     --mu:       #6a6a76;
     --line:     rgba(10,10,13,0.08);
-    --purple:   #3a1bb1;
-    --purpleDk: #1c0d5e;
-    --purpleSoft: rgba(58,27,177,0.08);
+    --purple:   #2D8F8F;          /* product accent — kept as --purple so all existing rules cascade */
+    --purpleDk: #1F6A6A;
+    --purpleSoft: rgba(124,212,212,0.14);
+    --aegean:   #7CD4D4;
+    --deepSea:  #4FB3B3;
+    --foam:     #F5F5F2;
     --ok:       #1d7f3e;
     --er:       #b3261e;
 
@@ -382,8 +386,8 @@
   html,body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
   body{
     background:
-      radial-gradient(1100px 520px at 88% -10%, rgba(58,27,177,0.10), transparent 60%),
-      radial-gradient(800px 420px at -10% 20%, rgba(28,13,94,0.06), transparent 65%),
+      radial-gradient(1100px 520px at 88% -10%, rgba(124,212,212,0.10), transparent 60%),
+      radial-gradient(800px 420px at -10% 20%, rgba(79,179,179,0.06), transparent 65%),
       var(--paper);
     min-height:100vh;
   }
@@ -489,9 +493,9 @@
     transition:transform .12s ease,box-shadow .12s ease,border-color .12s;
     will-change:transform;transform-style:preserve-3d;
   }
-  .card:hover{box-shadow:0 22px 44px -22px rgba(28,13,94,.32);border-color:rgba(58,27,177,.28)}
+  .card:hover{box-shadow:0 22px 44px -22px rgba(79,179,179,.32);border-color:rgba(124,212,212,.28)}
   @media(hover:none){
-    .card:hover{transform:translateY(-3px);box-shadow:0 18px 38px -22px rgba(28,13,94,.28)}
+    .card:hover{transform:translateY(-3px);box-shadow:0 18px 38px -22px rgba(79,179,179,.28)}
   }
   .card .num{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--mu)}
   .card h3{font-weight:600;font-size:22px;letter-spacing:-.01em}
@@ -503,7 +507,7 @@
   .card.dark{background:var(--ink);color:var(--paper);border-color:transparent}
   .card.dark p{color:#cfcfd6}
   .card.dark .num{color:#7a7a86}
-  .card.dark .tag{color:#b9a8ff}
+  .card.dark .tag{color:#7CD4D4}
 
   /* PREVIEW */
   .preview{
@@ -515,8 +519,8 @@
   .preview::before{
     content:"";position:absolute;inset:0;
     background:
-      radial-gradient(600px 260px at 92% 0%, rgba(58,27,177,.32), transparent 60%),
-      radial-gradient(700px 320px at 0% 100%, rgba(28,13,94,.45), transparent 60%);
+      radial-gradient(600px 260px at 92% 0%, rgba(124,212,212,.32), transparent 60%),
+      radial-gradient(700px 320px at 0% 100%, rgba(79,179,179,.45), transparent 60%);
     pointer-events:none;
   }
   .preview-head{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:34px;flex-wrap:wrap}
@@ -539,9 +543,9 @@
     padding:6px 11px;border-radius:999px;
     background:rgba(8,7,15,.78);backdrop-filter:blur(6px);
     border:1px solid rgba(255,255,255,.12);
-    font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#b9a8ff;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#7CD4D4;
   }
-  .privacy-chip .d{width:6px;height:6px;border-radius:999px;background:var(--purple);box-shadow:0 0 0 3px rgba(58,27,177,.3)}
+  .privacy-chip .d{width:6px;height:6px;border-radius:999px;background:var(--purple);box-shadow:0 0 0 3px rgba(124,212,212,.3)}
 
   .preview-feats{
     margin-top:32px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;
@@ -556,7 +560,7 @@
 
   /* SAP ROLES */
   .sap-banner{
-    background:var(--purpleSoft);border:1px solid rgba(58,27,177,.22);
+    background:var(--purpleSoft);border:1px solid rgba(124,212,212,.22);
     border-radius:14px;padding:14px 18px;margin-bottom:32px;
     display:flex;gap:14px;align-items:center;flex-wrap:wrap;
   }
@@ -570,7 +574,7 @@
     padding:22px 20px;display:flex;flex-direction:column;gap:10px;
     transition:transform .22s ease,box-shadow .22s ease,border-color .22s;
   }
-  .role:hover{transform:translateY(-2px);box-shadow:0 14px 32px -22px rgba(28,13,94,.3);border-color:rgba(58,27,177,.3)}
+  .role:hover{transform:translateY(-2px);box-shadow:0 14px 32px -22px rgba(79,179,179,.3);border-color:rgba(124,212,212,.3)}
   .role-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .role-code{
     font-family:var(--mono);font-size:11px;letter-spacing:.14em;
@@ -663,12 +667,12 @@
   }
   .contact::before{
     content:"";position:absolute;inset:0;
-    background:radial-gradient(700px 300px at 100% 0%, rgba(58,27,177,.32), transparent 60%);
+    background:radial-gradient(700px 300px at 100% 0%, rgba(124,212,212,.32), transparent 60%);
     pointer-events:none;
   }
   @media (max-width:880px){.contact{grid-template-columns:1fr;padding:40px 26px}}
   .contact h2{font-weight:600;font-size:clamp(34px,4.4vw,52px);letter-spacing:-.025em;line-height:1.02;margin:14px 0 16px}
-  .contact h2 em{color:#b9a8ff;font-style:normal}
+  .contact h2 em{color:#7CD4D4;font-style:normal}
   .contact p{color:#cfcfd6;font-size:17px;line-height:1.55;max-width:520px;margin-bottom:24px}
   .contact-grid{display:grid;gap:12px;position:relative;z-index:1}
   .contact-grid a{
@@ -723,13 +727,13 @@
   body::before{
     width:700px;height:420px;
     top:-8%;right:10%;
-    background:rgba(58,27,177,.09);
+    background:rgba(124,212,212,.09);
     animation:orbA 18s ease-in-out infinite alternate;
   }
   body::after{
     width:560px;height:360px;
     bottom:10%;left:-8%;
-    background:rgba(28,13,94,.07);
+    background:rgba(79,179,179,.07);
     animation:orbB 22s ease-in-out infinite alternate;
   }
   @keyframes orbA{
@@ -802,8 +806,8 @@
     transition:border-color .2s, box-shadow .2s;
   }
   .faq-item[open]{
-    border-color:rgba(58,27,177,0.25);
-    box-shadow:0 10px 30px -22px rgba(58,27,177,0.4);
+    border-color:rgba(124,212,212,0.25);
+    box-shadow:0 10px 30px -22px rgba(124,212,212,0.4);
   }
   .faq-item summary{
     list-style:none;
@@ -876,6 +880,14 @@
 <header class="nav">
   <div class="wrap nav-inner">
     <a class="brand" href="#top" aria-label="GTREC home">
+      <svg viewBox="0 0 60 40" width="34" height="22" aria-hidden="true" style="flex-shrink:0">
+        <g stroke="#0a0a0d" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 18 Q16 8 26 18 Q36 8 46 18"/>
+          <path d="M50 22 Q54 18 58 22"/>
+        </g>
+        <line x1="2" y1="28" x2="56" y2="28" stroke="#4FB3B3" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="14" y1="34" x2="44" y2="34" stroke="#7CD4D4" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
       <span class="brand-mark">GTREC<span class="dot">.</span></span>
       <span class="brand-sub">Since 2021</span>
     </a>
@@ -1464,7 +1476,7 @@
   // site palette
   const P = {
     bg0:    '#0c0a18', bg1:  '#08070f',
-    purple: '#3a1bb1', purpleGlow: 'rgba(58,27,177,.5)',
+    purple: '#2D8F8F', purpleGlow: 'rgba(124,212,212,.5)',
     ok:     '#1d7f3e', okGlow:   'rgba(29,127,62,.45)',
     er:     '#b3261e',
     paper:  '#fafaf7', mu: '#6a6a76',

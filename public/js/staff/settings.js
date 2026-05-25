@@ -132,7 +132,7 @@ function bindBrandColorControls() {
   clear.addEventListener('click', () => {
     text.value = '';
     // Reset picker visually to the default deep purple.
-    picker.value = '#3a1bb1';
+    picker.value = '#2D8F8F';
   });
 
   // Logo preview + remove.

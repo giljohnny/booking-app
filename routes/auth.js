@@ -268,7 +268,10 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
   }));
 
   router.get('/google', (req, res, next) => {
-    if (req.query.redirect) req.session.authRedirect = req.query.redirect;
+    const redir = req.query.redirect;
+    if (redir && redir.startsWith('/') && !redir.startsWith('//')) {
+      req.session.authRedirect = redir;
+    }
     next();
   }, passport.authenticate('google', { scope: ['profile', 'email'] }));
 
@@ -279,10 +282,11 @@ if (passport && process.env.GOOGLE_CLIENT_ID && GoogleStrategy) {
       req.session.user = userForSession;
       const redirect = req.session.authRedirect || '/book';
       delete req.session.authRedirect;
+      const safeRedirect = (redirect.startsWith('/') && !redirect.startsWith('//')) ? redirect : '/book';
       if (!req.user.phone) {
-        return res.redirect('/complete-profile?next=' + encodeURIComponent(redirect));
+        return res.redirect('/complete-profile?next=' + encodeURIComponent(safeRedirect));
       }
-      res.redirect(redirect);
+      res.redirect(safeRedirect);
     }
   );
 }

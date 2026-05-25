@@ -299,7 +299,7 @@ router.post('/bookings', requireStaff, async (req, res) => {
 
     let user;
     try {
-      user = await db.findOrCreateWalkInUser({
+      user = await db.findOrCreateWalkInUser(req.shopId, {
         name: customerName.trim().slice(0, 100),
         email: customerEmail ? customerEmail.toLowerCase().trim() : null,
         phone: (customerPhone || '').trim().slice(0, 30) || null,
@@ -528,6 +528,7 @@ router.put('/staff/:staffId/profile', requireStaff, async (req, res) => {
     await db.updateStaffProfile(req.shopId, staffId, { photo, email, locationId });
     res.json({ success: true });
   } catch (err) {
+    if (err.code === 'INVALID_PHOTO') return res.status(400).json({ error: err.message });
     console.error('[profile update]', err);
     res.status(500).json({ error: err.message });
   }

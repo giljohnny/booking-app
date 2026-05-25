@@ -26,6 +26,16 @@ router.get('/analytics', requireStaff, async (req, res) => {
       return res.status(400).json({ error: 'from and to dates required' });
     }
 
+    const fromDate = new Date(from);
+    const toDate = new Date(to);
+    if (isNaN(fromDate) || isNaN(toDate)) {
+      return res.status(400).json({ error: 'Invalid date format' });
+    }
+    const diffDays = (toDate - fromDate) / (1000 * 60 * 60 * 24);
+    if (diffDays > 366 || diffDays < 0) {
+      return res.status(400).json({ error: 'Date range must be between 1 and 366 days' });
+    }
+
     const isAdmin = req.currentStaff.role === 'admin';
     const meId    = req.currentStaff.id;
 

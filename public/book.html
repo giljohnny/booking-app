@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a1244">
+<meta name="theme-color" content="#0A0A0D">
 <link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
 <link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
 <meta property="og:type" content="website">
@@ -21,6 +21,21 @@
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/api/brand.css">
 <style>
+/* ── Auth hint banner ────────────────────────────────────────────────── */
+.auth-hint-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; flex-wrap: wrap;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.85rem;
+  background: var(--purpleSoft);
+  border: 1px solid rgba(124,111,255,0.25);
+  font-family: var(--mono); font-size: 0.72rem;
+  letter-spacing: 0.04em; color: var(--ink);
+}
+.auth-hint-bar a {
+  color: var(--purple); border-bottom: 1px solid var(--purple);
+  padding-bottom: 1px; white-space: nowrap;
+}
 /* ── Back button ─────────────────────────────────────────────────────── */
 .btn-back {
   background: none; border: none; cursor: pointer;
@@ -41,6 +56,7 @@
   margin-bottom: 0.5rem;
   animation: fadeUp .3s ease both;
   position: relative;
+  width: 100%; text-align: left; cursor: pointer;
 }
 .svc-card:nth-child(2) { animation-delay: .04s; }
 .svc-card:nth-child(3) { animation-delay: .08s; }
@@ -182,7 +198,7 @@
 }
 .staff-card-3d.center.selected-center .card-inner {
   border-color: var(--purple);
-  box-shadow: 0 22px 48px rgba(58,27,177,0.32);
+  box-shadow: 0 22px 48px rgba(124,212,212,0.32);
 }
 
 .staff-card-3d.prev,
@@ -282,6 +298,7 @@
   font-family: var(--sans); font-size: 0.92rem; font-weight: 400;
   cursor: pointer; position: relative;
   border: 1px solid transparent;
+  background: none;
   transition: all 0.12s; min-height: 40px;
 }
 .cal-day:hover:not(.disabled):not(.other) { border-color: var(--ink); }
@@ -405,6 +422,10 @@
 
   <section id="pane-svc" class="pane">
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Choose a service" data-el="Διαλέξτε υπηρεσία">Choose a service</h2>
+    <div id="authHint" style="display:none" class="auth-hint-bar">
+      <span>Sign in for faster checkout</span>
+      <a href="/login">Sign in</a>
+    </div>
     <div id="svcGrid"><div class="spinner"></div></div>
   </section>
 
@@ -426,7 +447,7 @@
   <section id="pane-time" class="pane" style="display:none">
     <button class="btn-back" data-back-step="3" data-en="← Back" data-el="← Πίσω">← Back</button>
     <h2 class="h2" style="margin-bottom:0.4rem" data-en="Pick a time" data-el="Επιλέξτε ώρα">Pick a time</h2>
-    <div id="slotsBox"><div class="spinner"></div></div>
+    <div id="slotsBox" aria-live="polite" aria-label="Available time slots"><div class="spinner" role="status"><span class="sr-only">Loading available times…</span></div></div>
     <div class="legend">
       <span><span class="legend-dot" style="background:var(--cardBg);border:1px solid var(--line)"></span><span data-en="Available" data-el="Διαθέσιμο">Available</span></span>
       <span><span class="legend-dot" style="background:rgba(184,137,61,0.08);border:1px dashed var(--gold)"></span><span data-en="Waitlist" data-el="Αναμονή">Waitlist</span></span>
@@ -448,6 +469,8 @@
         <span class="cc-label" data-en="When" data-el="Πότε">When</span>
         <span class="cc-value" id="ccWhen"></span>
       </div>
+      <p class="confirm-note muted" style="font-size:0.78rem;margin:0.3rem 0 0.1rem">A confirmation email will be sent to your address.</p>
+      <p class="confirm-note muted" style="font-size:0.78rem;margin:0 0 0.5rem">Free cancellation available from My Bookings.</p>
       <label class="cc-note-label" for="notesInp"
              data-en="Note (optional)" data-el="Σημείωση (προαιρετικό)">Note (optional)</label>
       <textarea id="notesInp" maxlength="500"
@@ -487,6 +510,7 @@
 window.renderTopbar('\u00A0');
 window.renderTabnav('book');
 var state={svcs:[],stafflist:[],selectedSvc:null,selectedStaff:null,selectedDate:null,selectedTime:null,selectedAvail:null,workDays:[1,2,3,4,5,6],locations:[],cart:JSON.parse(sessionStorage.getItem('waitcart')||'[]'),carouselIdx:0};
+try{var _sv=sessionStorage.getItem('bk_svc');var _st=sessionStorage.getItem('bk_staff');if(_sv)state.selectedSvc=JSON.parse(_sv);if(_st)state.selectedStaff=JSON.parse(_st);}catch(e){}
 // HTML-escape helper. Used everywhere admin/staff-controlled strings
 // (service names, stylist names, photos URLs, location names) flow into
 // innerHTML — otherwise a compromised admin account could inject XSS into
@@ -562,7 +586,7 @@ window.addEventListener('popstate', function (e) {
   var s = (e.state && e.state.bookStep) ? e.state.bookStep : 1;
   show(s, { fromPopstate: true });
 });
-function renderSvcs(){var box=document.getElementById('svcGrid');if(!state.svcs.length){box.innerHTML='<p class="muted">No services available.</p>';return;}box.innerHTML=state.svcs.map(function(s){var name=(LANG==='el'&&s.name_el)?s.name_el:(s.name_en||s.name);var on=state.selectedSvc&&state.selectedSvc.id===s.id?' on':'';return'<div class="card card-action svc-card'+on+'" data-id="'+esc(s.id)+'"><div class="card-row"><div><div class="card-title">'+esc(name)+'</div><div class="card-sub">'+esc(s.duration)+' min</div></div><div class="card-price">€'+esc(s.price)+'</div></div></div>';}).join('');box.querySelectorAll('.svc-card').forEach(function(card){card.addEventListener('click',function(){state.selectedSvc=state.svcs.find(function(s){return s.id===card.getAttribute('data-id');});state.selectedStaff=null;state.selectedDate=null;state.selectedTime=null;renderSvcs();loadStaff();show(2);});});}
+function renderSvcs(){var box=document.getElementById('svcGrid');if(!state.svcs.length){box.innerHTML='<p class="muted">No services available.</p>';return;}box.innerHTML=state.svcs.map(function(s){var name=(LANG==='el'&&s.name_el)?s.name_el:(s.name_en||s.name);var on=state.selectedSvc&&state.selectedSvc.id===s.id?' on':'';return'<button type="button" class="card card-action svc-card'+on+'" data-id="'+esc(s.id)+'"><div class="card-row"><div><div class="card-title">'+esc(name)+'</div><div class="card-sub">'+esc(s.duration)+' min</div></div><div class="card-price">€'+esc(s.price)+'</div></div></button>';}).join('');box.querySelectorAll('.svc-card').forEach(function(card){card.addEventListener('click',function(){state.selectedSvc=state.svcs.find(function(s){return s.id===card.getAttribute('data-id');});state.selectedStaff=null;state.selectedDate=null;state.selectedTime=null;sessionStorage.setItem('bk_svc',JSON.stringify(state.selectedSvc));sessionStorage.removeItem('bk_staff');renderSvcs();loadStaff();show(2);});});}
 function loadStaff(){document.getElementById('stfCarousel').innerHTML='<div class="spinner" style="margin:2rem auto"></div>';api('GET','/api/bookings/staff?serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok)return;var list=Array.isArray(r.data)?r.data:[];state.stafflist=orderStaff(list);state.carouselIdx=0;renderCarousel();});}
 
 function orderStaff(list){
@@ -732,6 +756,7 @@ function pickCenter(){
   state.selectedStaff=picked;
   state.selectedDate=null;
   state.selectedTime=null;
+  sessionStorage.setItem('bk_staff',JSON.stringify(state.selectedStaff));
   updateCarousel();
   setTimeout(function(){loadDates();show(3);},220);
 }
@@ -931,7 +956,7 @@ function loadDates(){
   // Leading blanks (other-month)
   for(var b=1;b<startDow;b++){
     var pd=new Date(calViewYear,calViewMonth,1-(startDow-b));
-    html+='<div class="cal-day other">'+pd.getDate()+'</div>';
+    html+='<button type="button" class="cal-day other" tabindex="-1" aria-hidden="true">'+pd.getDate()+'</button>';
   }
   // Days of the month
   for(var d=1;d<=lastDay.getDate();d++){
@@ -948,11 +973,11 @@ function loadDates(){
     if(isToday)cls+=' today';
     if(isSel)cls+=' on';
     if(closed||isPast||staffOff||fullyBooked)cls+=' disabled';
-    html+='<div class="'+cls+'" data-date="'+iso+'">'+d+'</div>';
+    html+='<button type="button" class="'+cls+'" data-date="'+iso+'">'+d+'</button>';
   }
   // Trailing blanks
   var endDow=lastDay.getDay()||7;
-  for(var t=1;t<=7-endDow;t++){html+='<div class="cal-day other">'+t+'</div>';}
+  for(var t=1;t<=7-endDow;t++){html+='<button type="button" class="cal-day other" tabindex="-1" aria-hidden="true">'+t+'</button>';}
   html+='</div>';
   box.innerHTML=html;
   // Wire events
@@ -982,7 +1007,7 @@ function loadDates(){
     if (didFetch) loadDates();
   }).catch(function(){});
 }
-function loadSlots(){var box=document.getElementById('slotsBox');box.innerHTML='<div class="spinner"></div>';state.selectedTime=null;hideConfirm();api('GET','/api/bookings/slots?date='+state.selectedDate+'&staffId='+encodeURIComponent(state.selectedStaff.id)+'&serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok){box.innerHTML='<p class="muted">Failed to load times.</p>';return;}var slots=Array.isArray(r.data)?r.data:[];if(!slots.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν ώρες αυτή την ημέρα.':'No times available this day.')+'</p>';return;}box.innerHTML='<div class="slot-grid">'+slots.map(function(s){var isPast=isPastSlot(state.selectedDate,s.time);var cls=isPast?'taken':(s.available?'avail':'waitlist');if(inCart(s.time))cls+=' on';return'<div class="slot '+cls+'" data-time="'+s.time+'" data-avail="'+(s.available?'1':'0')+'">'+s.time+'</div>';}).join('')+'</div>';box.querySelectorAll('.slot').forEach(function(el){if(el.classList.contains('taken'))return;el.addEventListener('click',function(){var time=el.getAttribute('data-time');var avail=el.getAttribute('data-avail')==='1';if(avail){box.querySelectorAll('.slot').forEach(function(s){s.classList.remove('on');});el.classList.add('on');state.selectedTime=time;state.selectedAvail=true;showConfirm();}else{toggleCart(time);el.classList.toggle('on',inCart(time));}});});});}
+function loadSlots(){var box=document.getElementById('slotsBox');box.innerHTML='<div class="spinner" role="status"><span class="sr-only">Loading available times…</span></div>';state.selectedTime=null;hideConfirm();api('GET','/api/bookings/slots?date='+state.selectedDate+'&staffId='+encodeURIComponent(state.selectedStaff.id)+'&serviceId='+encodeURIComponent(state.selectedSvc.id)).then(function(r){if(!r.ok){box.innerHTML='<p class="muted">Failed to load times.</p>';return;}var slots=Array.isArray(r.data)?r.data:[];if(!slots.length){box.innerHTML='<p class="muted">'+(LANG==='el'?'Δεν υπάρχουν ώρες αυτή την ημέρα.':'No times available this day.')+'</p>';return;}box.innerHTML='<div class="slot-grid">'+slots.map(function(s){var isPast=isPastSlot(state.selectedDate,s.time);var cls=isPast?'taken':(s.available?'avail':'waitlist');if(inCart(s.time))cls+=' on';return'<button type="button" class="slot '+cls+'" data-time="'+s.time+'" data-avail="'+(s.available?'1':'0')+'">'+s.time+'</button>';}).join('')+'</div>';box.querySelectorAll('.slot').forEach(function(el){if(el.classList.contains('taken'))return;el.addEventListener('click',function(){var time=el.getAttribute('data-time');var avail=el.getAttribute('data-avail')==='1';if(avail){box.querySelectorAll('.slot').forEach(function(s){s.classList.remove('on');});el.classList.add('on');state.selectedTime=time;state.selectedAvail=true;showConfirm();}else{toggleCart(time);el.classList.toggle('on',inCart(time));}});});});}
 function isPastSlot(date,time){var now=new Date();if(date!==now.toISOString().split('T')[0])return false;var parts=time.split(':');var slot=new Date();slot.setHours(+parts[0],+parts[1],0,0);return slot<=now;}
 
 // ── Minimal confirm: small inline card + small sticky bottom bar.
@@ -1032,7 +1057,7 @@ function doConfirm(){
     time:state.selectedTime,
     notes:document.getElementById('notesInp').value.trim(),
   }).then(function(r){
-    if(r.ok){location.href='/my-bookings?booked=1';}
+    if(r.ok){sessionStorage.removeItem('bk_svc');sessionStorage.removeItem('bk_staff');location.href='/my-bookings?booked=1';}
     else{
       btn.disabled=false;
       var lbl=LANG==='el'?'Επιβεβαίωση Κράτησης':'Confirm Booking';
@@ -1072,6 +1097,9 @@ api('GET','/api/locations').then(function(r){
       renderCarousel();
     }
   }
+});
+api('GET','/api/me').then(function(r){
+  if(!r.ok||!r.data){var hint=document.getElementById('authHint');if(hint)hint.style.display='flex';}
 });
 api('GET','/api/bookings/services').then(function(r){if(r.ok&&Array.isArray(r.data)){state.svcs=r.data;renderSvcs();}});
 document.addEventListener('langchanged',function(){

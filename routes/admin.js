@@ -82,7 +82,21 @@ router.put('/config', requireAdmin, async (req, res) => {
     } else if (!newAddr) {
       lat = null; lng = null;
     }
-    await db.saveConfig(req.shopId, { ...incoming, lat, lng });
+    const ALLOWED_CONFIG_KEYS = [
+      'businessName','phone','email','address','lat','lng','timezone','slotDuration',
+      'slotPadding','maxAdvanceDays','minAdvanceHours','cancellationHours',
+      'brandPrimary','brandAccent','brandFont','logoUrl',
+      'heroHeadline','heroSubline','heroNote','brandOgEn','brandOgDe',
+      'smtpHost','smtpPort','smtpUser','resendFrom','bookingNotifyEmail',
+      'loyaltyEnabled','loyaltyPointsPerBooking','loyaltyTiers',
+      'requiresDeposit','depositAmount','currency','openingHours','closingHours',
+      'workDays','aboutText','instagramUrl','facebookUrl','googleMapsUrl'
+    ];
+    const sanitized = {};
+    for (const key of ALLOWED_CONFIG_KEYS) {
+      if (key in incoming) sanitized[key] = incoming[key];
+    }
+    await db.saveConfig(req.shopId, { ...sanitized, lat, lng });
     res.json({ ok: true, lat, lng });
   } catch (e) {
     console.error('Save config error:', e);
@@ -139,7 +153,9 @@ router.put('/email-config', requireAdmin, async (req, res) => {
 
 router.post('/email-test', requireAdmin, async (req, res) => {
   const { to } = req.body || {};
-  if (!to) return res.status(400).json({ error: '"to" email address is required.' });
+  if (!to || typeof to !== 'string' || !to.includes('@') || to.length > 254) {
+    return res.status(400).json({ error: 'Valid recipient email required' });
+  }
   try {
     const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
     await email.sendBookingConfirmation(
@@ -302,13 +318,19 @@ router.post('/loyalty/consume-coupon', requireAdmin, async (req, res) => {
   try {
     const { couponCode } = req.body || {};
     const redeemed = await db.consumeLoyaltyRedemption(req.shopId, couponCode);
-    const reward = await db.getLoyaltyRewards(req.shopId, false).then(list => list.find(r => r.id === redeemed.reward_id));
+    const [reward, user] = await Promise.all([
+      db.getLoyaltyRewards(req.shopId, false).then(list => list.find(r => r.id === redeemed.reward_id)),
+      redeemed.user_id ? db.getUserById(redeemed.user_id).catch(() => null) : Promise.resolve(null),
+    ]);
     res.json({
       ok: true,
       couponCode: redeemed.coupon_code,
       userId: redeemed.user_id,
+      customerName: user?.name || null,
+      customerEmail: user?.email || null,
       rewardId: redeemed.reward_id,
       rewardName: reward?.name || null,
+      reward: reward ? { id: reward.id, name: reward.name, type: reward.type, value: reward.value } : null,
       source: redeemed.source,
       pointsSpent: redeemed.points_spent,
       usedAt: redeemed.used_at,
@@ -319,6 +341,34 @@ router.post('/loyalty/consume-coupon', requireAdmin, async (req, res) => {
     if (e.code === 'ALREADY_USED') return res.status(409).json({ error: 'Coupon has already been used.' });
     if (e.code === 'EXPIRED') return res.status(410).json({ error: 'Coupon has expired.' });
     console.error('Loyalty consume-coupon error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+// Admin: void / hard-delete a coupon. Reason is required and gets logged.
+router.delete('/loyalty/coupon/:code', requireAdmin, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const reason = String((req.body && req.body.reason) || '').trim().slice(0, 200);
+    if (!code) return res.status(400).json({ error: 'Coupon code required' });
+    if (!reason) return res.status(400).json({ error: 'A reason is required to void a coupon.' });
+    const out = await db.voidLoyaltyCoupon(req.shopId, code, { reason, staffId: req.session.staff && req.session.staff.id });
+    res.json({ ok: true, couponCode: out.couponCode });
+  } catch (e) {
+    if (e.code === 'NOT_FOUND') return res.status(404).json({ error: 'Coupon not found.' });
+    if (e.code === 'ALREADY_USED') return res.status(409).json({ error: 'Coupon already redeemed — cannot void.' });
+    console.error('Loyalty void-coupon error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+// Admin: list a single customer's coupons (for the customers sub-tab).
+router.get('/loyalty/customer-coupons/:userId', requireAdmin, async (req, res) => {
+  try {
+    const list = await db.getLoyaltyRedemptions(req.shopId, req.params.userId);
+    res.json({ coupons: list });
+  } catch (e) {
+    console.error('Loyalty customer-coupons error:', e);
     res.status(500).json({ error: 'Failed' });
   }
 });

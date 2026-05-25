@@ -1,54 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 240" role="img" aria-label="GTREC logo">
-  <title>GTREC</title>
-  <desc>GTREC primary logo: gulls drifting over an Aegean horizon, beside the GTREC wordmark.</desc>
-
-  <defs>
-    <radialGradient id="sky" cx="50%" cy="40%" r="80%">
-      <stop offset="0%"  stop-color="#10171c"/>
-      <stop offset="100%" stop-color="#0a0a0d"/>
-    </radialGradient>
-  </defs>
-
-  <rect width="880" height="240" fill="url(#sky)"/>
-
-  <!-- ====== MARK ====== -->
-  <g transform="translate(40,40)">
-
-    <!-- horizon: bright cyan core, soft fades flanking -->
-    <line x1="0"   y1="110" x2="50"  y2="110" stroke="#4FB3B3" stroke-width="2.2" stroke-linecap="round" opacity="0.35"/>
-    <line x1="10"  y1="110" x2="150" y2="110" stroke="#7CD4D4" stroke-width="2.4" stroke-linecap="round"/>
-    <line x1="110" y1="110" x2="160" y2="110" stroke="#4FB3B3" stroke-width="2.2" stroke-linecap="round" opacity="0.35"/>
-
-    <!-- second line, closer in, dimmer -->
-    <line x1="28"  y1="122" x2="132" y2="122" stroke="#4FB3B3" stroke-width="1.1" stroke-linecap="round" opacity="0.6"/>
-
-    <!-- third, just a whisper -->
-    <line x1="48"  y1="132" x2="112" y2="132" stroke="#4FB3B3" stroke-width="0.7" stroke-linecap="round" opacity="0.3"/>
-
-    <!-- the gull: confident asymmetric M -->
-    <path d="M 50 64
-             C 60 52, 70 50, 78 60
-             C 86 50, 96 52, 106 64"
-          fill="none" stroke="#F5F5F2" stroke-width="3.2"
-          stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- smaller, distant gull -->
-    <path d="M 122 78
-             C 126 74, 130 73, 132 77
-             C 134 73, 138 74, 142 78"
-          fill="none" stroke="#F5F5F2" stroke-width="1.6"
-          stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="GTREC — a recruiter that codes">
+  <rect width="1200" height="320" fill="#0A0A0D"></rect>
+  
+  <g stroke="#F5F5F2" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M86 138 Q124 100 162 138 Q200 100 238 138"></path>
+    <path d="M250 168 Q272 150 294 168"></path>
   </g>
-
-  <!-- thin vertical divider -->
-  <line x1="232" y1="80" x2="232" y2="160" stroke="#2a2d33" stroke-width="1"/>
-
-  <!-- ====== WORDMARK ====== -->
-  <g transform="translate(264,148)" fill="#F5F5F2">
-    <text font-family="'Helvetica Neue', 'Inter', 'Arial', sans-serif"
-          font-weight="700" font-size="92" letter-spacing="6"
-          style="font-feature-settings: 'kern' 1;">GTREC<tspan fill="#7CD4D4">.</tspan></text>
-  </g>
-
-  <!-- tagline removed: 'A RECRUITER THAT CODES' -->
+  <line x1="58" y1="208" x2="284" y2="208" stroke="#7CD4D4" stroke-width="11" stroke-linecap="round"></line>
+  <line x1="100" y1="234" x2="252" y2="234" stroke="#4FB3B3" stroke-width="7" stroke-linecap="round"></line>
+  
+  <line x1="378" y1="84" x2="378" y2="240" stroke="#F5F5F2" stroke-opacity="0.18" stroke-width="1.5"></line>
+  
+  <text x="424" y="222" font-family="Helvetica Neue, Helvetica, Inter, sans-serif" font-weight="700" font-size="180" fill="#F5F5F2" letter-spacing="-4">GTREC</text>
+  <rect x="1086" y="190" width="32" height="32" fill="#7CD4D4"></rect>
+  
+  <text x="424" y="270" font-family="Helvetica Neue, Helvetica, Inter, sans-serif" font-weight="400" font-size="22" fill="#9A9AA6" letter-spacing="8">A  RECRUITER  THAT  CODES</text>
 </svg>

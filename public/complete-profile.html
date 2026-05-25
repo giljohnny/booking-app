@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a1244">
+<meta name="theme-color" content="#0A0A0D">
 <link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
 <link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
 <meta property="og:type" content="website">
@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://gtrec.de/assets/gtrec-monogram.png">
 <title>Complete your profile</title>
+<meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -57,7 +58,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 
   <div class="auth-card">
 
-    <div id="errBox" class="banner banner-err" style="display:none"></div>
+    <div id="errBox" class="banner banner-err" role="alert" aria-live="assertive" style="display:none"></div>
 
     <div class="field">
       <label data-en="Your Name" data-el="Όνομα">Όνομα</label>

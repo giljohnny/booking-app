@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a1244">
+<meta name="theme-color" content="#0A0A0D">
 <link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
 <link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
 <meta property="og:type" content="website">
@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://gtrec.de/assets/gtrec-monogram.png">
 <title>My Bookings</title>
+<meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -83,7 +84,7 @@
   text-transform: uppercase; font-weight: 500;
   border: 1px solid var(--line);
 }
-.bk-status.confirmed { background: rgba(74,58,134,0.08); color: var(--purple); border-color: rgba(74,58,134,0.3); }
+.bk-status.confirmed { background: rgba(45,143,143,0.08); color: var(--purple); border-color: rgba(45,143,143,0.3); }
 .bk-status.cancelled { background: rgba(168,50,50,0.08); color: var(--er); border-color: rgba(168,50,50,0.3); }
 .bk-status.completed { background: rgba(91,122,62,0.08); color: var(--ok); border-color: rgba(91,122,62,0.3); }
 .bk-status.no-show   { background: rgba(184,137,61,0.08); color: var(--goldShd); border-color: rgba(184,137,61,0.3); }
@@ -91,8 +92,8 @@
 /* Review block (inline beneath a completed booking) */
 .rev-block {
   margin-top: 0.7rem; padding: 0.8rem 0.9rem;
-  background: rgba(74,58,134,0.04);
-  border: 1px solid rgba(74,58,134,0.18);
+  background: rgba(45,143,143,0.04);
+  border: 1px solid rgba(45,143,143,0.18);
 }
 .rev-block .rev-prompt {
   font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase;
@@ -207,7 +208,7 @@
     <input type="date" id="rsDate" style="width:100%;padding:0.7rem;border:1px solid var(--line);font-size:0.95rem;background:var(--cardBg);margin-bottom:0.8rem">
     <label class="eyebrow" data-en="Available times" data-el="Διαθέσιμες ώρες">Available times</label>
     <div id="rsSlots" style="margin:0.4rem 0 1rem"></div>
-    <div id="rsErr" class="banner banner-err" style="display:none;margin-bottom:0.6rem"></div>
+    <div id="rsErr" class="banner banner-err" role="alert" aria-live="assertive" style="display:none;margin-bottom:0.6rem"></div>
     <div style="display:flex;flex-direction:column;gap:0.5rem">
       <button class="btn" id="rsConfirm" disabled data-en="Confirm new time" data-el="Επιβεβαίωση νέας ώρας">Confirm new time</button>
       <button class="btn btn-ghost" id="rsCancel" data-en="Keep current" data-el="Διατήρηση τρέχουσας">Keep current</button>
@@ -438,7 +439,13 @@ function renderBookings() {
             window.pushNotif({ title: LANG === 'el' ? 'Ακυρώθηκε' : 'Booking cancelled', body: LANG === 'el' ? 'Η κράτηση ακυρώθηκε από εσάς.' : 'You cancelled this booking.', kind: 'info' });
           }
           loadBookings();
-        } else { self.disabled = false; toast(r.data.error || 'Failed', 'err'); }
+        } else {
+          self.disabled = false;
+          var msg = r.data && r.data.code === 'TOO_LATE'
+            ? 'This booking can no longer be cancelled online. Please call us directly.'
+            : (r.data && r.data.error) || 'Cancellation failed. Please try again.';
+          toast(msg, 'err');
+        }
       });
     });
   }
@@ -673,7 +680,7 @@ function renderWaitlist() {
         '<div class="card-title">' + escapeHtml(w.serviceName) + '</div>' +
         '<div class="bk-meta">' + escapeHtml(w.staffName) + '</div>' +
         '<div style="margin-top:0.6rem;display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">' +
-          '<span class="bk-status no-show">' + (LANG === 'el' ? 'ΑΝΑΜΟΝΗ' : 'WAITLIST') + '</span>' +
+          '<span class="bk-status waitlist">' + (LANG === 'el' ? 'ΑΝΑΜΟΝΗ' : 'WAITLIST') + '</span>' +
           '<button class="btn-link btn-link-danger" data-id="' + w.id + '">' + (LANG === 'el' ? 'Αφαίρεση' : 'Remove') + '</button>' +
         '</div>' +
       '</div>' +

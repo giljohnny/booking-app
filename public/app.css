@@ -17,11 +17,13 @@
   --line:     rgba(10,10,13,0.08);
   --lineHard: rgba(10,10,13,0.18);
 
-  /* Sole accent — sharp deep purple */
-  --purple:   #3a1bb1;
-  --purpleSoft: rgba(58,27,177,0.08);
-  --purpleDk: #1c0d5e;
-  --purpleDp: #120840;
+  /* Sole accent — Aegean teal (brand sheet) */
+  --purple:   #2D8F8F;          /* product accent — slightly darker than aegean for contrast on paper */
+  --purpleSoft: rgba(124,212,212,0.14);
+  --purpleDk: #1F6A6A;
+  --purpleDp: #143F3F;
+  --aegean:   #7CD4D4;          /* brand aegean */
+  --deepSea:  #4FB3B3;          /* brand deep sea */
 
   --ok:       #1d7f3e;
   --er:       #b3261e;
@@ -35,8 +37,8 @@
   --cr:   var(--paperDp);
   --bo:   var(--line);
   --tx:   var(--ink);
-  --gold: var(--purple);       /* gold→purple anywhere it leaked through */
-  --goldHi:#7c5af7;            /* slightly lighter for "highlight" needs */
+  --gold: var(--purple);       /* gold→aegean anywhere it leaked through */
+  --goldHi:#7CD4D4;            /* aegean — for "highlight" needs */
   --goldShd: var(--purpleDk);
 
   --tab-h: 76px;
@@ -238,7 +240,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .banner-ok   { background: rgba(29,127,62,0.06); color: var(--ok); border-color: rgba(29,127,62,0.28); }
 .banner-err  { background: rgba(179,38,30,0.06); color: var(--er); border-color: rgba(179,38,30,0.3); }
-.banner-info { background: var(--purpleSoft);     color: var(--purple); border-color: rgba(58,27,177,0.25); }
+.banner-info { background: var(--purpleSoft);     color: var(--purple); border-color: rgba(45,143,143,0.25); }
 .banner-warn { background: var(--paperDp);        color: var(--mu); border-color: var(--line); }
 
 /* ── Bottom tab nav ────────────────────────────────────────────────────── */
@@ -491,7 +493,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   font-family: var(--mono); font-weight: 500; font-size: 1.8rem;
   margin-top: 6px; line-height: 1; letter-spacing: -0.01em;
 }
-.hero-next .hn-when em { font-style: normal; color: #7c5af7; }
+.hero-next .hn-when em { font-style: normal; color: #7CD4D4; }
 .hero-next .hn-meta {
   font-family: var(--mono); font-size: 0.66rem; color: rgba(255,255,255,0.55);
   margin-top: 6px; letter-spacing: 0.12em;
@@ -521,7 +523,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   font-size: 2.6rem; font-weight: 300; line-height: 0.94; letter-spacing: -0.022em;
   margin-bottom: 0.4rem;
 }
-.auth-top h1 em { font-style: normal; color: #7c5af7; }
+.auth-top h1 em { font-style: normal; color: #7CD4D4; }
 .auth-top p {
   color: rgba(255,255,255,0.55);
   font-family: var(--mono); font-size: 0.68rem;
@@ -594,3 +596,13 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
     max-width: 760px;
   }
 }
+
+/* ── Accessibility helpers ─────────────────────────────────────────────────── */
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* ── Waitlist status badge ─────────────────────────────────────────────────── */
+.bk-status.waitlist { background: var(--primary, #7c6fff); color: #fff; }
