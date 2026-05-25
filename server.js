@@ -84,7 +84,8 @@ async function shopIdMiddleware(req, res, next) {
 // Third-party allowances:
 //   - https://*.tile.openstreetmap.org → OSM map tiles (Leaflet)
 //   - https://fonts.googleapis.com / https://fonts.gstatic.com → Google Fonts
-//   - https://raw.githubusercontent.com → shop logo images stored in GitHub
+//   - imgSrc uses 'https:' (any HTTPS image) because staff photos and shop logos
+//     are user-supplied URLs from arbitrary hosts (Pexels, GitHub, postimages, etc.)
 // All JS libs (Leaflet, jsQR, qrcode-generator) are self-hosted under public/js/.
 //
 // scriptSrc: 'unsafe-inline' removed — all onclick= attributes have been migrated
@@ -120,7 +121,7 @@ app.use(helmet({
         "'sha256-3BfKwjXU5iuGd+HeLUWIeidnI1PJBslDMmo9i3trWuk='", // landing (6)
       ],
       styleSrc:   ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      imgSrc:     ["'self'", 'data:', 'https://*.openstreetmap.org', 'https://fonts.gstatic.com', 'https://raw.githubusercontent.com'],
+      imgSrc:     ["'self'", 'data:', 'https:'],
       fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
       connectSrc: ["'self'", 'https://*.tile.openstreetmap.org'],
       frameAncestors: ["'none'"],
