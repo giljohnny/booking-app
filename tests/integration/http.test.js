@@ -73,3 +73,33 @@ itLive('shopId injection is rejected for unknown shop', async () => {
   }
 });
 
+itLive('GET /api/reviews/latest returns reviews array shape', async () => {
+  const res = await fetch(BASE + '/api/reviews/latest');
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(Array.isArray(body.reviews), 'body.reviews must be an array');
+});
+
+itLive('GET /api/reviews/staff/:id/reviews returns stats + reviews shape', async () => {
+  // Use a dummy staffId — the endpoint returns empty arrays for unknown IDs, not 404.
+  const res = await fetch(BASE + '/api/reviews/staff/nonexistent-staff-id/reviews');
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok('stats'   in body, 'body must have stats');
+  assert.ok('reviews' in body, 'body must have reviews');
+  assert.ok(Array.isArray(body.reviews), 'body.reviews must be an array');
+});
+
+itLive('GET /api/config/public rate-limits at 61 requests', async () => {
+  // Fire 61 sequential requests — the 61st must be 429.
+  // Uses a unique X-Shop-Id header that won't match any real shop so we
+  // don't pollute real shop rate-limit counters.
+  const headers = { 'X-Shop-Id': 'rate-limit-test-shop' };
+  let lastStatus = 0;
+  for (let i = 0; i < 61; i++) {
+    const r = await fetch(BASE + '/api/config/public', { headers });
+    lastStatus = r.status;
+  }
+  assert.equal(lastStatus, 429, 'request 61 should be rate-limited with 429');
+});
+
