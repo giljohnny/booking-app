@@ -161,56 +161,68 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   padding: 0.9rem 1.1rem; margin-bottom: 1.2rem;
 }
 
-/* ── Top bar (staff) ────────────────────────────────────────────────── */
+/* ── Top bar (staff) — ink, not purple ─────────────────────────────── */
 .staff-top {
-  background: linear-gradient(170deg, var(--purpleDp) 0%, var(--purpleDk) 100%);
+  background: #0A0A0D;
   color: var(--paper);
-  padding: 0.8rem 1.1rem;
+  padding: 0.75rem 1.1rem;
   display: flex; align-items: center; justify-content: space-between;
   position: sticky; top: 0; z-index: 30;
-  padding-top: calc(0.8rem + env(safe-area-inset-top));
-  border-bottom: 1px solid var(--gold);
+  padding-top: calc(0.75rem + env(safe-area-inset-top));
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  gap: 1rem;
 }
+.staff-top-brand {
+  display: flex; align-items: center; gap: 0.75rem; min-width: 0;
+}
+.staff-top-mark {
+  width: 28px; height: 19px; flex-shrink: 0;
+}
+.staff-top-mark .horizon { stroke: #F5F5F2; }
+.staff-top-mark .water1 { stroke: #7CD4D4; }
+.staff-top-mark .water2 { stroke: #4FB3B3; }
 .staff-top-name {
-  font-family: var(--serif); font-size: 1.15rem;
-  letter-spacing: 0.18em;
+  font-family: 'Helvetica Neue', Helvetica, var(--sans);
+  font-size: 1rem; font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .staff-top-name small {
   display: block;
-  font-family: var(--mono); font-size: 0.62rem;
-  color: rgba(243,234,212,0.55);
+  font-family: var(--mono); font-size: 0.62rem; font-weight: 400;
+  color: rgba(245,245,242,0.55);
   letter-spacing: 0.18em; text-transform: uppercase; margin-top: 2px;
 }
-.staff-top-actions { display: flex; gap: 0.7rem; align-items: center; position: relative; }
+.staff-top-actions { display: flex; gap: 0.7rem; align-items: center; position: relative; flex-shrink: 0; }
 .staff-top-actions a {
   font-family: var(--mono); font-size: 0.66rem;
-  letter-spacing: 0.18em; text-transform: uppercase;
-  color: rgba(243,234,212,0.7);
-  border-bottom: 1px solid rgba(243,234,212,0.4);
-  padding-bottom: 2px;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgba(245,245,242,0.65);
+  padding: 4px 8px; border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
 }
-.staff-top-actions a:hover { color: var(--goldHi); border-color: var(--goldHi); }
+.staff-top-actions a:hover { color: var(--aegean, #7CD4D4); background: rgba(255,255,255,0.04); }
 
 /* Notification bell */
 .notif-btn {
   position: relative;
-  background: transparent; border: 1px solid rgba(243,234,212,0.2);
-  color: rgba(243,234,212,0.85);
-  width: 34px; height: 28px; border-radius: 6px;
+  background: transparent; border: 1px solid rgba(255,255,255,0.14);
+  color: rgba(245,245,242,0.85);
+  width: 34px; height: 28px; border-radius: 7px;
   display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer; padding: 0;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.notif-btn:hover { background: rgba(255,255,255,0.06); color: var(--goldHi); border-color: rgba(243,234,212,0.4); }
+.notif-btn:hover { background: rgba(255,255,255,0.06); color: var(--aegean, #7CD4D4); border-color: rgba(245,245,242,0.3); }
 .notif-btn svg { display: block; }
 .notif-badge {
   position: absolute; top: -5px; right: -5px;
   min-width: 16px; height: 16px; padding: 0 4px;
-  background: #e74c3c; color: #fff;
+  background: var(--aegean, #7CD4D4); color: #0A0A0D;
   border-radius: 8px;
-  font-family: var(--mono); font-size: 0.62rem; font-weight: 600;
+  font-family: var(--mono); font-size: 0.62rem; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center;
-  border: 1.5px solid var(--purpleDp);
+  border: 1.5px solid #0A0A0D;
   line-height: 1;
 }
 .notif-panel {
@@ -218,8 +230,8 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   width: min(360px, calc(100vw - 1.6rem));
   max-height: 480px; overflow-y: auto;
   background: var(--paper); color: var(--ink);
-  border: 1px solid var(--line); border-radius: 10px;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+  border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.25);
   display: none;
   z-index: 100;
 }
@@ -227,8 +239,8 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 .notif-head {
   padding: 0.9rem 1.1rem;
   border-bottom: 1px solid var(--line);
-  font-family: var(--serif); font-size: 0.92rem; font-weight: 600;
-  letter-spacing: 0.08em; text-transform: uppercase;
+  font-family: var(--mono); font-size: 0.72rem; font-weight: 600;
+  letter-spacing: 0.16em; text-transform: uppercase;
   background: var(--paperDp);
 }
 .notif-list { padding: 0.2rem 0; }
@@ -238,7 +250,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   border-bottom: 1px solid var(--line);
 }
 .notif-item:last-child { border-bottom: none; }
-.notif-item.unread { background: rgba(184,137,61,0.08); }
+.notif-item.unread { background: rgba(124,212,212,0.08); }
 .notif-ico { font-size: 1.1rem; flex-shrink: 0; line-height: 1.2; }
 .notif-body { flex: 1; min-width: 0; }
 .notif-text {
@@ -252,7 +264,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   letter-spacing: 0.05em;
 }
 
-/* ── Pane tabs ───────────────────────────────────────────────────────── */
+/* ── Pane tabs — horizontal on mobile, sidebar on desktop ───────────── */
 .staff-tabs {
   display: flex; gap: 0; flex-wrap: nowrap;
   overflow-x: auto;
@@ -264,20 +276,106 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   z-index: 25;
 }
 .staff-tabs::-webkit-scrollbar { display: none; }
+.staff-tabs .stf-section { display: none; }  /* shown only in sidebar mode */
 .staff-tab {
   flex-shrink: 0;
   padding: 0.7rem 1rem 0.7rem;
   margin-bottom: -1px;
   background: transparent; border: none;
   border-bottom: 2px solid transparent;
-  font-family: var(--serif); font-size: 1.05rem;
+  font-family: var(--sans);
+  font-size: 0.95rem; font-weight: 500;
   color: var(--mu); white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 0.5rem;
 }
+.staff-tab .stf-ico { display: none; }
+.staff-tab .stf-badge {
+  display: none;
+  margin-left: auto;
+  font-family: var(--mono); font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  padding: 1px 6px; border-radius: 5px;
+  background: var(--aegean, #7CD4D4); color: var(--ink);
+  font-weight: 600;
+}
+.staff-tab .stf-badge.has { display: inline-flex; }
 .staff-tab.on {
-  color: var(--ink); border-bottom-color: var(--gold);
-  font-style: italic;
+  color: var(--ink);
+  border-bottom-color: var(--aegean, #7CD4D4);
+  font-weight: 600;
 }
 .staff-tab:hover:not(.on) { color: var(--ink); }
+
+/* === Desktop sidebar layout (≥1024px) ============================ */
+@media (min-width: 1024px) {
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: auto 1fr;
+    max-width: 1400px;
+    min-height: 100vh;
+    background: var(--paper);
+  }
+  .staff-top { grid-column: 1 / -1; }
+  .staff-tabs {
+    grid-column: 1; grid-row: 2;
+    position: sticky; top: calc(3.2rem + env(safe-area-inset-top));
+    align-self: start;
+    flex-direction: column; align-items: stretch;
+    overflow: visible;
+    padding: 1rem 0.7rem 1.5rem;
+    background: var(--paperDp);
+    border-right: 1px solid var(--line);
+    border-bottom: none;
+    height: calc(100vh - 3.2rem);
+    overflow-y: auto;
+    gap: 1px;
+  }
+  .staff-tabs .stf-section {
+    display: block;
+    font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--mu);
+    padding: 0.9rem 0.7rem 0.3rem;
+  }
+  .staff-tabs .stf-section:first-child { padding-top: 0.2rem; }
+  .staff-tab {
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border-bottom: none;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 0.9rem; font-weight: 500;
+    color: #3a3a44;
+    justify-content: flex-start;
+    transition: background 0.12s, color 0.12s;
+  }
+  .staff-tab .stf-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px;
+    color: var(--mu);
+    flex-shrink: 0;
+  }
+  .staff-tab .stf-ico svg { width: 100%; height: 100%; }
+  .staff-tab:hover:not(.on) {
+    background: rgba(10,10,13,0.04);
+  }
+  .staff-tab.on {
+    background: var(--ink); color: var(--paper);
+    border-bottom: none;
+    font-weight: 600;
+  }
+  .staff-tab.on .stf-ico { color: var(--aegean, #7CD4D4); }
+  .staff-tab.on .stf-badge { background: var(--aegean, #7CD4D4); color: var(--ink); }
+
+  /* All panes share the right column */
+  .pane {
+    grid-column: 2; grid-row: 2;
+    padding: 2rem 2.4rem !important;
+  }
+}
+
 .pane { padding: 1.2rem; }
 
 /* ── Day view ────────────────────────────────────────────────────────── */
@@ -1038,15 +1136,124 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 .ly-cust-expand.on { background: var(--purple); color: var(--paper); border-color: var(--purple); }
 .ly-cust-coupon-cell { padding: 0 0.5rem 0.6rem 0.5rem; background: var(--paperDp); }
 
+
+/* ── Overview pane ─────────────────────────────────────────────────── */
+.ov-head {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 1.2rem; margin-bottom: 1.8rem; flex-wrap: wrap;
+}
+.ov-sub {
+  font-family: var(--mono); font-size: 0.7rem;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--mu); margin-bottom: 6px;
+}
+.ov-h {
+  font-family: 'Helvetica Neue', var(--sans);
+  font-size: 2rem; font-weight: 600; letter-spacing: -0.02em;
+  line-height: 1; color: var(--ink); margin: 0;
+}
+.ov-actions { display: flex; gap: 0.5rem; }
+
+.ov-kpis {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem;
+  margin-bottom: 1.4rem;
+}
+@media (max-width: 760px) { .ov-kpis { grid-template-columns: 1fr 1fr; } }
+.ov-kpi {
+  background: var(--w); border: 1px solid var(--line); border-radius: 14px;
+  padding: 1rem 1.1rem; position: relative;
+}
+.ov-kpi.featured { background: var(--ink); color: var(--paper); border-color: transparent; }
+.ov-kpi .ov-k {
+  font-family: var(--mono); font-size: 0.65rem;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--mu);
+}
+.ov-kpi.featured .ov-k { color: rgba(245,245,242,0.55); }
+.ov-kpi .ov-v {
+  font-family: 'Helvetica Neue', var(--sans);
+  font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em;
+  margin-top: 4px; line-height: 1.1;
+}
+.ov-kpi.featured .ov-v { color: var(--aegean, #7CD4D4); }
+.ov-kpi .ov-d {
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.02em;
+  color: var(--ok); margin-top: 4px;
+}
+.ov-kpi .ov-d.dn { color: var(--er); }
+.ov-kpi.featured .ov-d { color: rgba(245,245,242,0.55); }
+
+.ov-row { display: grid; grid-template-columns: 1.5fr 1fr; gap: 0.9rem; }
+@media (max-width: 980px) { .ov-row { grid-template-columns: 1fr; } }
+.ov-card {
+  background: var(--w); border: 1px solid var(--line); border-radius: 14px;
+  overflow: hidden;
+}
+.ov-card-head {
+  padding: 0.85rem 1.1rem; border-bottom: 1px solid var(--line);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.ov-card-head h4 {
+  font-family: 'Helvetica Neue', var(--sans);
+  font-size: 1rem; font-weight: 600;
+  margin: 0; letter-spacing: -0.005em;
+}
+.ov-card-head .btn-link {
+  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--purple);
+  background: transparent; border: none; cursor: pointer; padding: 4px 8px; border-radius: 6px;
+}
+.ov-card-head .btn-link:hover { background: var(--paperDp); }
+
+.ov-schedule, .ov-nextup { padding: 0.2rem 0; }
+.ov-row-item {
+  display: grid; grid-template-columns: 52px 1fr auto;
+  gap: 0.8rem; align-items: center;
+  padding: 0.7rem 1.1rem; border-top: 1px solid var(--line);
+}
+.ov-row-item:first-child { border-top: none; }
+.ov-row-item .time {
+  font-family: var(--mono); font-size: 0.85rem; font-weight: 600;
+  color: var(--ink); text-align: center;
+}
+.ov-row-item .time small {
+  display: block; font-weight: 400; font-size: 0.6rem;
+  color: var(--mu); letter-spacing: 0.14em; text-transform: uppercase; margin-top: 2px;
+}
+.ov-row-item .name { font-weight: 600; font-size: 0.95rem; }
+.ov-row-item .meta {
+  font-family: var(--mono); font-size: 0.7rem; color: var(--mu);
+  letter-spacing: 0.04em; margin-top: 2px;
+}
+.ov-pill {
+  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em;
+  text-transform: uppercase; padding: 3px 7px; border-radius: 6px;
+  background: rgba(124,212,212,0.16); color: var(--purpleDk, #1F6A6A);
+}
+.ov-pill.ok { background: rgba(29,127,62,0.12); color: var(--ok); }
+.ov-pill.warn { background: rgba(201,164,73,0.18); color: #8a6f2b; }
+.ov-empty {
+  padding: 2rem 1rem; text-align: center; color: var(--mu); font-size: 0.88rem; font-style: italic;
+}
 </style>
 </head>
 <body>
 
 <div class="app">
   <header class="staff-top">
-    <div class="staff-top-name">
-      <span id="bizTitle">STAFF PORTAL</span>
-      <small><span id="staffName">—</span> · <span id="staffRole" data-en="staff" data-el="υπάλληλος">staff</span></small>
+    <div class="staff-top-brand">
+      <svg class="staff-top-mark" viewBox="0 0 60 40" aria-hidden="true">
+        <g class="horizon" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 18 Q16 8 26 18 Q36 8 46 18"/>
+          <path d="M50 22 Q54 18 58 22"/>
+        </g>
+        <line class="water1" x1="2" y1="28" x2="56" y2="28" stroke-width="2.6" stroke-linecap="round"/>
+        <line class="water2" x1="14" y1="34" x2="44" y2="34" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div class="staff-top-name">
+        <span id="bizTitle">STAFF PORTAL</span>
+        <small><span id="staffName">—</span> · <span id="staffRole" data-en="staff" data-el="υπάλληλος">staff</span></small>
+      </div>
     </div>
     <div class="staff-top-actions">
       <button id="notifBtn" class="notif-btn" aria-label="Notifications" title="Notifications">
@@ -1069,21 +1276,83 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   </header>
 
   <nav class="staff-tabs" id="tabBar">
-    <button class="staff-tab on" data-pane="bookings" data-en="Bookings" data-el="Ραντεβού">Bookings</button>
-    <button class="staff-tab" data-pane="manual" data-en="+ Manual Book" data-el="+ Χειρ. Κράτηση">+ Manual Book</button>
-    <button class="staff-tab" data-pane="waitlist" data-en="Waitlist" data-el="Λίστα Αναμονής">Waitlist</button>
-    <button class="staff-tab adm" data-pane="services" data-en="Services" data-el="Υπηρεσίες">Services</button>
-    <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Stylists">Staff</button>
-    <button class="staff-tab" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
-    <button class="staff-tab adm" data-pane="reviews" data-en="Reviews" data-el="Κριτικές">Reviews</button>
-    <button class="staff-tab adm" data-pane="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
-    <button class="staff-tab adm" data-pane="email" data-en="Email" data-el="Email">Email</button>
-    <button class="staff-tab adm" data-pane="loyalty" data-en="Rewards" data-el="Επαθλα">Rewards</button>
-    <button class="staff-tab" data-pane="analytics" data-en="Analytics" data-el="Αναλύσεις">Analytics</button>
+    <div class="stf-section" data-en="Today" data-el="Σήμερα">Today</div>
+    <button class="staff-tab on" data-pane="overview" data-en="Overview" data-el="Επισκόπηση"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span><span class="stf-label">Overview</span><span class="stf-badge" id="stf-badge-overview">0</span></button>
+    <button class="staff-tab" data-pane="bookings" data-en="Bookings" data-el="Ραντεβού"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span class="stf-label">Bookings</span><span class="stf-badge" id="stf-badge-bookings">0</span></button>
+    <button class="staff-tab" data-pane="waitlist" data-en="Waitlist" data-el="Λίστα Αναμονής"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span><span class="stf-label">Waitlist</span><span class="stf-badge" id="stf-badge-waitlist">0</span></button>
+    <button class="staff-tab" data-pane="manual" data-en="+ Manual Book" data-el="+ Χειρ. Κράτηση"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span><span class="stf-label">+ Manual Book</span><span class="stf-badge" id="stf-badge-manual">0</span></button>
+    <div class="stf-section" data-en="Shop" data-el="Κατάστημα">Shop</div>
+    <button class="staff-tab adm" data-pane="services" data-en="Services" data-el="Υπηρεσίες"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="13" y2="18"/></svg></span><span class="stf-label">Services</span><span class="stf-badge" id="stf-badge-services">0</span></button>
+    <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Stylists"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M17 11l2 2 4-4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg></span><span class="stf-label">Staff</span><span class="stf-badge" id="stf-badge-staff">0</span></button>
+    <button class="staff-tab" data-pane="customers" data-en="Customers" data-el="Πελάτες"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span><span class="stf-label">Customers</span><span class="stf-badge" id="stf-badge-customers">0</span></button>
+    <button class="staff-tab adm" data-pane="reviews" data-en="Reviews" data-el="Κριτικές"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9 17 14 19 22 12 18 5 22 7 14 2 9 9 9"/></svg></span><span class="stf-label">Reviews</span><span class="stf-badge" id="stf-badge-reviews">0</span></button>
+    <div class="stf-section" data-en="Growth" data-el="Ανάπτυξη">Growth</div>
+    <button class="staff-tab adm" data-pane="loyalty" data-en="Rewards" data-el="Επαθλα"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><polyline points="9 14 8 22 12 19 16 22 15 14"/></svg></span><span class="stf-label">Rewards</span><span class="stf-badge" id="stf-badge-loyalty">0</span></button>
+    <button class="staff-tab" data-pane="analytics" data-en="Analytics" data-el="Αναλύσεις"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><polyline points="7 14 11 10 15 14 21 8"/></svg></span><span class="stf-label">Analytics</span><span class="stf-badge" id="stf-badge-analytics">0</span></button>
+    <div class="stf-section adm" data-en="Admin" data-el="Διαχείριση">Admin</div>
+    <button class="staff-tab adm" data-pane="email" data-en="Email" data-el="Email"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg></span><span class="stf-label">Email</span><span class="stf-badge" id="stf-badge-email">0</span></button>
+    <button class="staff-tab adm" data-pane="settings" data-en="Settings" data-el="Ρυθμίσεις"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="stf-label">Settings</span><span class="stf-badge" id="stf-badge-settings">0</span></button>
   </nav>
 
+  <!-- ── OVERVIEW PANE — admin dashboard landing ───────────────────────── -->
+  <section class="pane on" id="pane-overview">
+    <div class="ov-head">
+      <div>
+        <div class="ov-sub" id="ov_date">—</div>
+        <h2 class="ov-h" id="ov_greet" data-en="Welcome back." data-el="Καλώς ορίσατε.">Welcome back.</h2>
+      </div>
+      <div class="ov-actions">
+        <button class="btn btn-sm btn-ghost" id="ov_newBooking" data-en="+ New booking" data-el="+ Νέο ραντεβού">+ New booking</button>
+      </div>
+    </div>
+
+    <div class="ov-kpis">
+      <div class="ov-kpi featured">
+        <div class="ov-k" data-en="Today's bookings" data-el="Ραντεβού σήμερα">Today's bookings</div>
+        <div class="ov-v" id="ov_k_bookings">—</div>
+        <div class="ov-d" id="ov_k_bookings_d">&nbsp;</div>
+      </div>
+      <div class="ov-kpi">
+        <div class="ov-k" data-en="Day revenue (est.)" data-el="Έσοδα ημέρας (εκτ.)">Day revenue (est.)</div>
+        <div class="ov-v" id="ov_k_revenue">—</div>
+        <div class="ov-d" id="ov_k_revenue_d">&nbsp;</div>
+      </div>
+      <div class="ov-kpi">
+        <div class="ov-k" data-en="Waitlist queue" data-el="Λίστα αναμονής">Waitlist queue</div>
+        <div class="ov-v" id="ov_k_waitlist">—</div>
+        <div class="ov-d" id="ov_k_waitlist_d">&nbsp;</div>
+      </div>
+      <div class="ov-kpi">
+        <div class="ov-k" data-en="Avg rating · 30d" data-el="Μ.Ο. βαθμολογίας · 30η">Avg rating · 30d</div>
+        <div class="ov-v" id="ov_k_rating">—</div>
+        <div class="ov-d" id="ov_k_rating_d">&nbsp;</div>
+      </div>
+    </div>
+
+    <div class="ov-row">
+      <div class="ov-card">
+        <div class="ov-card-head">
+          <h4 data-en="Today's schedule" data-el="Σημερινό πρόγραμμα">Today's schedule</h4>
+          <button class="btn-link" id="ov_jumpCal" data-en="Open calendar →" data-el="Άνοιγμα ημερολογίου →">Open calendar →</button>
+        </div>
+        <div id="ov_schedule" class="ov-schedule">
+          <p class="muted" style="padding:1rem;font-size:0.88rem;text-align:center" data-en="Loading…" data-el="Φόρτωση…">Loading…</p>
+        </div>
+      </div>
+      <div class="ov-card">
+        <div class="ov-card-head">
+          <h4 data-en="Next up" data-el="Επόμενα">Next up</h4>
+          <button class="btn-link" id="ov_jumpAll" data-en="See all →" data-el="Όλα →">See all →</button>
+        </div>
+        <div id="ov_nextup" class="ov-nextup">
+          <p class="muted" style="padding:1rem;font-size:0.88rem;text-align:center" data-en="Loading…" data-el="Φόρτωση…">Loading…</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ── BOOKINGS PANE ──────────────────────────────────────────────────── -->
-  <section class="pane on" id="pane-bookings">
+  <section class="pane" id="pane-bookings" style="display:none">
     <div class="day-nav">
       <div class="day-nav-arrows">
         <button class="arrow-btn" id="prevDay">‹</button>
