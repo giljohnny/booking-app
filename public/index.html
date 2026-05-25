@@ -201,6 +201,13 @@ function tryInitMap(pins) {
   if (typeof L === 'undefined') return;
   if (!pins || !pins.length) return;
   _mapInitTried = true;
+  // Pin icon paths explicitly so Leaflet never relies on CSS-based auto-detection,
+  // which breaks when leaflet.css is served from a different path than the images.
+  L.Icon.Default.mergeOptions({
+    iconUrl:       '/images/marker-icon.png',
+    iconRetinaUrl: '/images/marker-icon-2x.png',
+    shadowUrl:     '/images/marker-shadow.png',
+  });
   setTimeout(function() {
     var container = document.getElementById('shopMap');
     if (!container) return;

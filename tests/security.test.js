@@ -88,22 +88,27 @@ test('loyalty: awardLoyaltyPoints succeeds on first attempt → db called once',
 test('loyalty: awardLoyaltyPoints retries once on first failure', async () => {
   let calls = 0;
   const origAddPoints = require('../lib/db').addLoyaltyPoints;
+  const origError = console.error;
   require('../lib/db').addLoyaltyPoints = async () => {
     calls++;
     if (calls === 1) throw new Error('transient DB error');
   };
+  console.error = () => {}; // suppress expected retry log output
   try {
     const { awardLoyaltyPoints } = require('../lib/loyalty');
     await awardLoyaltyPoints('shop-1', 'user-1', { expDelta: 10, pointsDelta: 10, type: 'test', bookingId: 'b-1' }, 'test');
     assert.equal(calls, 2, 'db.addLoyaltyPoints should be called twice (first fail + retry)');
   } finally {
     require('../lib/db').addLoyaltyPoints = origAddPoints;
+    console.error = origError;
   }
 });
 
 test('loyalty: awardLoyaltyPoints does not throw when both attempts fail', async () => {
   const origAddPoints = require('../lib/db').addLoyaltyPoints;
+  const origError = console.error;
   require('../lib/db').addLoyaltyPoints = async () => { throw new Error('persistent DB error'); };
+  console.error = () => {}; // suppress expected retry log output
   try {
     const { awardLoyaltyPoints } = require('../lib/loyalty');
     // Must NOT throw — a DB error should be logged, not crash the request.
@@ -112,6 +117,7 @@ test('loyalty: awardLoyaltyPoints does not throw when both attempts fail', async
     );
   } finally {
     require('../lib/db').addLoyaltyPoints = origAddPoints;
+    console.error = origError;
   }
 });
 
