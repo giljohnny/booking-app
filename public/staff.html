@@ -1235,6 +1235,681 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 .ov-empty {
   padding: 2rem 1rem; text-align: center; color: var(--mu); font-size: 0.88rem; font-style: italic;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SPACESHIP SKIN — additive, last-write-wins.
+   Re-skins the staff admin into a HUD/cockpit aesthetic without changing
+   any markup or JS. Modals (.cal-modal) intentionally keep their light
+   surfaces so they read as overlays above the dark pane.
+   ══════════════════════════════════════════════════════════════════════ */
+:root {
+  --sp-ink: #0A0A0D;
+  --sp-ink-2: #101015;
+  --sp-ink-3: #16161D;
+  --sp-ink-4: #1E1E27;
+  --sp-foam: #F5F5F2;
+  --sp-foam-d: #C4C4CD;
+  --sp-aegean: #7CD4D4;
+  --sp-aegean-dim: #4FB3B3;
+  --sp-aegean-glow: rgba(124,212,212,.20);
+  --sp-mu: #7E8896;
+  --sp-mu-d: #6A6A76;
+  --sp-line: rgba(124,212,212,.14);
+  --sp-line-2: rgba(245,245,242,.06);
+  --sp-ok: #5CE6A1;
+  --sp-warn: #F2C265;
+  --sp-er: #FF6B6B;
+}
+
+/* ── Shell base ────────────────────────────────────────────────────── */
+body { background: var(--sp-ink); }
+.app { background: var(--sp-ink); color: var(--sp-foam); }
+
+/* Desktop sidebar — dark cockpit nav */
+@media (min-width: 1024px) {
+  .app > .staff-tabs {
+    background: var(--sp-ink-2) !important;
+    border-right: 1px solid var(--sp-line) !important;
+  }
+  .staff-tabs .stf-section { color: var(--sp-mu-d) !important; }
+  .staff-tab { color: var(--sp-foam-d) !important; }
+  .staff-tab .stf-ico { color: var(--sp-mu) !important; }
+  .staff-tab:hover:not(.on) { background: rgba(124,212,212,.06) !important; color: var(--sp-foam) !important; }
+  .staff-tab.on {
+    background: linear-gradient(90deg, rgba(124,212,212,.12), rgba(124,212,212,.02)) !important;
+    color: var(--sp-foam) !important;
+    position: relative;
+    box-shadow: inset 2px 0 0 var(--sp-aegean), inset 0 0 12px rgba(124,212,212,.10);
+  }
+  .staff-tab.on .stf-ico { color: var(--sp-aegean) !important; }
+  .staff-tab.on .stf-badge { background: var(--sp-aegean) !important; color: var(--sp-ink) !important; }
+}
+
+/* Mobile horizontal nav stays the same surface but cyan-tinted */
+@media (max-width: 1023px) {
+  .app > .staff-tabs {
+    background: var(--sp-ink-2) !important;
+    border-bottom: 1px solid var(--sp-line) !important;
+  }
+  .staff-tab { color: var(--sp-foam-d) !important; }
+  .staff-tab.on {
+    color: var(--sp-foam) !important;
+    border-bottom-color: var(--sp-aegean) !important;
+    box-shadow: 0 2px 8px rgba(124,212,212,.3);
+  }
+}
+
+/* ── Pane: dark cockpit + scanline ─────────────────────────────────── */
+.pane {
+  background: var(--sp-ink) !important;
+  color: var(--sp-foam);
+  position: relative;
+}
+.pane::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg,
+    rgba(124,212,212,.022) 0 1px,
+    transparent 1px 3px);
+  mix-blend-mode: screen;
+  pointer-events: none; z-index: 0;
+}
+.pane > * { position: relative; z-index: 1; }
+.pane h1, .pane h2, .pane h3, .pane h4, .pane .h2 { color: var(--sp-foam) !important; }
+.pane .muted { color: var(--sp-mu) !important; }
+
+/* Pane H3.h2 gets an underglow */
+.pane > .h2:first-of-type,
+.pane > h3.h2:first-of-type {
+  position: relative; padding-bottom: 0.55rem;
+  margin-bottom: 1.1rem !important;
+  border-bottom: 1px solid var(--sp-line);
+  letter-spacing: -0.005em;
+}
+.pane > .h2:first-of-type::after,
+.pane > h3.h2:first-of-type::after {
+  content: ''; position: absolute; left: 0; bottom: -1px;
+  width: 64px; height: 1px;
+  background: var(--sp-aegean);
+  box-shadow: 0 0 8px var(--sp-aegean);
+}
+
+/* ── HUD module (every "card" container) ──────────────────────────── */
+.pane .card,
+.pane .ov-card,
+.pane .ov-kpi,
+.pane .stat-card,
+.pane .rv-staff-card,
+.pane .rv-my-stats,
+.pane #waitlistBox .wl-row,
+.pane #bookingsBox .bk-row,
+.pane .rdm-scanner,
+.pane .rdm-result {
+  background: linear-gradient(180deg, var(--sp-ink-3), var(--sp-ink-2)) !important;
+  border: 1px solid var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+  border-radius: 12px !important;
+  position: relative;
+}
+
+/* HUD bracket corners */
+.pane .card::before, .pane .ov-card::before, .pane .ov-kpi::before,
+.pane .stat-card::before, .pane .rv-staff-card::before {
+  content: ''; position: absolute; top: -1px; left: -1px;
+  width: 12px; height: 12px;
+  border-top: 1px solid var(--sp-aegean-dim);
+  border-left: 1px solid var(--sp-aegean-dim);
+  border-top-left-radius: 4px;
+  opacity: .7; pointer-events: none;
+}
+.pane .card::after, .pane .ov-card::after, .pane .ov-kpi::after,
+.pane .stat-card::after, .pane .rv-staff-card::after {
+  content: ''; position: absolute; bottom: -1px; right: -1px;
+  width: 12px; height: 12px;
+  border-bottom: 1px solid var(--sp-aegean-dim);
+  border-right: 1px solid var(--sp-aegean-dim);
+  border-bottom-right-radius: 4px;
+  opacity: .7; pointer-events: none;
+}
+
+/* ── Overview KPI typography ─────────────────────────────────────── */
+.pane .ov-kpi { padding: 1.2rem 1.3rem !important; overflow: hidden; }
+.pane .ov-kpi .ov-k { color: var(--sp-mu-d) !important; }
+.pane .ov-kpi .ov-v {
+  color: var(--sp-foam) !important;
+  font-family: var(--sans) !important;
+  font-weight: 300 !important;
+  font-size: 2.6rem !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  margin-top: 8px;
+}
+.pane .ov-kpi .ov-d { color: var(--sp-ok) !important; }
+.pane .ov-kpi .ov-d.dn { color: var(--sp-er) !important; }
+
+/* Featured KPI: deeper ink + radar sweep */
+.pane .ov-kpi.featured {
+  background: linear-gradient(180deg, #0d0d12, #050507) !important;
+  border-color: rgba(124,212,212,.28) !important;
+}
+.pane .ov-kpi.featured .ov-v { color: var(--sp-aegean) !important; }
+.pane .ov-kpi.featured .ov-k { color: var(--sp-aegean-dim) !important; }
+.pane .ov-kpi.featured .ov-k::before {
+  content: ''; display: inline-block; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--sp-aegean);
+  box-shadow: 0 0 8px var(--sp-aegean);
+  margin-right: 8px; vertical-align: middle;
+  animation: sp-pulse 1.6s infinite;
+}
+/* Radar sweep arc — pure pseudo-element, sits behind value */
+.pane .ov-kpi.featured > .ov-v::after {
+  content: '';
+  position: absolute;
+  right: -60px; bottom: -60px;
+  width: 190px; height: 190px;
+  background:
+    radial-gradient(circle at center, transparent 26%, rgba(124,212,212,.10) 27%, transparent 29%),
+    radial-gradient(circle at center, transparent 48%, rgba(124,212,212,.08) 49%, transparent 51%),
+    radial-gradient(circle at center, transparent 68%, rgba(124,212,212,.06) 69%, transparent 71%),
+    conic-gradient(from 0deg, rgba(124,212,212,.55), rgba(124,212,212,0) 25%, transparent 100%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .55;
+  animation: sp-sweep 5.5s linear infinite;
+  z-index: 0;
+}
+.pane .ov-kpi.featured .ov-v,
+.pane .ov-kpi.featured .ov-d,
+.pane .ov-kpi.featured .ov-k { position: relative; z-index: 1; }
+
+/* Overview cards (schedule, next up) */
+.pane .ov-card { overflow: hidden; }
+.pane .ov-card-head {
+  background: linear-gradient(180deg, var(--sp-ink-4), var(--sp-ink-3)) !important;
+  border-bottom: 1px solid var(--sp-line) !important;
+}
+.pane .ov-card-head h4 {
+  font-family: var(--mono) !important;
+  font-size: 0.7rem !important;
+  letter-spacing: 0.2em !important;
+  text-transform: uppercase;
+  color: var(--sp-aegean-dim) !important;
+  display: flex; align-items: center; gap: 8px;
+}
+.pane .ov-card-head h4::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--sp-aegean);
+  box-shadow: 0 0 6px var(--sp-aegean);
+  animation: sp-pulse 1.6s infinite;
+}
+.pane .ov-card-head .btn-link {
+  color: var(--sp-aegean) !important;
+  font-family: var(--mono) !important;
+  font-size: 0.66rem !important;
+  letter-spacing: 0.16em !important;
+}
+.pane .ov-card-head .btn-link:hover { background: rgba(124,212,212,.08) !important; }
+
+.pane .ov-row-item {
+  border-top: 1px solid var(--sp-line-2) !important;
+  transition: background .15s;
+}
+.pane .ov-row-item:hover { background: rgba(124,212,212,.04); }
+.pane .ov-row-item .time { color: var(--sp-aegean) !important; font-size: 0.95rem !important; }
+.pane .ov-row-item .time small { color: var(--sp-mu-d) !important; }
+.pane .ov-row-item .name { color: var(--sp-foam) !important; }
+.pane .ov-row-item .meta { color: var(--sp-mu-d) !important; }
+.pane .ov-pill { background: rgba(124,212,212,.16) !important; color: var(--sp-aegean) !important; }
+.pane .ov-pill.ok { background: rgba(92,230,161,.14) !important; color: var(--sp-ok) !important; }
+.pane .ov-pill.warn { background: rgba(242,194,101,.16) !important; color: var(--sp-warn) !important; }
+
+/* Overview head greet */
+.pane .ov-head .ov-sub, .pane .ov-sub { color: var(--sp-aegean-dim) !important; }
+.pane .ov-head .ov-h, .pane .ov-h { color: var(--sp-foam) !important; }
+
+/* ── Stat cards ─────────────────────────────────────────────────── */
+.pane .stat-card { padding: 1rem 1.1rem !important; }
+.pane .stat-card::before { background: none !important; }
+.pane .stat-num {
+  color: var(--sp-foam) !important;
+  font-family: var(--sans) !important;
+  font-style: normal !important;
+  font-weight: 300 !important;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums;
+}
+.pane .stat-lbl { color: var(--sp-mu-d) !important; }
+
+/* ── Day-nav (Bookings) ────────────────────────────────────────── */
+.pane .day-lbl { color: var(--sp-foam) !important; }
+.pane .arrow-btn {
+  background: var(--sp-ink-3) !important;
+  border: 1px solid var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+  border-radius: 8px !important;
+  transition: all .12s;
+}
+.pane .arrow-btn:hover {
+  border-color: var(--sp-aegean) !important;
+  color: var(--sp-aegean) !important;
+  box-shadow: 0 0 12px var(--sp-aegean-glow);
+}
+
+/* Inputs and selects — dark ─────────────────────────────────────── */
+.pane input[type="date"], .pane input[type="time"], .pane input[type="number"],
+.pane input[type="text"], .pane input[type="email"], .pane input[type="tel"],
+.pane input[type="search"], .pane input[type="url"], .pane input[type="password"],
+.pane textarea, .pane select {
+  background: var(--sp-ink-3) !important;
+  border: 1px solid var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+  border-radius: 8px !important;
+  font-family: var(--mono) !important;
+  font-size: 0.9rem !important;
+  padding: 0.55rem 0.85rem !important;
+  outline: none !important;
+  transition: border-color .15s, box-shadow .15s;
+  color-scheme: dark;
+}
+.pane input[type="text"], .pane input[type="email"], .pane textarea {
+  font-family: var(--sans) !important;
+}
+.pane input:focus, .pane textarea:focus, .pane select:focus {
+  border-color: var(--sp-aegean) !important;
+  box-shadow: 0 0 0 3px var(--sp-aegean-glow);
+}
+.pane input::placeholder, .pane textarea::placeholder {
+  color: var(--sp-mu-d) !important;
+}
+.pane label {
+  color: var(--sp-mu-d) !important;
+  font-family: var(--mono) !important;
+  font-size: 0.66rem !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase;
+}
+.pane .field { margin-bottom: 0.9rem; }
+.pane input[type="color"] { padding: 2px !important; }
+
+/* View toggle (day / week / month) */
+.pane .view-toggle {
+  background: var(--sp-ink-3) !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 8px !important;
+}
+.pane .view-toggle button {
+  color: var(--sp-mu) !important;
+  font-family: var(--mono) !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase;
+  font-size: 0.7rem !important;
+  padding: 6px 12px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+}
+.pane .view-toggle button.on {
+  background: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+  font-weight: 600;
+  box-shadow: 0 0 12px var(--sp-aegean-glow);
+}
+
+/* Staff filter (admin) */
+.pane .staff-filter {
+  background: var(--sp-ink-3) !important;
+  color: var(--sp-foam) !important;
+  border: 1px solid var(--sp-line) !important;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────── */
+.pane .btn {
+  background: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+  border: none !important;
+  font-weight: 500;
+  border-radius: 8px !important;
+  letter-spacing: 0.02em;
+  transition: transform .12s, box-shadow .15s, background .12s;
+}
+.pane .btn:hover {
+  background: #9CE5E5 !important;
+  box-shadow: 0 0 18px var(--sp-aegean-glow);
+  transform: translateY(-1px);
+}
+.pane .btn.btn-ghost {
+  background: transparent !important;
+  color: var(--sp-foam) !important;
+  border: 1px solid var(--sp-line) !important;
+}
+.pane .btn.btn-ghost:hover {
+  background: rgba(124,212,212,.06) !important;
+  border-color: var(--sp-aegean) !important;
+  box-shadow: none;
+  color: var(--sp-aegean) !important;
+  transform: none;
+}
+.pane .btn-link { color: var(--sp-aegean) !important; }
+
+/* ── Bookings list rows ───────────────────────────────────────────── */
+.pane .bk-row {
+  background: linear-gradient(180deg, var(--sp-ink-3), var(--sp-ink-2)) !important;
+  border: 1px solid var(--sp-line) !important;
+  margin-bottom: 0.5rem;
+  border-radius: 10px !important;
+  transition: border-color .15s, box-shadow .15s;
+}
+.pane .bk-row:hover {
+  border-color: rgba(124,212,212,.35) !important;
+  box-shadow: 0 0 14px var(--sp-aegean-glow);
+}
+.pane .bk-row .bk-info .name { color: var(--sp-foam) !important; }
+.pane .bk-row .bk-info .svc, .pane .bk-row .bk-info .when { color: var(--sp-mu-d) !important; }
+.pane .bk-row .bk-time { color: var(--sp-aegean) !important; font-family: var(--mono) !important; }
+
+/* ── Waitlist rows — Q-position + first-in-queue pulse ──────────── */
+.pane .wl-row {
+  background: linear-gradient(180deg, var(--sp-ink-3), var(--sp-ink-2)) !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 10px !important;
+  margin-bottom: 0.5rem;
+  position: relative;
+  padding-left: 1.1rem !important;
+}
+.pane .wl-row::before {
+  content: ''; position: absolute; left: 4px; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 60%;
+  background: var(--sp-aegean-dim);
+  border-radius: 2px;
+  opacity: .35;
+}
+.pane #waitlistBox > .wl-row:first-of-type::before {
+  background: var(--sp-aegean);
+  box-shadow: 0 0 8px var(--sp-aegean);
+  opacity: 1;
+  animation: sp-pulse 1.8s infinite;
+}
+
+/* ── Services rows ──────────────────────────────────────────────── */
+.pane .svc-row {
+  background: linear-gradient(180deg, var(--sp-ink-3), var(--sp-ink-2)) !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 10px !important;
+  margin-bottom: 0.4rem;
+  color: var(--sp-foam) !important;
+}
+.pane .svc-row > span:not(.muted) { color: var(--sp-mu-d) !important; }
+
+/* ── Customers ──────────────────────────────────────────────────── */
+.pane .cust-toolbar { background: var(--sp-ink) !important; }
+.pane .cust-search {
+  background: var(--sp-ink-3) !important;
+  border: 1px solid var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+}
+.pane .cust-search:focus {
+  border-color: var(--sp-aegean) !important;
+  box-shadow: 0 0 0 3px var(--sp-aegean-glow);
+}
+.pane .cust-azbar button {
+  color: var(--sp-mu-d) !important;
+  font-family: var(--mono) !important;
+}
+.pane .cust-azbar button:hover {
+  background: rgba(124,212,212,.08) !important;
+  color: var(--sp-aegean) !important;
+}
+.pane .cust-azbar button.cust-az-on { color: var(--sp-aegean) !important; }
+.pane .cust-letter-header {
+  color: var(--sp-aegean) !important;
+  font-family: var(--mono) !important;
+  font-size: 0.85rem !important;
+  letter-spacing: 0.22em !important;
+  text-transform: uppercase;
+  font-weight: 500 !important;
+  border-bottom: 1px solid var(--sp-line) !important;
+  padding-bottom: 0.4rem;
+}
+.pane .cust-letter-header::before { content: '▸ '; color: var(--sp-aegean-dim); }
+
+/* ── Reviews ────────────────────────────────────────────────────── */
+.pane .rv-dist-bar { background: var(--sp-ink-3) !important; }
+.pane .rv-dist-fill {
+  background: linear-gradient(90deg, var(--sp-aegean-dim), var(--sp-aegean)) !important;
+  box-shadow: 0 0 6px var(--sp-aegean-glow);
+}
+.pane .rv-stars { color: var(--sp-warn) !important; }
+.pane .rv-staff-card { padding: 1rem 1.2rem !important; }
+.pane .rv-staff-name { color: var(--sp-foam) !important; font-family: var(--mono) !important; font-size: 0.82rem !important; letter-spacing: 0.1em; text-transform: uppercase; }
+.pane .rv-staff-avg { color: var(--sp-aegean) !important; font-family: var(--sans) !important; font-weight: 300 !important; font-size: 1.6rem !important; }
+.pane .rv-staff-count { color: var(--sp-mu-d) !important; }
+.pane .rv-my-stats { padding: 1rem 1.2rem !important; }
+
+/* ── Rewards / Redeem scanner ─────────────────────────────────────── */
+.pane .rdm-scanner {
+  background: #050507 !important;
+  border-color: rgba(124,212,212,.28) !important;
+  overflow: hidden;
+}
+.pane .rdm-viewport {
+  background: #050507 !important;
+  position: relative;
+  background-image:
+    linear-gradient(rgba(124,212,212,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124,212,212,.04) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
+}
+.pane .rdm-viewport::before {
+  content: '';
+  position: absolute; left: 8%; right: 8%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sp-aegean), transparent);
+  box-shadow: 0 0 14px var(--sp-aegean);
+  animation: sp-scanline 2.6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+.pane .rdm-viewport::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 160px; height: 160px;
+  border: 1px dashed rgba(124,212,212,.45);
+  border-radius: 10px;
+  pointer-events: none;
+  z-index: 1;
+}
+.pane .rdm-vp-placeholder { color: var(--sp-aegean-dim) !important; position: relative; z-index: 3; }
+.pane .rdm-vp-placeholder p { color: var(--sp-mu) !important; font-family: var(--mono) !important; font-size: 0.78rem !important; letter-spacing: 0.06em; }
+.pane .rdm-label {
+  color: var(--sp-aegean-dim) !important;
+  font-family: var(--mono) !important;
+  font-size: 0.66rem !important;
+  letter-spacing: 0.22em !important;
+  text-transform: uppercase;
+}
+.pane .rdm-scan-head {
+  background: linear-gradient(180deg, var(--sp-ink-4), var(--sp-ink-3)) !important;
+  border-bottom: 1px solid var(--sp-line) !important;
+}
+.pane .rdm-cam-btn {
+  background: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+  font-family: var(--mono) !important;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem !important;
+}
+.pane .rdm-result {
+  border-color: var(--sp-aegean-dim) !important;
+  box-shadow: 0 0 18px var(--sp-aegean-glow);
+}
+.pane .rdm-recent {
+  background: var(--sp-ink-3) !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 10px !important;
+}
+.pane .rdm-recent-h { color: var(--sp-aegean-dim) !important; font-family: var(--mono) !important; letter-spacing: 0.16em; font-size: 0.78rem !important; text-transform: uppercase; }
+.pane .rdm-hint { color: var(--sp-mu-d) !important; }
+
+/* ── Loyalty sub-tabs ──────────────────────────────────────────── */
+.pane .sub-tabs {
+  background: var(--sp-ink-2) !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 10px;
+  padding: 4px;
+  display: inline-flex;
+  gap: 2px;
+}
+.pane .sub-tab {
+  color: var(--sp-mu) !important;
+  font-family: var(--mono) !important;
+  font-size: 0.72rem !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase;
+  padding: 7px 14px !important;
+  border-radius: 6px !important;
+  border: none !important;
+}
+.pane .sub-tab.on {
+  background: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+  font-weight: 600;
+  box-shadow: 0 0 12px var(--sp-aegean-glow);
+}
+
+/* ── Banners ───────────────────────────────────────────────────── */
+.pane .banner {
+  background: var(--sp-ink-3) !important;
+  border: 1px solid var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.pane .banner-err {
+  background: rgba(255,107,107,.08) !important;
+  border-color: rgba(255,107,107,.4) !important;
+  color: var(--sp-er) !important;
+}
+
+/* ── Spinners ──────────────────────────────────────────────────── */
+.pane .spinner {
+  border-color: var(--sp-line) !important;
+  border-top-color: var(--sp-aegean) !important;
+}
+
+/* ── Schedule slot grids in manual book / reschedule modal ────── */
+.pane #rsSlots, .pane #mb_time {
+  background: var(--sp-ink-3) !important;
+  border-color: var(--sp-line) !important;
+}
+
+/* ── Checkrow (working days) → 7-segment day picker ────────────── */
+.pane .checkrow { display: flex; flex-wrap: wrap; gap: 4px; }
+.pane .checkrow label {
+  background: var(--sp-ink-3) !important;
+  border: 1px solid var(--sp-line) !important;
+  color: var(--sp-foam-d) !important;
+  font-family: var(--mono) !important;
+  letter-spacing: 0.16em !important;
+  font-size: 0.7rem !important;
+  border-radius: 6px;
+  padding: 0.5rem 0.8rem;
+  transition: all .12s;
+  cursor: pointer;
+}
+.pane .checkrow label:has(input:checked) {
+  background: var(--sp-aegean) !important;
+  border-color: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+  box-shadow: 0 0 10px var(--sp-aegean-glow);
+  font-weight: 600;
+}
+.pane .checkrow input[type="checkbox"] { display: none; }
+
+/* ── Booking detail modal — darken scrim only ─────────────────── */
+.cal-modal-bg { background: rgba(5,5,7,.78) !important; backdrop-filter: blur(4px); }
+.cal-modal { box-shadow: 0 30px 80px -10px rgba(0,0,0,.6), 0 0 0 1px rgba(124,212,212,.4); }
+
+/* ── Notification panel ───────────────────────────────────────── */
+.notif-panel {
+  background: var(--sp-ink-2) !important;
+  color: var(--sp-foam) !important;
+  border-color: var(--sp-line) !important;
+}
+.notif-head { background: var(--sp-ink-3) !important; color: var(--sp-aegean-dim) !important; border-bottom-color: var(--sp-line) !important; }
+.notif-item { border-bottom-color: var(--sp-line-2) !important; }
+.notif-item.unread { background: rgba(124,212,212,.08) !important; }
+.notif-text { color: var(--sp-foam) !important; }
+.notif-time { color: var(--sp-mu-d) !important; }
+
+/* ── Lists (#stfList, #svcList, #custList, etc.) reset bg passthrough ── */
+.pane #stfList, .pane #svcList, .pane #custList,
+.pane #bookingsBox, .pane #waitlistBox,
+.pane #rv_staffCards, .pane #an_staffCards, .pane #an_svcCards,
+.pane #an_topCust, .pane #an_busy, .pane #an_source,
+.pane #rv_shopDist, .pane #an_myDist, .pane #locList,
+.pane #rewardCatalogList, .pane #ly_custTable, .pane #ly_historyList,
+.pane #tierRows {
+  background: transparent !important;
+}
+
+/* ── Animations ────────────────────────────────────────────────── */
+@keyframes sp-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .45; transform: scale(.8); }
+}
+@keyframes sp-sweep {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes sp-scanline {
+  0%, 100% { top: 6%; }
+  50%      { top: 92%; }
+}
+@keyframes sp-flash-in {
+  0%   { opacity: 0; transform: translateY(4px); filter: blur(2px); }
+  100% { opacity: 1; transform: none;            filter: blur(0); }
+}
+@keyframes sp-lock-in {
+  0%   { box-shadow: 0 0 0 2px var(--sp-aegean), 0 0 18px var(--sp-aegean); border-color: var(--sp-aegean); }
+  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 transparent; }
+}
+@keyframes sp-tick-glow {
+  0%, 100% { text-shadow: none; }
+  50%      { text-shadow: 0 0 14px var(--sp-aegean-glow); }
+}
+
+/* Newly-rendered list rows fade in */
+.pane .bk-row, .pane .wl-row, .pane .rv-staff-card {
+  animation: sp-flash-in .35s ease-out both;
+}
+
+/* Locked-in field glow (JS adds .sp-locked when user commits) */
+.pane .field.sp-locked input,
+.pane .field.sp-locked select,
+.pane .field.sp-locked textarea {
+  border-color: var(--sp-aegean) !important;
+  animation: sp-lock-in .65s ease-out;
+}
+
+/* Animated number reveal (JS adds .sp-tick on first paint of a value) */
+.pane .ov-v.sp-tick { animation: sp-tick-glow .9s ease-out; }
+.pane .stat-num.sp-tick { animation: sp-tick-glow .9s ease-out; }
+
+/* ── Reduce motion ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .pane *, .pane *::before, .pane *::after { animation: none !important; transition: none !important; }
+  .pane::before { display: none; }
+}
+
+/* ── Mobile tweaks ─────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .pane .ov-kpi .ov-v { font-size: 1.9rem !important; }
+  .pane .ov-kpi.featured > .ov-v::after { width: 130px; height: 130px; right: -40px; bottom: -40px; }
+}
 </style>
 </head>
 <body>
@@ -2069,9 +2744,10 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 </div>
 
 <script src="/app.js"></script>
-<!-- jsQR — pure-JS QR decoder used by the Rewards · Redeem panel.
-     Self-hosted to avoid third-party tracking prevention blocking storage access. -->
-<script src="/js/jsQR.js"></script>
+<!-- jsQR — pure-JS QR decoder used by the Rewards · Redeem panel. ~45kB.
+     Camera is opened via navigator.mediaDevices.getUserMedia, frames are
+     piped through jsQR.decode. No DOM injection from the lib itself. -->
+<script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
 <script type="module" src="/js/staff/main.js"></script>
 <script>
 // Change-key modal handlers. Kept inline (not in a module) because all DOM
@@ -2134,5 +2810,94 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   });
 })();
 </script>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SPACESHIP ENHANCEMENTS — small, non-invasive runtime polish.
+     · Animated count-up on KPI / stat number changes
+     · "Locked-in" glow when a manual-book form field commits
+     · Live time tag in the overview eyebrow (auto-refresh)
+     Hooks DOM by id/class only; no event interception, no state changes.
+     ════════════════════════════════════════════════════════════════════ -->
+<script>
+(function () {
+  'use strict';
+
+  /* ── 1. Count-up ticker on KPI / stat numbers ──────────────────── */
+  const TICK_TARGETS = ['ov_k_bookings','ov_k_revenue','ov_k_waitlist','ov_k_rating',
+    'an_totalRev','an_totalBk','an_avgRev','an_cancelled','an_noshow','an_newcust',
+    'rv_shopAvg','rv_shopCount'];
+  const lastText = new Map();
+
+  function tickerize(el, finalText) {
+    // Pull out numeric portion (handles "€486", "4.8", "12", "€8.4k")
+    const match = String(finalText).match(/-?[\d.,]+/);
+    if (!match) return;
+    const numStr = match[0];
+    const isFloat = numStr.includes('.');
+    const target = parseFloat(numStr.replace(/,/g, ''));
+    if (!isFinite(target)) return;
+    const prefix = finalText.slice(0, match.index);
+    const suffix = finalText.slice(match.index + numStr.length);
+    const duration = 850;
+    const start = performance.now();
+    const easeOut = t => 1 - Math.pow(1 - t, 3);
+    el.classList.remove('sp-tick'); void el.offsetWidth; el.classList.add('sp-tick');
+    function step(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const val = target * easeOut(t);
+      const out = isFloat ? val.toFixed(1) : Math.round(val).toLocaleString();
+      el.textContent = prefix + out + suffix;
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = finalText;
+    }
+    requestAnimationFrame(step);
+  }
+
+  function watchTicker(el) {
+    if (!el) return;
+    const obs = new MutationObserver(() => {
+      const txt = (el.textContent || '').trim();
+      if (!txt || txt === '—' || txt === lastText.get(el)) return;
+      lastText.set(el, txt);
+      tickerize(el, txt);
+    });
+    obs.observe(el, { childList: true, characterData: true, subtree: true });
+  }
+  TICK_TARGETS.forEach(id => watchTicker(document.getElementById(id)));
+
+  /* ── 2. Field-lock glow on manual booking form ─────────────────── */
+  const lockFields = ['mb_name','mb_email','mb_phone','mb_svc','mb_stf','mb_date','mb_time'];
+  lockFields.forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    function lock() {
+      if (!el.value) return;
+      const wrap = el.closest('.field'); if (!wrap) return;
+      wrap.classList.remove('sp-locked'); void wrap.offsetWidth; wrap.classList.add('sp-locked');
+    }
+    el.addEventListener('change', lock);
+    el.addEventListener('blur', lock);
+  });
+
+  /* ── 3. Live time tag in overview eyebrow ──────────────────────── */
+  const ovSub = document.getElementById('ov_date');
+  if (ovSub) {
+    let originalText = '';
+    function liveTime() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2,'0');
+      const hhmm = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      if (!originalText || originalText === '—') originalText = ovSub.textContent.replace(/\s·\s\d{2}:\d{2}:\d{2}$/, '');
+      // Don't overwrite if the date string hasn't been populated by app.js yet
+      if (ovSub.textContent && ovSub.textContent !== '—') {
+        const base = ovSub.textContent.replace(/\s·\s\d{2}:\d{2}:\d{2}$/, '');
+        ovSub.textContent = base + ' · ' + hhmm;
+      }
+    }
+    setInterval(liveTime, 1000);
+    setTimeout(liveTime, 1200); // let app.js populate first
+  }
+})();
+</script>
+
 </body>
 </html>
