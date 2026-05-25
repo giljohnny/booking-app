@@ -117,7 +117,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
         <label data-en="Password" data-el="Κωδικός">Κωδικός</label>
         <div style="position:relative">
           <input type="password" id="loginPass" autocomplete="current-password" style="padding-right:3rem;width:100%;box-sizing:border-box">
-          <button type="button" class="pw-toggle" aria-label="Show password" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:0.8rem;color:#6a6a76" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Show':'Hide'">Show</button>
+          <button type="button" class="pw-toggle" aria-label="Show password" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:0.8rem;color:#6a6a76">Show</button>
         </div>
       </div>
       <button class="btn" id="loginBtn" data-en="Sign In" data-el="Σύνδεση">Σύνδεση</button>
@@ -145,7 +145,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
         <label data-en="Password (8+ characters)" data-el="Κωδικός (8+ χαρακτήρες)">Κωδικός (8+ χαρακτήρες)</label>
         <div style="position:relative">
           <input type="password" id="regPass" autocomplete="new-password" style="padding-right:3rem;width:100%;box-sizing:border-box">
-          <button type="button" class="pw-toggle" aria-label="Show password" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:0.8rem;color:#6a6a76" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Show':'Hide'">Show</button>
+          <button type="button" class="pw-toggle" aria-label="Show password" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:0.8rem;color:#6a6a76">Show</button>
         </div>
       </div>
       <div style="display:flex;align-items:flex-start;gap:0.5rem;margin:0.6rem 0 0.2rem">
@@ -180,6 +180,14 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 document.getElementById('langToggle').innerHTML = LANG === 'en' ? FLAG_GR : FLAG_GB;
 document.getElementById('langToggle').addEventListener('click', function () {
   setLang(LANG === 'en' ? 'el' : 'en');
+});
+
+document.querySelectorAll('.pw-toggle').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var input = btn.previousElementSibling;
+    input.type = input.type === 'password' ? 'text' : 'password';
+    btn.textContent = input.type === 'password' ? 'Show' : 'Hide';
+  });
 });
 
 var tabLogin = document.getElementById('tabLogin'), tabReg = document.getElementById('tabReg');

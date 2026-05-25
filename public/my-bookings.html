@@ -314,7 +314,7 @@ function loadBookings() {
       if (pane) {
         pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
           (r.data && r.data.error ? r.data.error : (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.')) +
-          '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
+          '</p><button class="btn btn-ghost btn-sm" data-action="reload-bookings" style="width:auto;margin:0 auto">' +
           (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
       }
       return;
@@ -329,11 +329,16 @@ function loadBookings() {
     if (pane) {
       pane.innerHTML = '<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">' +
         (LANG === 'el' ? 'Σφάλμα φόρτωσης.' : 'Failed to load.') +
-        '</p><button class="btn btn-ghost btn-sm" onclick="loadBookings()" style="width:auto;margin:0 auto">' +
+        '</p><button class="btn btn-ghost btn-sm" data-action="reload-bookings" style="width:auto;margin:0 auto">' +
         (LANG === 'el' ? 'Δοκιμή ξανά' : 'Try again') + '</button></div>';
     }
   });
 }
+
+// Event delegation for dynamically injected buttons (CSP-safe, no onclick attributes).
+document.addEventListener('click', function (e) {
+  if (e.target && e.target.dataset.action === 'reload-bookings') loadBookings();
+});
 
 function _parseDateParts(iso) {
   // Returns { dow, day, mon } from an ISO yyyy-mm-dd

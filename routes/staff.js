@@ -8,6 +8,34 @@ const { requireStaff } = require('../middleware/auth');
 const { computeSlots, findNextAvailable, triggerWaitlistForSlot } = require('../lib/slots');
 const { isValidDate, isValidTime } = require('../lib/validators');
 
+// Demand-shaping loyalty multipliers.
+// Off-peak hours (before 10:00 or after 18:00) → 2x
+// Advance booking (7+ days ahead) → 1.5x  (stacks with off-peak → max 3x)
+function loyaltyMultiplier(booking) {
+  let m = 1;
+  const hour = parseInt((booking.time || '00:00').split(':')[0], 10);
+  if (hour < 10 || hour >= 18) m *= 2;
+  if (booking.date && booking.createdAt) {
+    const daysAhead = (new Date(booking.date) - new Date(booking.createdAt)) / 86400000;
+    if (daysAhead >= 7) m *= 1.5;
+  }
+  return m;
+}
+
+// Retry loyalty writes once on transient failure so points are not silently lost.
+async function awardLoyaltyPoints(shopId, userId, payload, label) {
+  try {
+    await db.addLoyaltyPoints(shopId, userId, payload);
+  } catch (e) {
+    console.error(`[loyalty] ${label} first attempt failed, retrying:`, e.message);
+    try {
+      await db.addLoyaltyPoints(shopId, userId, payload);
+    } catch (e2) {
+      console.error(`[loyalty] ${label} retry also failed — points lost for user ${userId}:`, e2.message);
+    }
+  }
+}
+
 // ──────────────────────────────────────────────────────────────
 // Staff info & utility
 // ──────────────────────────────────────────────────────────────
@@ -139,41 +167,42 @@ router.patch('/bookings/:id', requireStaff, async (req, res) => {
       }).catch(e => console.error(e.message));
     }
 
-    // Loyalty earning hooks — fire and forget, never block the response
+    // Loyalty hooks — run async but with one retry so points are not silently lost.
     if (booking.userId) {
       if (transitioningToCompleted) {
         db.getLoyaltyConfig(req.shopId).then(cfg => {
           if (!cfg.enabled) return;
-          const price = Number(booking.servicePrice) || 0;
-          const expTotal = (cfg.expPerBooking || 0) + Math.floor(price * (cfg.expPerEuro || 0));
-          const ptTotal  = (cfg.pointsPerBooking || 0) + Math.floor(price * (cfg.pointsPerEuro || 0));
-          return db.addLoyaltyPoints(req.shopId, booking.userId, {
+          const price    = Number(booking.servicePrice) || 0;
+          const multiplier = loyaltyMultiplier(booking);
+          const expTotal = Math.round(((cfg.expPerBooking || 0) + Math.floor(price * (cfg.expPerEuro || 0))) * multiplier);
+          const ptTotal  = Math.round(((cfg.pointsPerBooking || 0) + Math.floor(price * (cfg.pointsPerEuro || 0))) * multiplier);
+          return awardLoyaltyPoints(req.shopId, booking.userId, {
             expDelta: expTotal, pointsDelta: ptTotal,
             type: 'booking_complete', bookingId: booking.id,
-          });
-        }).catch(e => console.error('[loyalty] booking_complete failed:', e.message));
+          }, 'booking_complete');
+        }).catch(e => console.error('[loyalty] config fetch failed:', e.message));
       }
       if (newStatus === 'cancelled' && booking.status === 'completed') {
         db.getLoyaltyConfig(req.shopId).then(cfg => {
           if (!cfg.enabled) return;
           const penalty = cfg.pointsCancelPenalty || 0;
           if (!penalty) return;
-          return db.addLoyaltyPoints(req.shopId, booking.userId, {
+          return awardLoyaltyPoints(req.shopId, booking.userId, {
             expDelta: 0, pointsDelta: -penalty,
             type: 'cancellation_penalty', bookingId: booking.id,
-          });
-        }).catch(e => console.error('[loyalty] cancellation_penalty failed:', e.message));
+          }, 'cancellation_penalty');
+        }).catch(e => console.error('[loyalty] config fetch failed:', e.message));
       }
       if (transitioningToNoShow) {
         db.getLoyaltyConfig(req.shopId).then(cfg => {
           if (!cfg.enabled) return;
           const penalty = cfg.pointsCancelPenalty || 0;
           if (!penalty) return;
-          return db.addLoyaltyPoints(req.shopId, booking.userId, {
+          return awardLoyaltyPoints(req.shopId, booking.userId, {
             expDelta: 0, pointsDelta: -penalty,
             type: 'no_show_penalty', bookingId: booking.id,
-          });
-        }).catch(e => console.error('[loyalty] no_show_penalty failed:', e.message));
+          }, 'no_show_penalty');
+        }).catch(e => console.error('[loyalty] config fetch failed:', e.message));
       }
     }
 

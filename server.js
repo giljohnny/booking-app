@@ -8,6 +8,7 @@ const path = require('path');
 const passport = require('passport'); // may be undefined if OAuth disabled
 
 const db = require('./lib/db');
+const { logger, requestLogger } = require('./lib/logger');
 const { attachReqCache } = require('./middleware/cache');
 const { parseCookies, csrfTokenMiddleware, csrfProtection } = require('./middleware/csrf');
 const { startJobs } = require('./jobs');
@@ -17,6 +18,7 @@ const PORT = process.env.PORT || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 if (IS_PROD) app.set('trust proxy', 1);
+app.use(requestLogger);
 
 // Shop ID middleware
 // SECURITY: the candidate id is validated against the `shops` table before
@@ -79,22 +81,24 @@ async function shopIdMiddleware(req, res, next) {
 
 // Security & parsing
 // CSP: keep it permissive enough for the existing inline scripts/styles in the
-// HTML pages, but no longer wide-open. Tighten further once inline handlers
-// are migrated out.
 // Third-party allowances:
 //   - https://unpkg.com           → Leaflet JS + CSS on the home page map
 //   - https://*.tile.openstreetmap.org → OSM map tiles
 //   - https://fonts.googleapis.com / https://fonts.gstatic.com → Google Fonts
+//
+// scriptSrc: 'unsafe-inline' removed — all onclick= attributes have been migrated
+// to external JS. Inline <script> blocks in HTML pages are next; extract them to
+// external .js files to eliminate 'unsafe-inline' entirely from styleSrc too.
 app.use(helmet({
   contentSecurityPolicy: {
     useDefaults: true,
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc:  ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
+      scriptSrc:  ["'self'", 'https://unpkg.com'],
       styleSrc:   ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://fonts.googleapis.com'],
-      imgSrc:     ["'self'", 'data:', 'https:'],
+      imgSrc:     ["'self'", 'data:', 'https://unpkg.com', 'https://*.openstreetmap.org', 'https://fonts.gstatic.com'],
       fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
-      connectSrc: ["'self'"],
+      connectSrc: ["'self'", 'https://*.tile.openstreetmap.org'],
       frameAncestors: ["'none'"],
       objectSrc:  ["'none'"],
       baseUri:    ["'self'"],
@@ -102,7 +106,7 @@ app.use(helmet({
       upgradeInsecureRequests: IS_PROD ? [] : null,
     },
   },
-  crossOriginEmbedderPolicy: false, // allows third-party images (avatars, etc.)
+  crossOriginEmbedderPolicy: false,
 }));
 app.use(cors({
   origin: IS_PROD ? (process.env.APP_URL || false) : true,
@@ -312,7 +316,7 @@ function hslToHex(h, s, l) {
 }
 
 // Public config (no auth)
-app.get('/api/config/public', async (req, res) => {
+app.get('/api/config/public', publicApiLimiter, async (req, res) => {
   try {
     const cfg = await req.getConfigCached();
     res.json({
@@ -344,7 +348,7 @@ app.get('/api/config/public', async (req, res) => {
 // map can drop pins for each location (multi-location shops). Sensitive
 // fields like timezone-specific working_hours are intentionally NOT exposed
 // here — admin pages have their own staff-side endpoint.
-app.get('/api/locations', async (req, res) => {
+app.get('/api/locations', publicApiLimiter, async (req, res) => {
   try {
     const locations = await db.getLocations(req.shopId);
     res.json(locations.map(l => ({
@@ -500,6 +504,7 @@ app.delete('/api/me', require('./middleware/auth').requireUser, async (req, res)
 // limiter below (6 attempts / 15 min / IP) combined with bcrypt's cost.
 const { rateLimit } = require('./middleware/rateLimit');
 const staffLoginLimiter = rateLimit({ bucket: 'staff-login', max: 6, windowMs: 15 * 60 * 1000 });
+const publicApiLimiter  = rateLimit({ bucket: 'public-api',  max: 60, windowMs: 60 * 1000 });
 app.post('/staff/login', staffLoginLimiter, async (req, res) => {
   try {
     let { username, key } = req.body || {};
@@ -525,23 +530,28 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       const firstName = slug((s.name || '').split(' ')[0]);
       return (nameSlug && nameSlug === username) || (firstName && firstName === username);
     });
+    // Always run bcrypt to prevent timing-based username enumeration.
+    // If no candidate found, compare against a dummy hash so the response
+    // time is indistinguishable from a real failed login.
+    const bcrypt = require('bcryptjs');
+    const DUMMY_HASH = '$2a$12$aaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     if (!candidate) {
-      // Fixed delay to prevent timing oracle on unknown usernames.
-      await new Promise(r => setTimeout(r, 200));
+      await bcrypt.compare(key, DUMMY_HASH);
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
     if (candidate.locked_until && new Date(candidate.locked_until) > new Date()) {
+      await bcrypt.compare(key, DUMMY_HASH); // keep timing consistent
       return res.status(423).json({ error: 'Account temporarily locked. Try again later.' });
     }
 
     let ok = false;
     if (candidate.auth_key_hash) {
-      ok = await require('bcryptjs').compare(key, candidate.auth_key_hash);
+      ok = await bcrypt.compare(key, candidate.auth_key_hash);
     } else if (candidate.auth_key) {
       // Legacy plaintext — verify, then upgrade to hash.
       ok = (candidate.auth_key === key);
       if (ok) {
-        const hash = await require('bcryptjs').hash(key, 12);
+        const hash = await bcrypt.hash(key, 12);
         await db.updateStaffAuthHash(candidate.id, hash);
         // Clear plaintext column so it doesn't linger.
         try { await db.getClient().from('staff').update({ auth_key: null }).eq('id', candidate.id); } catch (_e) {}
@@ -615,8 +625,12 @@ app.use((err, req, res, next) => {
 
 // Crash visibility — without these, an unhandled rejection or uncaught
 // exception in a job would silently kill the process with no log line.
-process.on('unhandledRejection', (reason) => recordError('unhandled_rejection', reason));
+process.on('unhandledRejection', (reason) => {
+  logger.error({ err: reason }, 'unhandledRejection');
+  recordError('unhandled_rejection', reason);
+});
 process.on('uncaughtException', (err) => {
+  logger.fatal({ err }, 'uncaughtException');
   recordError('uncaught_exception', err);
   process.exit(1);
 });

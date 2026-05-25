@@ -5,7 +5,8 @@ const db = require('../lib/db');
 const { requireUser } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
 
-const reviewSubmitLimiter = rateLimit({ bucket: 'review-submit', max: 30, windowMs: 10 * 60 * 1000 });
+const reviewSubmitLimiter  = rateLimit({ bucket: 'review-submit',  max: 30, windowMs: 10 * 60 * 1000 });
+const publicReadLimiter    = rateLimit({ bucket: 'reviews-public', max: 60, windowMs: 60 * 1000 });
 
 // Public: get review details by token (for the review page)
 router.get('/by-token/:token', async (req, res) => {
@@ -129,7 +130,7 @@ router.post('/bookings/mine/:id/review', requireUser, reviewSubmitLimiter, async
 
 // Public: get latest shop reviews for display on the landing page.
 // Returns up to 6 submitted reviews that have a comment, newest first.
-router.get('/latest', async (req, res) => {
+router.get('/latest', publicReadLimiter, async (req, res) => {
   try {
     const reviews = await db.getShopLatestReviews(req.shopId, 6);
     res.json({ reviews });
@@ -140,7 +141,7 @@ router.get('/latest', async (req, res) => {
 });
 
 // Public: get staff reviews (for display on booking page)
-router.get('/staff/:staffId/reviews', async (req, res) => {
+router.get('/staff/:staffId/reviews', publicReadLimiter, async (req, res) => {
   try {
     const [reviews, stats] = await Promise.all([
       db.getStaffReviews(req.shopId, req.params.staffId, 20),
