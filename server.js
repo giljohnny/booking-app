@@ -102,7 +102,7 @@ app.use(helmet({
       styleSrc:   ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       imgSrc:     ["'self'", 'data:', 'https:'],
       fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
-      connectSrc: ["'self'", 'https://*.tile.openstreetmap.org'],
+      connectSrc: ["'self'", 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
       frameAncestors: ["'none'"],
       objectSrc:  ["'none'"],
       baseUri:    ["'self'"],
