@@ -315,6 +315,9 @@ function hslToHex(h, s, l) {
   return '#' + to2(r) + to2(g) + to2(b);
 }
 
+const { rateLimit } = require('./middleware/rateLimit');
+const publicApiLimiter  = rateLimit({ bucket: 'public-api',  max: 60, windowMs: 60 * 1000 });
+
 // Public config (no auth)
 app.get('/api/config/public', publicApiLimiter, async (req, res) => {
   try {
@@ -502,9 +505,7 @@ app.delete('/api/me', require('./middleware/auth').requireUser, async (req, res)
 // the key is checked against every staff row, so we can't attribute a failure
 // to one staff member. Brute-force defence comes from the IP-based rate
 // limiter below (6 attempts / 15 min / IP) combined with bcrypt's cost.
-const { rateLimit } = require('./middleware/rateLimit');
 const staffLoginLimiter = rateLimit({ bucket: 'staff-login', max: 6, windowMs: 15 * 60 * 1000 });
-const publicApiLimiter  = rateLimit({ bucket: 'public-api',  max: 60, windowMs: 60 * 1000 });
 app.post('/staff/login', staffLoginLimiter, async (req, res) => {
   try {
     let { username, key } = req.body || {};
