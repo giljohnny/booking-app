@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0D">
+<link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
+<link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Book Your Visit">
+<meta property="og:description" content="Cuts, color, and quiet rituals — booked in seconds, kept on time.">
+<meta property="og:image" content="https://gtrec.de/assets/gtrec-monogram.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://gtrec.de/assets/gtrec-monogram.png">
+<title>Welcome</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/api/brand.css">
+<!-- Leaflet 1.9.4 -->
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="">
+<style>
+/* Section entry animations */
+.idx-section-hero { animation: heroIn .5s ease both; }
+.idx-section-hero h1 { animation: heroIn .5s .1s ease both; }
+.idx-section-hero .hero-tagline { animation: heroIn .5s .2s ease both; }
+.idx-section-hero .hero-next { animation: heroIn .5s .3s ease both; }
+.idx-hero-logo { animation: heroIn .6s .35s ease both; }
+@keyframes heroIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.idx-section-hero {
+  display: flex;
+  flex-direction: column;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+.idx-hero-logo {
+  display: none; /* shown by JS once image loads */
+  align-items: center;
+  justify-content: center;
+  padding-top: 1.5rem;
+}
+.idx-hero-logo img {
+  max-width: 75%;
+  max-height: 30vh;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+.idx-section-map {
+  padding-top: 1.2rem;
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 2rem);
+}
+
+/* "Today" block */
+.today-block { padding: 1.2rem 0 0.4rem; }
+.today-open { display: flex; align-items: baseline; gap: 12px; margin-top: 6px; }
+.today-open .open-word { font-family: var(--serif); font-style: italic; font-size: 1.9rem; color: var(--purple); }
+.today-open .open-hours { font-family: var(--mono); font-size: 0.85rem; color: var(--mu); }
+
+/* Map card */
+.map-card { padding: 0; overflow: hidden; position: relative; z-index: 1; background: var(--cardBg); border: 1px solid var(--gold); }
+.map-frame { width: 100%; height: 154px; background: var(--paperDp); position: relative; overflow: hidden; }
+#shopMap { width: 100%; height: 100%; position: relative; z-index: 1; }
+.leaflet-control-container { z-index: 2; }
+.leaflet-control-attribution { background: rgba(250,250,246,0.85) !important; color: #555 !important; font-size: 9px !important; padding: 0 3px !important; z-index: 2; }
+.leaflet-map-pane { z-index: 1; }
+.leaflet-top, .leaflet-bottom { z-index: 2; }
+.map-footer { padding: 0.9rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; background: var(--cardBg); }
+.map-footer .addr-line { font-size: 0.92rem; color: var(--ink); font-family: var(--serif); display: flex; align-items: flex-start; gap: 0.5rem; line-height: 1.3; }
+.map-footer .addr-line .pin { color: var(--gold); flex-shrink: 0; margin-top: 2px; }
+.map-footer .phone-line { font-family: var(--mono); font-size: 0.76rem; color: var(--mu); display: flex; align-items: center; gap: 0.5rem; }
+.map-footer .phone-line a { color: var(--purple); }
+.map-fallback { padding: 1rem; text-align: left; }
+</style>
+</head>
+<body>
+
+<div class="screen">
+
+  <!-- SECTION 1: eyebrow + headline + tagline + book CTA, logo anchored at bottom -->
+  <section class="idx-section idx-section-hero hero">
+    <div>
+      <span class="eyebrow" data-brand="eyebrow">Athens · since 2014</span>
+
+      <h1 data-brand="heroHeadline"
+          data-en-html="The art of <em>looking</em><br>your finest"
+          data-el-html="Η τέχνη του ν' <em>αρέσεις</em>">Η τέχνη του ν' <em>αρέσεις</em></h1>
+
+      <p class="hero-tagline" data-brand="tagline">
+        <span class="hero-tagline__track">
+          <span class="hero-tagline__text"
+                data-en="Cuts, color, and quiet rituals — booked in seconds, kept on time."
+                data-el="Κουρέματα, βαφές, μικρές τελετουργίες — κράτηση σε δευτερόλεπτα, πάντα στην ώρα της."></span>
+          <span class="hero-tagline__text hero-tagline__clone" aria-hidden="true"></span>
+        </span>
+      </p>
+
+      <a href="/book" class="hero-next" id="heroNext" aria-label="Book now">
+        <div style="flex:1;min-width:0">
+          <div class="hn-label" data-brand="ctaLabel"  data-en="Book your visit" data-el="Κλείστε ραντεβού">Κλείστε ραντεβού</div>
+          <div class="hn-when"  data-brand="ctaButton" data-en="Book Now" data-el="Κράτηση τώρα">Κράτηση τώρα</div>
+          <div class="hn-meta"  data-brand="ctaMeta"   data-en="Online · in under a minute" data-el="Online · σε λιγότερο από ένα λεπτό">Online · σε λιγότερο από ένα λεπτό</div>
+        </div>
+        <div class="hn-arrow" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+        </div>
+      </a>
+    </div>
+
+    <!-- Logo anchored at the bottom of section 1; hidden until loaded -->
+    <div class="idx-hero-logo" id="logoSection">
+      <img id="heroLogoImg" alt="">
+    </div>
+  </section>
+
+  <!-- SECTION 2: today's hours + map -->
+  <section class="idx-section idx-section-map">
+    <div class="today-block">
+      <span class="eyebrow" data-en="Today" data-el="Σήμερα">Σήμερα</span>
+      <div class="today-open">
+        <span class="open-word" data-en="Open" data-el="Ανοιχτά">Ανοιχτά</span>
+        <span class="open-hours" id="todayHours">10:00 — 19:00</span>
+      </div>
+    </div>
+
+    <!-- Map card (hidden until config loads + coords are present) -->
+    <div id="visitBox" style="display:none;margin-top:1.4rem">
+      <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε">Επισκεφθείτε · Visit Us</span>
+      <div class="card map-card">
+        <div class="map-frame">
+          <div id="shopMap" aria-label="Map showing the shop location"></div>
+        </div>
+        <div class="map-footer">
+          <div class="addr-line">
+            <span class="pin" aria-hidden="true">◆</span>
+            <span id="bizAddr"></span>
+          </div>
+          <div class="phone-line" id="phoneRow" style="display:none">
+            <span aria-hidden="true">☎</span>
+            <a id="bizPhone" href="#"></a>
+          </div>
+          <a id="directionsBtn" href="#" target="_blank" rel="noopener" class="btn-link"
+             style="margin-top:0.3rem"
+             data-en="Open in Maps" data-el="Άνοιγμα στους Χάρτες">Άνοιγμα στους Χάρτες</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Address-only fallback (no coordinates configured yet) -->
+    <div id="addrFallback" class="card map-fallback" style="display:none;margin-top:1.4rem">
+      <span class="eyebrow" data-en="Visit Us" data-el="Επισκεφθείτε μας">Επισκεφθείτε μας</span>
+      <p id="bizAddrFb" style="font-family:var(--serif);font-size:1.1rem;margin:0.5rem 0 0.4rem"></p>
+      <p id="bizPhoneFb" class="muted" style="display:none;margin-bottom:0.6rem;font-family:var(--mono);font-size:0.78rem"></p>
+      <a id="directionsBtnFb" href="#" target="_blank" rel="noopener" class="btn-link"
+         data-en="Get Directions" data-el="Οδηγίες">Οδηγίες</a>
+    </div>
+  </section>
+
+</div>
+
+<script src="/app.js"></script>
+<!-- Leaflet JS - loaded with defer -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin="" defer></script>
+<script>
+// Topbar starts with a non-breaking space (not '' — that would trigger
+// renderTopbar's "YOUR BUSINESS" fallback). The applyBranding block below
+// updates the existing title node once config arrives.
+window.renderTopbar('\u00A0');
+window.renderTabnav('home');
+
+function syncHeroTaglineClone() {
+  var text = document.querySelector('.hero-tagline__text');
+  var clone = document.querySelector('.hero-tagline__clone');
+  if (!text || !clone) return;
+  clone.textContent = text.textContent;
+}
+
+syncHeroTaglineClone();
+window.addEventListener('langchanged', syncHeroTaglineClone);
+
+// Build maps URL
+function buildMapsUrl(lat, lng, address) {
+  if (lat != null && lng != null) {
+    return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+  }
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address || '');
+}
+
+var _mapInitTried = false;
+// Initialise the homepage map with one or more pins. Pass an array of
+// { lat, lng, label, mapsUrl } — the map will auto-fit bounds for 2+ pins
+// or center+zoom for a single pin. Clicking a pin opens its Google Maps URL.
+function tryInitMap(pins) {
+  if (_mapInitTried) return;
+  if (typeof L === 'undefined') return;
+  if (!pins || !pins.length) return;
+  _mapInitTried = true;
+  setTimeout(function() {
+    var container = document.getElementById('shopMap');
+    if (!container) return;
+    var map = L.map('shopMap', {
+      // Center on the first pin; bounds-fitting below adjusts if needed.
+      center: [pins[0].lat, pins[0].lng],
+      zoom: 16,
+      scrollWheelZoom: false,
+      tap: true,
+      attributionControl: true,
+      zoomControl: true,
+    });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).addTo(map);
+
+    var latlngs = [];
+    pins.forEach(function (p) {
+      var m = L.marker([p.lat, p.lng]).addTo(map);
+      // Popup with the location name + a small "Open in Maps" link.
+      var safeName = String(p.label || '').replace(/[<>&"']/g, function(c){
+        return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c];
+      });
+      var url = p.mapsUrl || buildMapsUrl(p.lat, p.lng, p.label);
+      m.bindPopup(
+        '<div style="font-family:var(--serif),serif;font-size:0.95rem;font-weight:500;margin-bottom:4px">' + safeName + '</div>' +
+        '<a href="' + url + '" target="_blank" rel="noopener" style="font-family:monospace;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#4a3a86">Open in Maps →</a>'
+      );
+      latlngs.push([p.lat, p.lng]);
+    });
+
+    if (pins.length === 1) {
+      // Single pin — open its popup so the user sees the name immediately,
+      // and clicking anywhere on the map opens Google Maps for that pin
+      // (matches the old single-location behaviour).
+      var only = pins[0];
+      map.eachLayer(function(layer){ if (layer.openPopup) try { layer.openPopup(); } catch(_e){} });
+      map.on('click', function (e) {
+        // Don't intercept clicks on the marker / popup itself.
+        if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest('.leaflet-marker-icon, .leaflet-popup')) return;
+        window.open(only.mapsUrl || buildMapsUrl(only.lat, only.lng, only.label), '_blank', 'noopener');
+      });
+    } else {
+      // Multi-pin — fit bounds so all pins are visible with a bit of padding.
+      try { map.fitBounds(L.latLngBounds(latlngs), { padding: [28, 28], maxZoom: 15 }); }
+      catch (_e) {}
+    }
+
+    setTimeout(function() { map.invalidateSize(); }, 100);
+  }, 100);
+}
+
+// Fetch the main config and (in parallel) any additional locations so we
+// can drop a pin per location for multi-location shops. If `locations` has
+// 1+ rows with coords, those drive the map; otherwise we fall back to the
+// single shop-config pin.
+Promise.all([
+  api('GET', '/api/config/public'),
+  api('GET', '/api/locations'),
+]).then(function (results) {
+  var r        = results[0];
+  var locRes   = results[1];
+  if (!r.ok || !r.data) return;
+  var c = r.data;
+
+  // ── Multi-tenant branding (Layer 1) ──────────────────────────────────
+  // Rewrite the data-en / data-el attributes on every [data-brand] element
+  // from the per-shop config, then re-run setLang() so the visible text
+  // updates immediately. Fields not set in config (null) keep whatever was
+  // baked into the HTML — sensible defaults so a fresh tenant doesn't see
+  // a blank page if they forget to fill the branding form.
+  (function applyBranding() {
+    // heroHeadline is rendered as HTML (allows <em>, <br>); everything else
+    // is plain text. The server already sanitises the HTML field, but we
+    // still write via the data-*-html attributes so setLang's existing
+    // safelist mechanism handles render. Plain fields use data-en / data-el.
+    var HTML_FIELDS = { heroHeadline: true };
+    document.querySelectorAll('[data-brand]').forEach(function (el) {
+      var key = el.getAttribute('data-brand');
+      var val = c[key];
+      if (!val || typeof val !== 'object') return; // null = keep default
+      if (HTML_FIELDS[key]) {
+        if (val.en) el.setAttribute('data-en-html', val.en);
+        if (val.el) el.setAttribute('data-el-html', val.el);
+      } else {
+        if (val.en) el.setAttribute('data-en', val.en);
+        if (val.el) el.setAttribute('data-el', val.el);
+      }
+    });
+    // Re-apply current language so the new values become visible.
+    if (typeof window.setLang === 'function') window.setLang(window.LANG || 'en');
+
+    // Update the page <title> and topbar from businessName when set.
+    // We update the existing topbar's title node in place rather than
+    // calling renderTopbar() again — that function INSERTS a new nav, so
+    // calling it twice gives you two topbars (two bells, two flags, doubled
+    // shop name). Same trick if we ever need to re-brand mid-session.
+    if (c.businessName) {
+      document.title = c.businessName;
+      var topbarTitle = document.querySelector('.topbar .topbar-title');
+      if (topbarTitle) topbarTitle.textContent = c.businessName.toUpperCase();
+    }
+
+    // Logo section. Only show after the image actually loads — a broken URL
+    // would otherwise leave an empty viewport-tall section. The section stays
+    // display:none until the load event fires.
+    if (c.logoUrl) {
+      var logoSection = document.getElementById('logoSection');
+      var logoImg     = document.getElementById('heroLogoImg');
+      if (logoSection && logoImg) {
+        logoImg.alt = c.businessName || '';
+        logoImg.onload  = function () { logoSection.style.display = 'flex'; };
+        logoImg.onerror = function () { logoSection.style.display = 'none'; };
+        logoImg.src = c.logoUrl;
+      }
+    }
+  })();
+
+  var locs = (locRes.ok && Array.isArray(locRes.data)) ? locRes.data : [];
+  var hasCoords  = c.lat != null && c.lng != null;
+  var hasAddress = !!(c.address && c.address.trim());
+
+  // Update today's hours from config.
+  (function showTodayHours() {
+    var hoursEl = document.getElementById('todayHours');
+    var openEl  = document.querySelector('.today-open .open-word');
+    if (!hoursEl) return;
+    var tz = c.timezone || undefined;
+    var dow, nowMins;
+    try {
+      var wd = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(new Date());
+      var map = { Sun: 7, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      dow = map[wd] || new Date().getDay() || 7;
+      var hm = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+      var hmParts = hm.split(':');
+      nowMins = (+hmParts[0]) * 60 + (+hmParts[1]);
+    } catch (e) {
+      var d = new Date();
+      var jd = d.getDay();
+      dow = jd === 0 ? 7 : jd;
+      nowMins = d.getHours() * 60 + d.getMinutes();
+    }
+    var workDays = Array.isArray(c.workingDays) ? c.workingDays : [1,2,3,4,5,6];
+    var isWorkDay = workDays.indexOf(dow) !== -1;
+    var hasHours = c.workingHours && c.workingHours.start && c.workingHours.end;
+
+    function parseHM(s) {
+      var p = String(s).split(':');
+      return (+p[0]) * 60 + (+p[1]);
+    }
+
+    var withinHours = false;
+    if (isWorkDay && hasHours) {
+      var startM = parseHM(c.workingHours.start);
+      var endM   = parseHM(c.workingHours.end);
+      withinHours = nowMins >= startM && nowMins < endM;
+    }
+
+    if (withinHours) {
+      hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
+      if (openEl) {
+        openEl.textContent = LANG === 'el' ? 'Ανοιχτά' : 'Open';
+        openEl.style.color = '';
+      }
+    } else if (isWorkDay && hasHours) {
+      hoursEl.textContent = c.workingHours.start + ' — ' + c.workingHours.end;
+      if (openEl) {
+        openEl.textContent = LANG === 'el' ? 'Κλειστά' : 'Closed';
+        openEl.style.color = 'var(--er)';
+      }
+    } else {
+      hoursEl.textContent = '';
+      if (openEl) {
+        openEl.textContent = LANG === 'el' ? 'Κλειστά σήμερα' : 'Closed today';
+        openEl.style.color = 'var(--er)';
+      }
+    }
+  })();
+
+  // ── Build the pin list ────────────────────────────────────────────────
+  // Priority: each row in `locations` with coords gets a pin. If `locations`
+  // is empty/uncoordinated and the main config has coords, fall back to a
+  // single pin for the shop config. De-duplicate when a location has the
+  // same coords as the main config.
+  var pins = [];
+  var seen = {};
+  function pinKey(lat, lng) { return Number(lat).toFixed(5) + ',' + Number(lng).toFixed(5); }
+
+  locs.forEach(function (l) {
+    if (l.lat == null || l.lng == null) return;
+    var k = pinKey(l.lat, l.lng);
+    if (seen[k]) return;
+    seen[k] = true;
+    pins.push({
+      lat:     Number(l.lat),
+      lng:     Number(l.lng),
+      label:   l.name + (l.address ? ' — ' + l.address : ''),
+      mapsUrl: l.mapsUrl,
+    });
+  });
+
+  // If we still have no pins but the main config has coords, use those.
+  if (!pins.length && hasCoords) {
+    pins.push({
+      lat:     Number(c.lat),
+      lng:     Number(c.lng),
+      label:   c.businessName || c.address || '',
+      mapsUrl: null,
+    });
+  }
+
+  var hasAnyPin = pins.length > 0;
+
+  if (hasAnyPin) {
+    var visitBox = document.getElementById('visitBox');
+    visitBox.style.display = 'block';
+
+    // Footer text: if multiple pins, show "N locations" + a small list.
+    // Otherwise show the single address (current behaviour).
+    var addrEl  = document.getElementById('bizAddr');
+    var dirBtn  = document.getElementById('directionsBtn');
+    if (pins.length > 1) {
+      var listHtml = pins.map(function (p) {
+        var url = p.mapsUrl || buildMapsUrl(p.lat, p.lng, p.label);
+        var safe = String(p.label).replace(/[<>&"']/g, function(ch){
+          return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[ch];
+        });
+        return '<div style="margin-top:0.2rem"><a href="' + url + '" target="_blank" rel="noopener" style="color:var(--ink);border-bottom:1px solid var(--line)">' + safe + '</a></div>';
+      }).join('');
+      addrEl.innerHTML = '<strong>' + pins.length + ' ' + (LANG === 'el' ? 'τοποθεσίες' : 'locations') + '</strong>' + listHtml;
+      // Directions button points to the first pin (most-used / primary).
+      dirBtn.href = pins[0].mapsUrl || buildMapsUrl(pins[0].lat, pins[0].lng, pins[0].label);
+    } else {
+      // Single pin — keep the simple address line.
+      addrEl.textContent = c.address || pins[0].label || '';
+      dirBtn.href = pins[0].mapsUrl || buildMapsUrl(pins[0].lat, pins[0].lng, c.address || pins[0].label);
+    }
+
+    if (c.phone) {
+      document.getElementById('phoneRow').style.display = 'flex';
+      var p = document.getElementById('bizPhone');
+      p.textContent = c.phone;
+      p.href = 'tel:' + c.phone.replace(/[^\d+]/g, '');
+    }
+
+    if (typeof L !== 'undefined') {
+      tryInitMap(pins);
+    } else {
+      var leafletScript = document.querySelector('script[src*="leaflet.js"]');
+      if (leafletScript) leafletScript.addEventListener('load', function () { tryInitMap(pins); });
+    }
+  } else if (hasAddress) {
+    document.getElementById('addrFallback').style.display = 'block';
+    document.getElementById('bizAddrFb').textContent = c.address;
+    document.getElementById('directionsBtnFb').href = buildMapsUrl(null, null, c.address);
+    if (c.phone) {
+      var pfb = document.getElementById('bizPhoneFb');
+      pfb.style.display = 'block';
+      pfb.textContent = c.phone;
+    }
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0D">
+<link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
+<link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Book Your Visit">
+<meta property="og:description" content="Cuts, color, and quiet rituals — booked in seconds, kept on time.">
+<meta property="og:image" content="https://gtrec.de/assets/gtrec-monogram.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://gtrec.de/assets/gtrec-monogram.png">
+<title>Staff Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+/* Mobile fix — prevent any rogue child element from forcing horizontal
+   scroll / browser zoom-out on phones < 380px wide. */
+html, body { overflow-x: hidden; }
+.app { max-width: 100%; }
+@media (max-width: 460px) {
+  .pane { padding: 1rem 0.7rem; }
+  .stat-grid { gap: 0.4rem; }
+  .stat-card { padding: 0.6rem 0.5rem; }
+  .stat-num { font-size: 1.4rem !important; }
+  .card { padding: 0.8rem 0.7rem !important; }
+}
+body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); }
+.app { max-width: 1100px; margin: 0 auto; background: var(--paper); min-height: 100vh; }
+
+/* ── Tablet / laptop improvements (admin sees wider layouts, barber
+     mobile UI stays pixel-for-pixel unchanged) ──────────────────────── */
+@media (min-width: 720px) {
+  .app { max-width: 1200px; }
+  .pane { padding: 1.8rem 2.2rem; }
+  /* Tabs can breathe — no need to scroll on most laptops */
+  .staff-tabs { padding: 0.5rem 1.6rem 0; justify-content: flex-start; gap: 0.2rem; }
+  .staff-tab  { padding: 0.7rem 1.3rem; font-size: 1.05rem; }
+  /* Day nav row: everything on one line */
+  .day-nav { flex-wrap: nowrap; gap: 1rem; }
+  .day-nav .day-lbl { font-size: 1.55rem; }
+  /* Bookings list: wider cards, more info visible */
+  .bk-row { padding: 0.7rem 1.2rem; }
+  .bk-row .bk-info .name { font-size: 1.05rem; }
+  /* Calendar week view: taller rows for readability */
+  .cal-body { max-height: 80vh; }
+  .cal-header .cal-staff-cell { padding: 0.8rem 0.6rem; font-size: 1.05rem; }
+  /* Stat cards: 3-across on tablet, 6-across on laptop */
+  .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+  .stat-card { padding: 0.8rem 0.9rem; }
+  .stat-num  { font-size: 1.8rem !important; }
+  /* Manual booking: constrain width, center it */
+  #pane-manual .card { max-width: 640px; margin: 0 auto; }
+  /* Customers + waitlist: better density */
+  #custList .card { padding: 0.7rem 1.1rem !important; }
+  .wl-row { padding: 0.7rem 1.1rem; }
+  /* Settings: two-column layout for pane-settings fields */
+  #pane-settings .card { max-width: 680px; }
+}
+@media (min-width: 1024px) {
+  .stat-grid { grid-template-columns: repeat(6, 1fr); }
+  /* Give the analytics pane a grid so summary stats sit beside staff cards */
+  #pane-analytics { max-width: 960px; margin: 0 auto; }
+}
+
+/* ── Customers: search + A-Z dictionary ────────────────────────────── */
+.cust-toolbar {
+  display: flex; flex-direction: column; gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  position: sticky;
+  top: 0;
+  background: var(--paper, var(--w));
+  padding: 0.4rem 0;
+  z-index: 5;
+}
+.cust-search {
+  width: 100%; max-width: 480px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--bo);
+  border-radius: 10px;
+  background: var(--w);
+  font-size: 0.92rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.cust-search:focus { border-color: var(--purple); }
+.cust-azbar {
+  display: flex; flex-wrap: wrap; gap: 2px;
+  font-family: var(--mono, monospace);
+  font-size: 0.72rem;
+}
+.cust-azbar button {
+  border: none;
+  background: transparent;
+  color: var(--mu);
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  min-width: 22px;
+  text-align: center;
+  font-weight: 500;
+}
+.cust-azbar button:hover { background: var(--cr); color: var(--ink); }
+.cust-azbar button.cust-az-on { color: var(--purple); }
+.cust-azbar button.cust-az-off { opacity: 0.3; cursor: default; }
+.cust-letter-header {
+  font-family: var(--serif); font-size: 1.35rem; font-weight: 500;
+  color: var(--purple);
+  margin: 1rem 0 0.4rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--bo);
+  scroll-margin-top: 80px;
+}
+.cust-empty {
+  text-align: center; padding: 2rem 1rem; color: var(--mu);
+  font-style: italic;
+}
+
+/* ── Reviews pane: star distribution bars ──────────────────────────── */
+.rv-dist-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 60px;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+}
+.rv-dist-bar {
+  height: 8px; background: var(--cr); border-radius: 4px; overflow: hidden;
+}
+.rv-dist-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--purple) 0%, var(--gold, #c9a449) 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+.rv-stars { color: var(--gold, #c9a449); letter-spacing: 1px; }
+.rv-staff-card {
+  background: var(--w); border: 1px solid var(--bo); border-radius: 10px;
+  padding: 0.9rem 1.1rem; margin-bottom: 0.6rem;
+}
+.rv-staff-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+.rv-staff-name { font-weight: 500; font-size: 1rem; }
+.rv-staff-avg {
+  font-family: var(--serif); font-size: 1.3rem; color: var(--purple);
+}
+.rv-staff-count { font-size: 0.75rem; color: var(--mu); margin-left: 0.4rem; }
+.rv-my-stats {
+  background: var(--w); border: 1px solid var(--bo); border-radius: 12px;
+  padding: 0.9rem 1.1rem; margin-bottom: 1.2rem;
+}
+
+/* ── Top bar (staff) ────────────────────────────────────────────────── */
+.staff-top {
+  background: linear-gradient(170deg, var(--purpleDp) 0%, var(--purpleDk) 100%);
+  color: var(--paper);
+  padding: 0.8rem 1.1rem;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 30;
+  padding-top: calc(0.8rem + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--gold);
+}
+.staff-top-name {
+  font-family: var(--serif); font-size: 1.15rem;
+  letter-spacing: 0.18em;
+}
+.staff-top-name small {
+  display: block;
+  font-family: var(--mono); font-size: 0.62rem;
+  color: rgba(243,234,212,0.55);
+  letter-spacing: 0.18em; text-transform: uppercase; margin-top: 2px;
+}
+.staff-top-actions { display: flex; gap: 0.7rem; align-items: center; position: relative; }
+.staff-top-actions a {
+  font-family: var(--mono); font-size: 0.66rem;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(243,234,212,0.7);
+  border-bottom: 1px solid rgba(243,234,212,0.4);
+  padding-bottom: 2px;
+}
+.staff-top-actions a:hover { color: var(--goldHi); border-color: var(--goldHi); }
+
+/* Notification bell */
+.notif-btn {
+  position: relative;
+  background: transparent; border: 1px solid rgba(243,234,212,0.2);
+  color: rgba(243,234,212,0.85);
+  width: 34px; height: 28px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.notif-btn:hover { background: rgba(255,255,255,0.06); color: var(--goldHi); border-color: rgba(243,234,212,0.4); }
+.notif-btn svg { display: block; }
+.notif-badge {
+  position: absolute; top: -5px; right: -5px;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  background: #e74c3c; color: #fff;
+  border-radius: 8px;
+  font-family: var(--mono); font-size: 0.62rem; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--purpleDp);
+  line-height: 1;
+}
+.notif-panel {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  width: min(360px, calc(100vw - 1.6rem));
+  max-height: 480px; overflow-y: auto;
+  background: var(--paper); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+  display: none;
+  z-index: 100;
+}
+.notif-panel.on { display: block; }
+.notif-head {
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--serif); font-size: 0.92rem; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  background: var(--paperDp);
+}
+.notif-list { padding: 0.2rem 0; }
+.notif-item {
+  display: flex; gap: 0.7rem;
+  padding: 0.7rem 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+.notif-item:last-child { border-bottom: none; }
+.notif-item.unread { background: rgba(184,137,61,0.08); }
+.notif-ico { font-size: 1.1rem; flex-shrink: 0; line-height: 1.2; }
+.notif-body { flex: 1; min-width: 0; }
+.notif-text {
+  font-size: 0.85rem; line-height: 1.35;
+  color: var(--ink);
+  word-break: break-word;
+}
+.notif-time {
+  font-family: var(--mono); font-size: 0.66rem;
+  color: var(--mu); margin-top: 3px;
+  letter-spacing: 0.05em;
+}
+
+/* ── Pane tabs ───────────────────────────────────────────────────────── */
+.staff-tabs {
+  display: flex; gap: 0; flex-wrap: nowrap;
+  overflow-x: auto;
+  background: var(--paper);
+  padding: 0.4rem 0.8rem 0;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+  position: sticky; top: calc(3.2rem + env(safe-area-inset-top));
+  z-index: 25;
+}
+.staff-tabs::-webkit-scrollbar { display: none; }
+.staff-tab {
+  flex-shrink: 0;
+  padding: 0.7rem 1rem 0.7rem;
+  margin-bottom: -1px;
+  background: transparent; border: none;
+  border-bottom: 2px solid transparent;
+  font-family: var(--serif); font-size: 1.05rem;
+  color: var(--mu); white-space: nowrap;
+}
+.staff-tab.on {
+  color: var(--ink); border-bottom-color: var(--gold);
+  font-style: italic;
+}
+.staff-tab:hover:not(.on) { color: var(--ink); }
+.pane { padding: 1.2rem; }
+
+/* ── Day view ────────────────────────────────────────────────────────── */
+.day-nav {
+  display: flex; gap: 0.6rem; align-items: center; justify-content: space-between;
+  margin-bottom: 1.2rem; flex-wrap: wrap;
+}
+.day-nav-arrows { display: flex; gap: 0.4rem; align-items: center; }
+.day-nav .day-lbl {
+  font-family: var(--serif); font-size: 1.45rem; font-weight: 400;
+  letter-spacing: -0.005em;
+}
+.arrow-btn {
+  background: var(--cardBg); border: 1px solid var(--lineHard);
+  width: 38px; height: 38px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 1rem; color: var(--purple);
+  cursor: pointer;
+}
+.arrow-btn:hover { border-color: var(--gold); color: var(--gold); }
+.day-nav input[type="date"] {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--lineHard);
+  background: var(--cardBg);
+  font-family: var(--mono); font-size: 0.85rem;
+  color: var(--ink);
+}
+
+/* Admin slicer to filter calendar by stylist. Same look-and-feel as the
+   date input so the two inputs read as a single horizontal control set. */
+.staff-filter {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--lineHard);
+  background: var(--cardBg);
+  font-family: var(--sans); font-size: 0.85rem;
+  color: var(--ink);
+  max-width: 180px;
+  cursor: pointer;
+}
+.staff-filter:focus { outline: none; border-color: var(--gold); }
+
+/* ── Analytics: busy day/hour panels ─────────────────────────────────── */
+.busy-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.8rem;
+}
+@media (min-width: 720px) {
+  .busy-grid { grid-template-columns: 1fr 1.4fr; }
+}
+.busy-panel {
+  background: var(--cardBg);
+  border: 1px solid var(--line);
+  padding: 0.9rem 0.9rem 0.7rem;
+}
+.busy-panel-title {
+  font-family: var(--mono); font-size: 0.66rem;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--mu);
+  margin-bottom: 0.7rem;
+}
+.busy-bars {
+  display: flex; align-items: flex-end;
+  gap: 4px;
+  height: 110px;
+}
+.busy-bars-scroll {
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.busy-bar {
+  flex: 1;
+  min-width: 24px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end;
+  height: 100%;
+  position: relative;
+}
+.busy-bar.busy-bar-hour { min-width: 22px; flex: 0 0 22px; }
+.busy-bar-val {
+  font-family: var(--mono); font-size: 0.62rem;
+  color: var(--mu);
+  height: 14px; line-height: 14px;
+  margin-bottom: 2px;
+}
+.busy-bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--purple), var(--purpleDk));
+  min-height: 4px;
+  transition: height 0.4s ease;
+}
+.busy-bar-lbl {
+  font-family: var(--mono); font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: var(--mu);
+  margin-top: 4px;
+}
+
+/* ── Waitlist ────────────────────────────────────────────────────────── */
+.wl-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.6rem; gap: 0.6rem;
+}
+.wl-row {
+  display: grid;
+  grid-template-columns: 24px 28px 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.4rem;
+  background: var(--cardBg);
+  border: 1px solid var(--line);
+  cursor: grab;
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.wl-row:active { cursor: grabbing; }
+.wl-row:hover { border-color: var(--lineHard); }
+.wl-row.wl-dragging { opacity: 0.5; }
+.wl-row.wl-over { border-color: var(--purple); background: var(--purpleSoft); box-shadow: 0 0 0 2px var(--purpleSoft); }
+.wl-handle {
+  font-family: var(--mono); font-size: 1.1rem; color: var(--mu);
+  text-align: center; line-height: 1; user-select: none;
+}
+.wl-pos {
+  font-family: var(--mono); font-size: 0.78rem; color: var(--mu);
+  text-align: center;
+}
+.wl-info { min-width: 0; }
+.wl-name {
+  font-family: var(--serif); font-size: 1.02rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wl-meta {
+  font-family: var(--mono); font-size: 0.72rem;
+  color: var(--mu); letter-spacing: 0.04em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wl-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+.wl-actions .btn { padding: 0.4rem 0.7rem; min-height: 32px; font-size: 0.78rem; }
+@media (max-width: 560px) {
+  .wl-row { grid-template-columns: 24px 1fr; grid-template-rows: auto auto; }
+  .wl-pos { display: none; }
+  .wl-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+/* ── Booking row (list view) ────────────────────────────────────────── */
+.bk-row {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 0.9rem; align-items: center;
+  background: var(--cardBg);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--purple);
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.5rem;
+  border-radius: 0;
+}
+.bk-row.cancelled { border-left-color: var(--er); opacity: 0.55; }
+.bk-row.completed { border-left-color: var(--ok); }
+.bk-row.no-show   { border-left-color: var(--gold); }
+.bk-time {
+  font-family: var(--serif); font-size: 1.7rem; font-style: italic;
+  color: var(--purple); line-height: 1;
+  letter-spacing: -0.005em;
+}
+.bk-row.completed .bk-time { color: var(--ok); }
+.bk-row.cancelled .bk-time { color: var(--er); }
+.bk-info .name { font-family: var(--serif); font-size: 1.15rem; font-weight: 400; letter-spacing: -0.005em; }
+.bk-info .meta {
+  font-family: var(--mono); font-size: 0.72rem;
+  color: var(--mu); margin-top: 0.25rem; letter-spacing: 0.04em;
+}
+.bk-info .src-tag {
+  display: inline-block; padding: 0.12rem 0.5rem;
+  border-radius: 0; margin-top: 0.4rem;
+  font-family: var(--mono); font-size: 0.62rem;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  border: 1px solid var(--line);
+}
+.src-walkin { background: rgba(184,137,61,0.1); color: var(--goldShd); border-color: rgba(184,137,61,0.35); }
+.src-phone  { background: rgba(45,143,143,0.1);  color: var(--purple);  border-color: rgba(45,143,143,0.3); }
+.src-staff  { background: rgba(91,122,62,0.1);  color: var(--ok);      border-color: rgba(91,122,62,0.3); }
+.bk-actions { display: flex; gap: 0.4rem; }
+.bk-actions select {
+  font-family: var(--mono); font-size: 0.78rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0; border: 1px solid var(--lineHard);
+  background: var(--cardBg); color: var(--ink);
+  letter-spacing: 0.04em;
+}
+.bk-actions select:focus { outline: none; border-color: var(--gold); }
+
+/* ── Service / staff row editors ────────────────────────────────────── */
+.svc-row, .stf-row {
+  display: grid; gap: 0.6rem; align-items: center;
+  background: var(--cardBg);
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  margin-bottom: 0.5rem;
+}
+.svc-row { grid-template-columns: 1fr 1fr 80px 80px auto; }
+@media (max-width: 720px) {
+  .svc-row { grid-template-columns: 1fr 1fr; }
+  .svc-row > * { min-width: 0; }
+}
+.svc-row input { width: 100%; }
+
+/* Checkbox chips */
+.checkrow { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.checkchip {
+  background: var(--cardBg);
+  border: 1px solid var(--lineHard);
+  padding: 0.4rem 0.8rem; border-radius: 0;
+  font-family: var(--mono); font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  cursor: pointer; user-select: none;
+  color: var(--ink);
+}
+.checkchip.on {
+  background: var(--purple); color: var(--paper); border-color: var(--purple);
+  box-shadow: inset 0 1px 0 var(--gold);
+}
+
+/* ── Stat cards (overview) ──────────────────────────────────────────── */
+.stat-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.7rem; margin-bottom: 1rem;
+}
+.stat-card {
+  background: var(--cardBg); border: 1px solid var(--line);
+  padding: 1rem;
+  position: relative;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; width: 24px; height: 1px;
+  background: var(--gold);
+}
+.stat-num {
+  font-family: var(--serif); font-style: italic;
+  font-size: 2.2rem; line-height: 1;
+  color: var(--purple); letterSpacing: -0.005em;
+}
+.stat-lbl {
+  color: var(--mu); font-family: var(--mono);
+  font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase;
+  margin-top: 0.4rem;
+}
+
+/* ── View toggle (list ↔ calendar) ──────────────────────────────────── */
+.view-toggle {
+  display: inline-flex; background: var(--cardBg);
+  border: 1px solid var(--lineHard);
+  overflow: hidden;
+}
+.view-toggle button {
+  padding: 0.5rem 0.95rem;
+  background: transparent; border: none;
+  font-family: var(--mono); font-size: 0.72rem;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--mu); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+}
+.view-toggle button.on {
+  background: var(--purpleDp); color: var(--goldHi);
+}
+.view-toggle svg { width: 14px; height: 14px; }
+
+/* ── Calendar (block) view ──────────────────────────────────────────── */
+.cal-wrap {
+  background: var(--cardBg); border: 1px solid var(--line);
+  overflow: hidden;
+}
+.cal-header {
+  display: grid; grid-template-columns: 60px 1fr;
+  background: var(--paperDp); border-bottom: 1px solid var(--gold);
+}
+.cal-header .cal-staff-row { display: grid; gap: 0; min-height: 48px; }
+.cal-header .cal-staff-cell {
+  padding: 0.7rem 0.5rem;
+  font-family: var(--serif); font-size: 1rem;
+  border-left: 1px solid var(--line); text-align: center;
+  display: flex; flex-direction: column; justify-content: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  letter-spacing: -0.005em;
+}
+.cal-header .cal-staff-cell:first-child { border-left: none; }
+.cal-header .cal-staff-cell small {
+  color: var(--mu); font-family: var(--mono);
+  font-size: 0.6rem; letter-spacing: 0.16em;
+  text-transform: uppercase; margin-top: 2px;
+}
+.cal-header .cal-corner { border-right: 1px solid var(--line); background: var(--paperDp); }
+.cal-body {
+  display: grid; grid-template-columns: 60px 1fr;
+  position: relative; max-height: 70vh; overflow-y: auto;
+}
+.cal-times { display: grid; }
+.cal-time-cell {
+  padding: 0 0.4rem;
+  font-family: var(--mono); font-size: 0.66rem;
+  letter-spacing: 0.06em; color: var(--mu);
+  border-bottom: 1px solid rgba(28,20,50,0.04);
+  display: flex; align-items: flex-start; justify-content: flex-end;
+  position: relative;
+}
+.cal-time-cell.full-hour {
+  border-bottom-color: rgba(28,20,50,0.1);
+  color: var(--ink); font-weight: 500;
+}
+.cal-grid { display: grid; gap: 0; position: relative; }
+.cal-column {
+  border-left: 1px solid var(--line);
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(28,20,50,0.04) calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(28,20,50,0.04) var(--cal-slot-h, 36px)
+    );
+}
+.cal-column:first-child { border-left: none; }
+/* Subtle cue that empty space is clickable for creating a new booking. */
+.cal-column { cursor: copy; }
+.cal-column:hover {
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(28,20,50,0.07) calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(28,20,50,0.07) var(--cal-slot-h, 36px)
+    );
+}
+
+.cal-now-line {
+  position: absolute; left: 0; right: 0; height: 0;
+  border-top: 2px solid var(--er); pointer-events: none; z-index: 5;
+}
+.cal-now-line::before {
+  content: ''; position: absolute; left: -5px; top: -5px;
+  width: 8px; height: 8px; border-radius: 50%; background: var(--er);
+}
+
+/* Booking block */
+.cal-block {
+  position: absolute; left: 4px; right: 4px;
+  background: rgba(45,143,143,0.14);
+  border: 1px solid var(--purple);
+  border-left: 3px solid var(--purple);
+  border-radius: 0;
+  padding: 0.35rem 0.5rem;
+  font-family: var(--sans); font-size: 0.74rem; line-height: 1.2;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  z-index: 2;
+}
+.cal-block:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(28,20,50,0.16);
+  z-index: 4;
+}
+.cal-block.completed {
+  background: rgba(91,122,62,0.14);
+  border-color: var(--ok); border-left-color: var(--ok);
+}
+.cal-block.cancelled {
+  background: rgba(168,50,50,0.1);
+  border-color: var(--er); border-left-color: var(--er);
+  opacity: 0.65; text-decoration: line-through;
+}
+.cal-block.no-show {
+  background: rgba(184,137,61,0.14);
+  border-color: var(--gold); border-left-color: var(--gold);
+}
+/* Drag-to-reschedule visual states */
+.cal-block-dragging { box-shadow: 0 6px 18px rgba(28,20,50,0.28); }
+.cal-column-drag-over {
+  outline: 2px dashed var(--purple);
+  outline-offset: -2px;
+  background-color: rgba(124,212,212,0.06) !important;
+}
+
+/* Reschedule sub-modal slot chips */
+#rsSlots .rs-slot {
+  background: var(--cardBg); border: 1px solid var(--lineHard);
+  padding: 0.4rem 0.6rem;
+  font-family: var(--mono); font-size: 0.78rem;
+  cursor: pointer; user-select: none;
+  transition: all 0.12s;
+}
+#rsSlots .rs-slot:hover { border-color: var(--purple); }
+#rsSlots .rs-slot.on { background: var(--purple); color: var(--paper); border-color: var(--purple); }
+#rsSlots .rs-slot.disabled {
+  opacity: 0.4; cursor: not-allowed;
+  text-decoration: line-through;
+}
+#rsSlots .rs-slot.disabled:hover { border-color: var(--lineHard); }
+.cal-block .cb-name {
+  font-family: var(--serif); font-size: 0.88rem; font-weight: 400;
+  letter-spacing: -0.005em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-block .cb-svc {
+  color: var(--mu);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.cal-block .cb-time {
+  font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.04em;
+  color: var(--mu); margin-top: 1px;
+}
+.cal-empty {
+  padding: 2rem 1rem; text-align: center;
+  font-family: var(--serif); font-style: italic; font-size: 1.05rem;
+  color: var(--mu);
+  background: var(--cardBg); border: 1px solid var(--line);
+}
+
+/* ── Month grid view ──────────────────────────────────────────────── */
+.month-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 1px; background: var(--line);
+  border: 1px solid var(--line);
+}
+.month-grid .month-hdr {
+  background: var(--paperDp); padding: 0.5rem 0.3rem;
+  text-align: center; font-family: var(--mono);
+  font-size: 0.66rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--mu);
+}
+.month-grid .month-cell {
+  background: var(--paper); min-height: 72px;
+  padding: 0.35rem 0.4rem; position: relative;
+  cursor: pointer; transition: background 0.15s;
+}
+.month-cell:hover { background: var(--cardBg); }
+.month-cell.today { background: rgba(184,137,61,0.08); }
+.month-cell.other-month { background: var(--paperDp); opacity: 0.5; }
+.month-cell.selected { outline: 2px solid var(--gold); outline-offset: -2px; }
+.month-cell .day-num {
+  font-family: var(--serif); font-size: 1.05rem; font-weight: 400;
+  color: var(--ink); margin-bottom: 0.2rem;
+}
+.month-cell.today .day-num {
+  background: var(--gold); color: var(--paper);
+  width: 24px; height: 24px; display: inline-flex;
+  align-items: center; justify-content: center; border-radius: 50%;
+  font-size: 0.82rem;
+}
+.month-cell .bk-count {
+  font-family: var(--mono); font-size: 0.62rem;
+  color: var(--purple); letter-spacing: 0.04em;
+}
+.month-cell .bk-dots {
+  display: flex; gap: 2px; flex-wrap: wrap; margin-top: 2px;
+}
+.month-cell .bk-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--purple);
+}
+.month-cell .bk-dot.completed { background: var(--ok); }
+.month-cell .bk-dot.cancelled { background: var(--er); opacity: 0.5; }
+
+/* Modal for booking details (calendar click) */
+.cal-modal-bg {
+  position: fixed; inset: 0; background: rgba(28,20,50,0.6);
+  z-index: 100; display: none; align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.cal-modal-bg.on { display: flex; }
+.cal-modal {
+  background: var(--paper);
+  border: 1px solid var(--gold);
+  max-width: 440px; width: 100%;
+  padding: 1.4rem 1.2rem;
+  box-shadow: 0 20px 60px rgba(28,20,50,0.4);
+  max-height: 85vh; overflow-y: auto;
+}
+.cal-modal h3 {
+  font-family: var(--serif); font-size: 1.55rem; font-weight: 400;
+  margin-bottom: 0.7rem; letter-spacing: -0.005em;
+}
+.cal-modal .row {
+  display: flex; justify-content: space-between; gap: 0.6rem;
+  padding: 0.55rem 0; border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+.cal-modal .row:last-of-type { border-bottom: none; }
+.cal-modal .row .k {
+  color: var(--gold); font-family: var(--mono);
+  font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+}
+.cal-modal .row .v {
+  font-family: var(--serif); font-size: 1.05rem;
+  text-align: right; max-width: 60%; overflow-wrap: break-word;
+}
+.cal-modal .actions { margin-top: 1.2rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.cal-modal .actions select, .cal-modal .actions button {
+  flex: 1; min-width: 130px;
+  padding: 0.6rem 0.8rem; border-radius: 0;
+  font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em;
+  border: 1px solid var(--lineHard); background: var(--cardBg);
+}
+.cal-modal .actions .btn-close {
+  background: var(--purpleDp); color: var(--paper);
+  border-color: var(--gold);
+  font-family: var(--serif); font-style: italic; font-size: 1rem;
+  letter-spacing: 0; cursor: pointer;
+}
+.cal-modal .actions .btn-close:hover { background: var(--purpleDk); color: var(--goldHi); }
+
+/* ── Staff Management Cards ─────────────────────────────────────────── */
+.stf-mgmt-card {
+  background: var(--w, #fff); border: 1px solid var(--bo, #e5e5e5);
+  border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 0.8rem;
+}
+.stf-mgmt-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 0.7rem; gap: 0.5rem;
+}
+.stf-mgmt-name {
+  font-family: var(--serif); font-size: 1.15rem; font-weight: 500;
+}
+.stf-mgmt-role {
+  font-family: var(--mono); font-size: 0.7rem; color: var(--mu);
+  letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px;
+}
+.stf-mgmt-stats {
+  display: flex; gap: 0.8rem; margin-bottom: 0.7rem;
+  padding: 0.5rem 0.7rem; background: var(--cr, #f5f5f5); border-radius: 8px;
+}
+.stf-stat {
+  display: flex; flex-direction: column; align-items: center; min-width: 60px;
+}
+.stf-stat-val {
+  font-family: var(--serif); font-size: 1.2rem; font-weight: 500; color: var(--ink);
+}
+.stf-stat-lbl {
+  font-family: var(--mono); font-size: 0.62rem; color: var(--mu);
+  letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px;
+}
+.stf-section-title {
+  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--mu); margin: 0.7rem 0 0.4rem;
+}
+.stf-schedule-row {
+  display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 0.4rem;
+}
+.stf-schedule-row label {
+  font-size: 0.82rem; min-width: 50px;
+}
+.stf-schedule-row input[type="time"] {
+  font-size: 0.82rem; padding: 0.25rem 0.4rem; border: 1px solid var(--bo);
+  border-radius: 6px; background: var(--paper); font-family: var(--mono);
+}
+.stf-sched-toggle {
+  font-family: var(--mono); font-size: 0.72rem; color: var(--blue);
+  cursor: pointer; border: none; background: none; padding: 0;
+  text-decoration: underline; margin-top: 0.2rem;
+}
+.stf-sched-toggle:hover { color: var(--purple); }
+.stf-sched-body { display: none; margin-top: 0.4rem; }
+.stf-sched-body.open { display: block; }
+.stf-remove-btn {
+  font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.08em;
+  color: var(--er, #c0392b); background: none; border: 1px solid var(--er, #c0392b);
+  border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer;
+  text-transform: uppercase; transition: all 0.2s;
+}
+.stf-remove-btn:hover { background: var(--er, #c0392b); color: #fff; }
+
+/* ── REWARDS · Redeem panel (QR + manual) ──────────────────────────── */
+.rdm-grid {
+  display: grid; grid-template-columns: 1.05fr 1fr; gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+@media (max-width: 760px) { .rdm-grid { grid-template-columns: 1fr; } }
+
+.rdm-scanner {
+  background: #0A0A0D; color: var(--paper);
+  border-radius: 14px; padding: 1rem 1rem 0.9rem;
+  border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 0.7rem;
+}
+.rdm-scan-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.6rem;
+}
+.rdm-label {
+  font-family: var(--mono); font-size: 0.68rem;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--aegean, #7CD4D4);
+  font-weight: 500;
+}
+.rdm-cam-btn {
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.9rem; border-radius: 8px;
+  background: var(--aegean, #7CD4D4); color: #0A0A0D; border: none;
+  cursor: pointer; font-weight: 600;
+  transition: background 0.15s, transform 0.1s;
+}
+.rdm-cam-btn:hover { background: #9ee0e0; }
+.rdm-cam-btn:active { transform: translateY(1px); }
+.rdm-cam-btn.stopping { background: rgba(255,255,255,0.12); color: var(--paper); }
+
+.rdm-viewport {
+  position: relative; overflow: hidden;
+  aspect-ratio: 1 / 1; max-height: 360px;
+  background: #06060a;
+  border-radius: 10px;
+  background-image:
+    linear-gradient(rgba(124,212,212,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124,212,212,0.025) 1px, transparent 1px);
+  background-size: 20px 20px;
+  display: flex; align-items: center; justify-content: center;
+}
+.rdm-viewport video, .rdm-viewport canvas, .rdm-viewport img {
+  width: 100% !important; height: 100% !important;
+  object-fit: cover; border-radius: 10px;
+}
+.rdm-vp-placeholder {
+  text-align: center; padding: 1.4rem; color: rgba(245,245,242,0.45);
+  font-size: 0.85rem; line-height: 1.5; max-width: 18rem;
+}
+.rdm-vp-placeholder svg { margin: 0 auto 0.6rem; opacity: 0.55; }
+.rdm-vp-placeholder p { margin: 0; }
+/* html5-qrcode injects its own UI we don't need */
+.rdm-viewport #rdm_reader__dashboard_section,
+.rdm-viewport #rdm_reader__header_message,
+.rdm-viewport #rdm_reader__scan_region img { display: none !important; }
+.rdm-viewport #rdm_reader__scan_region { background: transparent !important; }
+
+.rdm-hint {
+  font-size: 0.75rem; color: rgba(245,245,242,0.55);
+  font-family: var(--mono); letter-spacing: 0.02em; margin: 0;
+}
+.rdm-side { display: flex; flex-direction: column; gap: 0.7rem; }
+
+.rdm-result {
+  background: var(--w); border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; box-shadow: 0 8px 24px -16px rgba(10,10,13,0.18);
+  animation: rdm-pop 0.25s ease;
+}
+@keyframes rdm-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.rdm-result.is-ok { border-color: rgba(29,127,62,0.4); }
+.rdm-result.is-err { border-color: rgba(179,38,30,0.4); }
+.rdm-result.is-used { border-color: rgba(184,137,61,0.4); }
+
+.rdm-result-head {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line);
+  background: var(--paperDp);
+}
+.rdm-result.is-ok .rdm-result-head { background: rgba(29,127,62,0.06); }
+.rdm-result.is-err .rdm-result-head { background: rgba(179,38,30,0.06); }
+.rdm-result.is-used .rdm-result-head { background: rgba(184,137,61,0.06); }
+.rdm-state {
+  font-size: 0.95rem; line-height: 1;
+  color: var(--mu);
+}
+.rdm-result.is-ok .rdm-state  { color: var(--ok); }
+.rdm-result.is-err .rdm-state { color: var(--er); }
+.rdm-result.is-used .rdm-state { color: #b8893d; }
+.rdm-code {
+  flex: 1;
+  font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.12em;
+  font-weight: 600; color: var(--ink); text-transform: uppercase;
+}
+.rdm-x {
+  background: transparent; border: none; cursor: pointer;
+  color: var(--mu); font-size: 1rem; line-height: 1;
+  padding: 0.2rem 0.4rem; border-radius: 6px;
+}
+.rdm-x:hover { background: var(--paperDp); color: var(--ink); }
+
+.rdm-result-body { padding: 0.9rem 1rem 0.4rem; }
+.rdm-cust { font-weight: 600; font-size: 1.05rem; letter-spacing: -0.005em; }
+.rdm-rwd  { font-size: 0.88rem; color: var(--mu); margin-top: 0.25rem; }
+.rdm-extra { font-size: 0.78rem; color: var(--mu); margin-top: 0.4rem; font-family: var(--mono); letter-spacing: 0.02em; }
+
+.rdm-actions {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.4rem 1rem 1rem;
+}
+.rdm-actions .btn { padding: 0.5rem 1rem; font-size: 0.85rem; min-height: 38px; width: auto; }
+.rdm-actions .btn-ok { background: var(--ok); }
+.rdm-actions .btn-ok:hover:not([disabled]) { background: #166632; }
+.rdm-actions .btn-danger { background: var(--er); }
+.rdm-actions .btn-danger:hover:not([disabled]) { background: #8e1f18; }
+.rdm-actions .btn-cancel {
+  background: transparent; color: var(--ink); border: 1px solid var(--lineHard);
+}
+
+.rdm-recent-h {
+  font-family: 'Geist', serif; font-size: 1rem; font-weight: 500;
+  margin: 1rem 0 0.4rem; color: var(--ink);
+}
+.rdm-recent { display: flex; flex-direction: column; gap: 0.4rem; }
+.rdm-recent .rdm-r-item {
+  display: grid; grid-template-columns: 28px 1fr auto auto; gap: 0.7rem;
+  align-items: center;
+  background: var(--w); border: 1px solid var(--line); border-radius: 10px;
+  padding: 0.55rem 0.8rem; font-size: 0.85rem;
+}
+.rdm-recent .rdm-r-ico {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.8rem;
+  background: rgba(29,127,62,0.12); color: var(--ok);
+}
+.rdm-recent .rdm-r-ico.err  { background: rgba(179,38,30,0.12); color: var(--er); }
+.rdm-recent .rdm-r-ico.used { background: rgba(184,137,61,0.14); color: #b8893d; }
+.rdm-recent .rdm-r-cust { font-weight: 500; }
+.rdm-recent .rdm-r-code { font-family: var(--mono); font-size: 0.74rem; color: var(--mu); letter-spacing: 0.08em; }
+.rdm-recent .rdm-r-time { font-family: var(--mono); font-size: 0.72rem; color: var(--mu); white-space: nowrap; }
+
+/* ── REWARDS · Customer coupons list (in Customers sub-tab) ──────── */
+.cpn-cust-coupons { margin-top: 0.5rem; }
+.cpn-cust-coupons .cpn-row {
+  display: grid; grid-template-columns: 32px 1fr auto auto; gap: 0.6rem;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.85rem;
+}
+.cpn-cust-coupons .cpn-row.used { opacity: 0.55; }
+.cpn-cust-coupons .cpn-ic {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: grid; place-items: center;
+  background: rgba(124,212,212,0.14); color: var(--deepSea, #4FB3B3);
+}
+.cpn-cust-coupons .cpn-row.used .cpn-ic { background: var(--paperDp); color: var(--mu); }
+.cpn-cust-coupons .cpn-mt { font-family: var(--mono); font-size: 0.7rem; color: var(--mu); letter-spacing: 0.04em; margin-top: 2px; }
+.cpn-cust-coupons s { color: var(--mu); }
+.cpn-cust-coupons .cpn-mini {
+  font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 0.3rem 0.55rem; border-radius: 6px;
+  border: 1px solid var(--lineHard); background: var(--w); color: var(--ink);
+  cursor: pointer;
+}
+.cpn-cust-coupons .cpn-mini.danger { color: var(--er); border-color: rgba(179,38,30,0.3); }
+.cpn-cust-coupons .cpn-mini.cyan   { background: var(--aegean, #7CD4D4); border-color: var(--aegean, #7CD4D4); font-weight: 600; }
+.cpn-cust-coupons .cpn-mini:hover  { border-color: var(--ink); }
+.cpn-cust-coupons .cpn-mini:disabled { opacity: 0.5; cursor: default; }
+
+/* "View coupons" expander button in the customer row */
+.ly-cust-expand {
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
+  padding: 0.3rem 0.6rem; border: 1px solid var(--lineHard); border-radius: 6px;
+  background: var(--w); color: var(--ink); cursor: pointer;
+}
+.ly-cust-expand:hover { border-color: var(--purple); color: var(--purple); }
+.ly-cust-expand.on { background: var(--purple); color: var(--paper); border-color: var(--purple); }
+.ly-cust-coupon-cell { padding: 0 0.5rem 0.6rem 0.5rem; background: var(--paperDp); }
+
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="staff-top">
+    <div class="staff-top-name">
+      <span id="bizTitle">STAFF PORTAL</span>
+      <small><span id="staffName">—</span> · <span id="staffRole" data-en="staff" data-el="υπάλληλος">staff</span></small>
+    </div>
+    <div class="staff-top-actions">
+      <button id="notifBtn" class="notif-btn" aria-label="Notifications" title="Notifications">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span id="notifBadge" class="notif-badge" style="display:none">0</span>
+      </button>
+      <div id="notifPanel" class="notif-panel" role="dialog" aria-label="Notifications">
+        <div class="notif-head">
+          <span data-en="Notifications" data-el="Ειδοποιήσεις">Notifications</span>
+        </div>
+        <div id="notifList" class="notif-list"></div>
+      </div>
+      <button class="lang-btn" id="langToggle" aria-label="Switch language"></button>
+      <a href="#" id="changeKeyLink" style="color:rgba(255,255,255,0.7);font-size:0.8rem" data-en="Change Key" data-el="Αλλαγή Κλειδιού">Change Key</a>
+      <a href="/staff/logout" style="color:rgba(255,255,255,0.7);font-size:0.8rem" data-en="Sign Out" data-el="Έξοδος">Sign Out</a>
+    </div>
+  </header>
+
+  <nav class="staff-tabs" id="tabBar">
+    <button class="staff-tab on" data-pane="bookings" data-en="Bookings" data-el="Ραντεβού">Bookings</button>
+    <button class="staff-tab" data-pane="manual" data-en="+ Manual Book" data-el="+ Χειρ. Κράτηση">+ Manual Book</button>
+    <button class="staff-tab" data-pane="waitlist" data-en="Waitlist" data-el="Λίστα Αναμονής">Waitlist</button>
+    <button class="staff-tab adm" data-pane="services" data-en="Services" data-el="Υπηρεσίες">Services</button>
+    <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Stylists">Staff</button>
+    <button class="staff-tab" data-pane="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
+    <button class="staff-tab adm" data-pane="reviews" data-en="Reviews" data-el="Κριτικές">Reviews</button>
+    <button class="staff-tab adm" data-pane="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
+    <button class="staff-tab adm" data-pane="email" data-en="Email" data-el="Email">Email</button>
+    <button class="staff-tab adm" data-pane="loyalty" data-en="Rewards" data-el="Επαθλα">Rewards</button>
+    <button class="staff-tab" data-pane="analytics" data-en="Analytics" data-el="Αναλύσεις">Analytics</button>
+  </nav>
+
+  <!-- ── BOOKINGS PANE ──────────────────────────────────────────────────── -->
+  <section class="pane on" id="pane-bookings">
+    <div class="day-nav">
+      <div class="day-nav-arrows">
+        <button class="arrow-btn" id="prevDay">‹</button>
+        <input type="date" id="dayPick">
+        <button class="arrow-btn" id="nextDay">›</button>
+        <button class="btn btn-sm btn-ghost" id="todayBtn" data-en="Today" data-el="Σήμερα">Today</button>
+        <!-- Admin-only: filter the calendar to a single stylist. Hidden for
+             non-admins (they already only see their own bookings server-side). -->
+        <select id="staffFilter" class="staff-filter" style="display:none">
+          <option value="" data-en="All stylists" data-el="Όλοι οι stylists">All stylists</option>
+        </select>
+      </div>
+      <div class="day-lbl" id="dayLbl"></div>
+      <div class="view-toggle" role="tablist" aria-label="View mode">
+        <button id="vt_list" class="on" data-view="list" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+          <span data-en="Day" data-el="Ημέρα">Day</span>
+        </button>
+        <button id="vt_cal" data-view="calendar" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span data-en="Week" data-el="Εβδομάδα">Week</span>
+        </button>
+        <button id="vt_month" data-view="month" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="22"/><line x1="15" y1="4" x2="15" y2="22"/><line x1="3" y1="16" x2="21" y2="16"/></svg>
+          <span data-en="Month" data-el="Μήνας">Month</span>
+        </button>
+      </div>
+    </div>
+    <div id="bookingsBox"><div class="spinner"></div></div>
+    <div id="bookingsCalBox" style="display:none"><div class="spinner"></div></div>
+    <div id="bookingsMonthBox" style="display:none"></div>
+
+    <!-- Modal for calendar block click -->
+    <div class="cal-modal-bg" id="calModalBg">
+      <div class="cal-modal" id="calModal" role="dialog" aria-modal="true">
+        <h3 id="calModalTitle">—</h3>
+        <div id="calModalBody"></div>
+        <div class="actions">
+          <select id="calModalStatus" aria-label="Change status"></select>
+          <button class="btn-close" id="calModalReschedule" data-en="Reschedule" data-el="Αλλαγή ώρας" style="background:var(--gold);color:var(--paperDp);border-color:var(--goldShd)">Reschedule</button>
+          <button class="btn-close" id="calModalClose" data-en="Done" data-el="Έγινε">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-modal for picking a new slot. Reused by both the calendar modal
+         "Reschedule" button and the list-view row "Reschedule" button. -->
+    <div class="cal-modal-bg" id="rsModalBg">
+      <div class="cal-modal" id="rsModal" role="dialog" aria-modal="true" style="max-width:480px">
+        <h3 id="rsModalTitle" data-en="Reschedule appointment" data-el="Αλλαγή ώρας">Reschedule appointment</h3>
+        <p class="muted" id="rsModalSummary" style="font-size:0.82rem;margin-bottom:0.8rem">—</p>
+        <div class="field">
+          <label data-en="Stylist" data-el="Stylist">Stylist</label>
+          <select id="rsStaff"></select>
+        </div>
+        <div class="field">
+          <label data-en="Date" data-el="Ημερομηνία">Date</label>
+          <input type="date" id="rsDate">
+        </div>
+        <div class="field">
+          <label data-en="Time" data-el="Ώρα">Time</label>
+          <div id="rsSlots" style="display:flex;flex-wrap:wrap;gap:0.3rem;max-height:180px;overflow-y:auto;padding:0.3rem;border:1px solid var(--line);background:var(--paperDp)">
+            <p class="muted" style="font-size:0.78rem;width:100%;text-align:center;padding:0.6rem"
+               data-en="— pick stylist & date —" data-el="— επιλέξτε stylist & ημερομηνία —">— pick stylist & date —</p>
+          </div>
+        </div>
+        <div id="rsErr" class="banner banner-err" style="display:none;margin-top:0.6rem"></div>
+        <div class="actions">
+          <button class="btn-close" id="rsCancel" data-en="Cancel" data-el="Άκυρο" style="background:var(--cardBg);color:var(--ink)">Cancel</button>
+          <button class="btn-close" id="rsConfirm" data-en="Confirm" data-el="Επιβεβαίωση">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── MANUAL BOOKING PANE ───────────────────────────────────────────── -->
+  <section class="pane" id="pane-manual" style="display:none">
+    <div class="card" style="max-width:600px">
+      <h3 style="font-family:'Geist',serif;font-size:1.4rem;font-weight:400;margin-bottom:0.4rem"
+          data-en="Manual Booking" data-el="Χειροκίνητη Κράτηση">Manual Booking</h3>
+      <p class="muted" style="margin-bottom:1rem"
+         data-en="Book on behalf of a phone-in or walk-in customer."
+         data-el="Κρατήστε ραντεβού για πελάτη που τηλεφώνησε ή ήρθε στο μαγαζί.">
+         Book on behalf of a phone-in or walk-in customer.</p>
+
+      <div class="field" style="position:relative">
+        <label data-en="Customer Name *" data-el="Όνομα Πελάτη *">Customer Name *</label>
+        <input type="text" id="mb_name" maxlength="100" autocomplete="off">
+        <div id="mb_name_suggest" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--paper);border:1px solid var(--gold);max-height:180px;overflow-y:auto;box-shadow:0 8px 24px rgba(28,20,50,0.15)"></div>
+      </div>
+      <div class="field">
+        <label data-en="Customer Email (optional)" data-el="Email Πελάτη (προαιρετικό)">Customer Email (optional)</label>
+        <input type="email" id="mb_email">
+      </div>
+      <div class="field">
+        <label data-en="Customer Phone (optional)" data-el="Τηλέφωνο Πελάτη (προαιρετικό)">Customer Phone (optional)</label>
+        <input type="tel" id="mb_phone" placeholder="+30 ...">
+      </div>
+      <div class="field">
+        <label data-en="Service" data-el="Υπηρεσία">Service</label>
+        <select id="mb_svc"></select>
+      </div>
+      <div class="field">
+        <label data-en="Stylist" data-el="Stylist">Stylist</label>
+        <select id="mb_stf"></select>
+      </div>
+      <div class="field">
+        <label data-en="Date" data-el="Ημερομηνία">Date</label>
+        <input type="date" id="mb_date">
+      </div>
+      <div class="field">
+        <label data-en="Time" data-el="Ώρα">Time</label>
+        <select id="mb_time"><option value="" data-en="— pick date & stylist first —" data-el="— επιλέξτε ημ/νία & stylist —">— pick date & stylist first —</option></select>
+      </div>
+      <div class="field">
+        <label data-en="Notes (optional)" data-el="Σημειώσεις (προαιρετικό)">Notes (optional)</label>
+        <textarea id="mb_notes" maxlength="500"></textarea>
+      </div>
+      <div class="field">
+        <label data-en="Booking source" data-el="Πηγή κράτησης">Booking source</label>
+        <select id="mb_source">
+          <option value="" data-en="— auto (phone if email given, else walk-in) —" data-el="— αυτόματα —">— auto —</option>
+          <option value="walkin" data-en="Walk-in" data-el="Walk-in">Walk-in</option>
+          <option value="phone"  data-en="Phone" data-el="Τηλεφωνική">Phone</option>
+          <option value="staff"  data-en="Booked by staff" data-el="Από υπάλληλο">Booked by staff</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;font-size:0.88rem">
+        <input type="checkbox" id="mb_sendEmail" style="width:auto;font-size:1rem">
+        <span data-en="Email confirmation to customer" data-el="Αποστολή email στον πελάτη">Email confirmation to customer</span>
+      </label>
+      <div id="mb_err" class="banner banner-err" style="display:none"></div>
+      <button class="btn" id="mb_btn" data-en="Create Booking" data-el="Δημιουργία">Create Booking</button>
+    </div>
+  </section>
+
+  <!-- ── SERVICES PANE ─────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-services" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem">
+      <h3 class="h2" data-en="Services" data-el="Υπηρεσίες">Services</h3>
+      <button class="btn btn-sm" id="addSvcBtn" style="width:auto" data-en="+ Add Service" data-el="+ Νέα">+ Add Service</button>
+    </div>
+    <div class="svc-row" style="background:transparent;border:none;font-family:var(--mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--mu);padding:0 0.8rem 0.4rem;margin-bottom:0">
+      <span data-en="Service (EN)" data-el="Υπηρεσία (EN)">Service (EN)</span>
+      <span data-en="Service (EL)" data-el="Υπηρεσία (EL)">Service (EL)</span>
+      <span data-en="Minutes" data-el="Λεπτά">Minutes</span>
+      <span data-en="Price €" data-el="Τιμή €">Price €</span>
+      <span></span>
+    </div>
+    <div id="svcList"></div>
+    <button class="btn" id="saveSvcBtn" style="margin-top:1rem;max-width:280px" data-en="Save Changes" data-el="Αποθήκευση">Save Changes</button>
+  </section>
+
+  <!-- ── STAFF PANE ────────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-staff" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Staff Management" data-el="Διαχείριση Stylists">Staff Management</h3>
+    <p class="muted" style="margin-bottom:1rem" data-en="Manage schedules, service assignments, and view stats for each staff member." data-el="Διαχειριστείτε ωράρια, υπηρεσίες και στατιστικά κάθε stylist.">Manage schedules, service assignments, and view stats for each staff member.</p>
+    <div id="stfList"></div>
+    <button class="btn" id="saveStfBtn" style="margin-top:1rem;max-width:280px" data-en="Save All Changes" data-el="Αποθήκευση Αλλαγών">Save All Changes</button>
+  </section>
+
+  <!-- ── CUSTOMERS PANE ────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-customers" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Customers" data-el="Πελάτες">Customers</h3>
+    <!-- Search + A-Z jump bar. Live-filters the dictionary list below. -->
+    <div class="cust-toolbar">
+      <input type="search" id="custSearch" class="cust-search"
+             data-en-placeholder="Search by name, email or phone…"
+             data-el-placeholder="Αναζήτηση με όνομα, email ή τηλέφωνο…"
+             placeholder="Search by name, email or phone…"
+             autocomplete="off" />
+      <div class="cust-azbar" id="custAzBar" aria-label="Jump to letter"></div>
+    </div>
+    <div id="custList"><div class="spinner"></div></div>
+  </section>
+
+  <!-- ── REVIEWS PANE (admin) ──────────────────────────────────────────── -->
+  <section class="pane" id="pane-reviews" style="display:none">
+    <h3 class="h2" style="margin-bottom:0.6rem" data-en="Reviews" data-el="Κριτικές">Reviews</h3>
+    <p class="muted" style="font-size:.82rem;margin-bottom:1rem"
+       data-en="Aggregate ratings only — no comment text shown here."
+       data-el="Μόνο συγκεντρωτικές βαθμολογίες — χωρίς κείμενο σχολίων.">
+      Aggregate ratings only — no comment text shown here.</p>
+
+    <!-- Shop-wide summary -->
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num" id="rv_shopAvg">—</div><div class="stat-lbl" data-en="Avg Rating" data-el="Μ.Ο. Βαθμολογίας">Avg Rating</div></div>
+      <div class="stat-card"><div class="stat-num" id="rv_shopCount">—</div><div class="stat-lbl" data-en="Total Reviews" data-el="Σύνολο Κριτικών">Total Reviews</div></div>
+    </div>
+
+    <!-- Shop-wide star distribution -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin:.8rem 0 .5rem"
+        data-en="Star Distribution" data-el="Κατανομή Αστεριών">Star Distribution</h4>
+    <div id="rv_shopDist" style="margin-bottom:1rem"></div>
+
+    <!-- Per-staff breakdown -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem"
+        data-en="By Staff Member" data-el="Ανά Stylist">By Staff Member</h4>
+    <div id="rv_staffCards"><div class="spinner"></div></div>
+  </section>
+
+  <!-- ── WAITLIST PANE ─────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-waitlist" style="display:none">
+    <h3 class="h2" style="margin-bottom:0.5rem" data-en="Waitlist" data-el="Λίστα Αναμονής">Waitlist</h3>
+    <p class="muted" style="margin-bottom:1rem;font-size:0.85rem"
+       data-en="Customers waiting for a slot to open up. Cancellations notify them automatically."
+       data-el="Πελάτες που περιμένουν να ανοίξει ένα slot. Όταν ακυρωθεί κάποιο, ειδοποιούνται αυτόματα.">
+      Customers waiting for a slot to open up. Cancellations notify them automatically.</p>
+    <div id="waitlistBox"><div class="spinner"></div></div>
+  </section>
+
+  <!-- ── SETTINGS PANE ─────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-settings" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Business Settings" data-el="Ρυθμίσεις">Business Settings</h3>
+    <div class="card" style="max-width:600px">
+      <div class="field">
+        <label data-en="Business Name" data-el="Όνομα Επιχείρησης">Business Name</label>
+        <input type="text" id="cfg_name">
+      </div>
+      <div class="field">
+        <label data-en="Address" data-el="Διεύθυνση">Address</label>
+        <input type="text" id="cfg_addr">
+        <p class="muted" id="cfg_geo_status" style="font-size:0.75rem;margin-top:0.3rem;display:none">—</p>
+        <details style="margin-top:0.4rem">
+          <summary class="muted" style="font-size:0.75rem;cursor:pointer"
+                   data-en="Map coordinates (advanced)"
+                   data-el="Συντεταγμένες χάρτη (για προχωρημένους)">Map coordinates (advanced)</summary>
+          <p class="muted" style="font-size:0.72rem;margin:0.4rem 0 0.5rem"
+             data-en="Auto-geocoded from the address. Override only if the map points to the wrong spot."
+             data-el="Υπολογίζονται αυτόματα. Αντικαταστήστε μόνο αν ο χάρτης δείχνει λάθος σημείο.">
+             Auto-geocoded from the address. Override only if the map points to the wrong spot.</p>
+          <div style="display:flex;gap:0.5rem">
+            <input type="number" step="0.000001" id="cfg_lat" placeholder="Latitude"  style="flex:1">
+            <input type="number" step="0.000001" id="cfg_lng" placeholder="Longitude" style="flex:1">
+          </div>
+        </details>
+      </div>
+      <div class="field">
+        <label data-en="Phone" data-el="Τηλέφωνο">Phone</label>
+        <input type="text" id="cfg_phone">
+      </div>
+      <div style="display:flex;gap:0.5rem">
+        <div class="field" style="flex:1">
+          <label data-en="Opens" data-el="Άνοιγμα">Opens</label>
+          <input type="time" id="cfg_open">
+        </div>
+        <div class="field" style="flex:1">
+          <label data-en="Closes" data-el="Κλείσιμο">Closes</label>
+          <input type="time" id="cfg_close">
+        </div>
+      </div>
+      <div class="field">
+        <label data-en="Slot Duration (min)" data-el="Διάρκεια slot (λεπτά)">Slot Duration (min)</label>
+        <input type="number" id="cfg_slot" min="5" max="180" step="5">
+      </div>
+      <div class="field">
+        <label data-en="Working Days" data-el="Εργάσιμες ημέρες">Working Days</label>
+        <div class="checkrow" id="cfg_days"></div>
+      </div>
+
+      <!-- ── Branding (Layer 1 multi-tenant text) ─────────────────────── -->
+      <details style="margin-top:0.8rem;border-top:1px solid var(--line);padding-top:0.8rem">
+        <summary style="cursor:pointer;font-family:'Geist',serif;font-size:1rem;font-weight:500;margin-bottom:0.6rem"
+                 data-en="Homepage branding (advanced)"
+                 data-el="Εμφάνιση αρχικής σελίδας (για προχωρημένους)">Homepage branding (advanced)</summary>
+        <p class="muted" style="font-size:0.78rem;margin-bottom:0.8rem"
+           data-en="Customise the headline and copy on your booking site. Leave blank to use the default text. Both English and Greek versions are shown to visitors based on their language toggle."
+           data-el="Προσαρμόστε την επικεφαλίδα και το κείμενο της σελίδας κράτησης. Αφήστε κενό για να εμφανίζεται το προεπιλεγμένο κείμενο. Εμφανίζονται και τα δύο, ανάλογα με τη γλώσσα του επισκέπτη.">
+          Customise the headline and copy on your booking site. Leave blank to use the default text.</p>
+
+        <div class="field">
+          <label data-en="Eyebrow (small text above headline)"
+                 data-el="Μικρό κείμενο πάνω από την επικεφαλίδα">Eyebrow (above headline)</label>
+          <input type="text" id="cfg_brand_eyebrow_en" placeholder="Athens · since 2014">
+          <input type="text" id="cfg_brand_eyebrow_el" placeholder="Αθήνα · από το 2014" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="Hero headline — HTML allowed: <em>, <strong>, <br>"
+                 data-el="Επικεφαλίδα — επιτρέπεται HTML: <em>, <strong>, <br>">Hero headline (HTML allowed)</label>
+          <input type="text" id="cfg_brand_hero_en" placeholder="The art of &lt;em&gt;looking&lt;/em&gt;&lt;br&gt;your finest">
+          <input type="text" id="cfg_brand_hero_el" placeholder="Η τέχνη του ν' &lt;em&gt;αρέσεις&lt;/em&gt;" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="Tagline (one-line description)"
+                 data-el="Slogan (μία γραμμή)">Tagline</label>
+          <input type="text" id="cfg_brand_tagline_en" placeholder="Cuts, color, and quiet rituals…">
+          <input type="text" id="cfg_brand_tagline_el" placeholder="Κουρέματα, βαφές, μικρές τελετουργίες…" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="CTA label (small text above the button)"
+                 data-el="Ετικέτα κουμπιού (μικρό κείμενο)">CTA label</label>
+          <input type="text" id="cfg_brand_cta_label_en" placeholder="Book your visit">
+          <input type="text" id="cfg_brand_cta_label_el" placeholder="Κλείστε ραντεβού" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="CTA button text"
+                 data-el="Κείμενο κουμπιού">CTA button text</label>
+          <input type="text" id="cfg_brand_cta_button_en" placeholder="Book Now">
+          <input type="text" id="cfg_brand_cta_button_el" placeholder="Κράτηση τώρα" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="CTA meta (below button)"
+                 data-el="Δευτερεύον κείμενο κουμπιού">CTA meta</label>
+          <input type="text" id="cfg_brand_cta_meta_en" placeholder="Online · in under a minute">
+          <input type="text" id="cfg_brand_cta_meta_el" placeholder="Online · σε λιγότερο από ένα λεπτό" style="margin-top:0.4rem">
+        </div>
+
+        <div class="field">
+          <label data-en="Social-share description (used when someone shares your booking link)"
+                 data-el="Περιγραφή για κοινοποίηση (φαίνεται όταν μοιράζονται τον σύνδεσμο)">Social-share description</label>
+          <input type="text" id="cfg_brand_og_en" placeholder="Cuts, color, and quiet rituals…">
+          <input type="text" id="cfg_brand_og_el" placeholder="Κουρέματα, βαφές, μικρές τελετουργίες…" style="margin-top:0.4rem">
+        </div>
+
+        <p class="muted" style="font-size:0.72rem"
+           data-en="Note: link-preview cards (Facebook, Slack, etc.) read the description from the page source, not from these fields, until server-side rendering is added. For now this field is exposed via the public API so client apps can use it."
+           data-el="Σημείωση: οι προεπισκοπήσεις συνδέσμων (Facebook, Slack κ.λπ.) διαβάζουν την περιγραφή από τον κώδικα της σελίδας, όχι από αυτό το πεδίο, μέχρι να προστεθεί server-side rendering.">
+          Note: link-preview cards read the description from the page source, not from this field yet.</p>
+      </details>
+
+      <!-- ── Visual branding (Layer 2): logo + brand colour ───────────── -->
+      <details style="margin-top:0.8rem;border-top:1px solid var(--line);padding-top:0.8rem">
+        <summary style="cursor:pointer;font-family:'Geist',serif;font-size:1rem;font-weight:500;margin-bottom:0.6rem"
+                 data-en="Logo &amp; colour (advanced)"
+                 data-el="Λογότυπο &amp; χρώμα (για προχωρημένους)">Logo &amp; colour (advanced)</summary>
+
+        <div class="field">
+          <label data-en="Logo URL (https:// link to an image)"
+                 data-el="URL λογοτύπου (σύνδεσμος https:// σε εικόνα)">Logo URL</label>
+          <input type="url" id="cfg_brand_logo" placeholder="https://example.com/logo.png">
+          <p class="muted" style="font-size:0.72rem;margin-top:0.3rem"
+             data-en="Paste a direct link to your logo (PNG, SVG, or JPG). Free options: postimages.org, imgur.com. Leave blank to show the business name as text. About 200×60 px works well; large images are scaled down."
+             data-el="Επικολλήστε σύνδεσμο στο λογότυπό σας (PNG, SVG ή JPG). Δωρεάν επιλογές: postimages.org, imgur.com. Αφήστε κενό για εμφάνιση του ονόματος ως κείμενο. Καλό μέγεθος ~200×60 px.">
+            Paste a direct link to your logo. Leave blank to show the business name as text.</p>
+          <div id="cfg_logo_preview" style="margin-top:0.6rem;display:none">
+            <p class="muted" style="font-size:0.72rem;margin-bottom:0.3rem"
+               data-en="Preview" data-el="Προεπισκόπηση">Preview</p>
+            <div style="background:var(--purpleDk);padding:0.6rem 1rem;border-radius:6px;display:inline-block">
+              <img id="cfg_logo_img" alt="Logo preview" style="max-height:32px;max-width:200px;display:block">
+            </div>
+            <button type="button" id="cfg_logo_remove" class="btn-link" style="color:var(--er);font-size:0.78rem;margin-left:0.8rem"
+                    data-en="Remove logo" data-el="Αφαίρεση λογοτύπου">Remove logo</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label data-en="Brand colour" data-el="Χρώμα επωνυμίας">Brand colour</label>
+          <div style="display:flex;gap:0.5rem;align-items:center">
+            <input type="color" id="cfg_brand_color_picker" style="width:48px;height:38px;padding:2px;border-radius:6px;cursor:pointer">
+            <input type="text" id="cfg_brand_color" placeholder="#2D8F8F" pattern="^#[0-9a-fA-F]{6}$" style="flex:1;font-family:var(--mono),monospace">
+            <button type="button" id="cfg_brand_color_clear" class="btn-link" style="color:var(--mu);font-size:0.78rem"
+                    data-en="Reset" data-el="Επαναφορά">Reset</button>
+          </div>
+          <p class="muted" style="font-size:0.72rem;margin-top:0.3rem"
+             data-en="Pick one colour. Lighter and darker shades are derived automatically. Leave blank to use the default deep purple."
+             data-el="Επιλέξτε ένα χρώμα. Οι ανοιχτότερες και σκουρότερες αποχρώσεις υπολογίζονται αυτόματα. Αφήστε κενό για το προεπιλεγμένο.">
+            Pick one colour. Variants are derived automatically.</p>
+        </div>
+      </details>
+
+      <button class="btn" id="saveCfgBtn" data-en="Save Settings" data-el="Αποθήκευση">Save Settings</button>
+    </div>
+
+    <!-- Locations management — admin can add multi-location support -->
+    <div class="card" style="max-width:600px;margin-top:1.2rem">
+      <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:0.4rem"
+          data-en="Locations" data-el="Τοποθεσίες">Locations</h4>
+      <p class="muted" style="font-size:0.78rem;margin-bottom:0.8rem"
+         data-en="Add branches or rooms. Staff get assigned a default location in their profile."
+         data-el="Προσθέστε υποκαταστήματα ή χώρους. Οι stylists λαμβάνουν προεπιλεγμένη τοποθεσία στο προφίλ τους.">
+        Add branches or rooms. Staff get assigned a default location in their profile.</p>
+      <div id="locList"><p class="muted" style="font-size:0.85rem">…</p></div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.8rem;flex-wrap:wrap">
+        <button class="btn btn-ghost" id="addLocBtn" style="width:auto"
+                data-en="+ Add Location" data-el="+ Προσθήκη">+ Add Location</button>
+        <button class="btn" id="saveLocBtn" style="width:auto"
+                data-en="Save Locations" data-el="Αποθήκευση Τοποθεσιών">Save Locations</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── EMAIL CONFIG PANE ─────────────────────────────────────────────── -->
+  <section class="pane" id="pane-email" style="display:none">
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Email Configuration" data-el="Ρυθμίσεις Email">Email Configuration</h3>
+    <div class="card" style="max-width:600px">
+      <p class="muted" style="margin-bottom:1rem"
+         data-en="Configure how confirmation emails are sent. Leave blank to use the system default."
+         data-el="Ρυθμίστε πώς αποστέλλονται τα emails επιβεβαίωσης. Αφήστε κενό για τη default ρύθμιση.">
+         Configure how confirmation emails are sent. Leave blank to use the system default.</p>
+
+      <div class="field">
+        <label data-en="Provider" data-el="Πάροχος">Provider</label>
+        <select id="em_provider">
+          <option value="" data-en="— Use system default —" data-el="— Default συστήματος —">— Use system default —</option>
+          <option value="gmail">Gmail (SMTP)</option>
+          <option value="smtp" data-en="Other SMTP" data-el="Άλλος SMTP">Other SMTP</option>
+          <option value="resend">Resend (API)</option>
+        </select>
+      </div>
+
+      <div id="em_smtp_fields" style="display:none">
+        <div class="field" id="em_host_field" style="display:none">
+          <label data-en="SMTP Host" data-el="SMTP Host">SMTP Host</label>
+          <input type="text" id="em_host" placeholder="smtp.example.com">
+        </div>
+        <div style="display:flex;gap:0.5rem">
+          <div class="field" style="flex:1" id="em_port_field" style="display:none">
+            <label data-en="Port" data-el="Πόρτα">Port</label>
+            <input type="number" id="em_port" placeholder="465">
+          </div>
+          <div class="field" style="flex:1">
+            <label data-en="Secure (TLS)" data-el="Ασφαλές (TLS)">Secure (TLS)</label>
+            <select id="em_secure">
+              <option value="true" data-en="Yes (465)" data-el="Ναι (465)">Yes (465)</option>
+              <option value="false" data-en="No (587)" data-el="Όχι (587)">No (587)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label data-en="Email Address" data-el="Διεύθυνση Email">Email Address</label>
+          <input type="email" id="em_user" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label>
+            <span data-en="Password / App Password" data-el="Κωδικός / App Password">Password / App Password</span>
+            <span id="em_pass_set" style="font-size:0.7rem;color:var(--ok);display:none">
+              · <span data-en="(saved — leave blank to keep)" data-el="(αποθηκευμένος — άφησε κενό για διατήρηση)">(saved — leave blank to keep)</span>
+            </span>
+          </label>
+          <input type="password" id="em_pass" placeholder="••••••••">
+        </div>
+      </div>
+
+      <div id="em_resend_fields" style="display:none">
+        <div class="field">
+          <label>
+            <span data-en="Resend API Key" data-el="Resend API Key">Resend API Key</span>
+            <span id="em_resendKey_set" style="font-size:0.7rem;color:var(--ok);display:none">
+              · <span data-en="(saved)" data-el="(αποθηκευμένο)">(saved)</span>
+            </span>
+          </label>
+          <input type="password" id="em_resendKey" placeholder="re_xxx">
+        </div>
+      </div>
+
+      <div class="field" id="em_from_field" style="display:none">
+        <label data-en='"From" Address' data-el='Διεύθυνση "From"'>"From" Address</label>
+        <input type="email" id="em_from" placeholder="bookings@yourbusiness.com">
+      </div>
+
+      <button class="btn" id="saveEmailBtn" data-en="Save Email Settings" data-el="Αποθήκευση">Save Email Settings</button>
+
+      <hr style="border:none;border-top:1px solid var(--bo);margin:1.4rem 0">
+
+      <p class="muted" style="margin-bottom:0.5rem" data-en="Send a test email:" data-el="Στείλτε δοκιμαστικό email:">Send a test email:</p>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <input type="email" id="em_test_to" placeholder="test@example.com" style="flex:1;min-width:0;background:var(--w);border:1.5px solid var(--bo);border-radius:10px;padding:0.65rem 0.9rem">
+        <button class="btn btn-ghost" id="testEmailBtn" style="width:auto" data-en="Send Test" data-el="Αποστολή">Send Test</button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ── REWARDS / LOYALTY PANE (admin) ─────────────────────────────────── -->
+  <section class="pane" id="pane-loyalty" style="display:none">
+    <h3 class="h2" style="margin-bottom:0.4rem" data-en="Rewards Program" data-el="Πρόγραμμα Επαθλων">Rewards Program</h3>
+
+    <!-- Inner tabs -->
+    <div class="sub-tabs" id="loyaltyTabs" style="margin-bottom:1.2rem">
+      <button class="sub-tab on" data-ltab="redeem" data-en="⌬ Redeem" data-el="⌬ Εξαργύρωση">⌬ Redeem</button>
+      <button class="sub-tab" data-ltab="settings" data-en="Settings" data-el="Ρυθμίσεις">Settings</button>
+      <button class="sub-tab" data-ltab="tiers" data-en="Tiers" data-el="Επίπεδα">Tiers</button>
+      <button class="sub-tab" data-ltab="catalog" data-en="Catalog" data-el="Κατάλογος">Catalog</button>
+      <button class="sub-tab" data-ltab="customers" data-en="Customers" data-el="Πελάτες">Customers</button>
+      <button class="sub-tab" data-ltab="history" data-en="History" data-el="Ιστορικό">History</button>
+    </div>
+
+    <!-- ── REDEEM PANEL (new) ───────────────────────────────────────────
+         Barber-facing QR scanner + manual code entry. Hits the existing
+         /staff/api/loyalty/consume-coupon endpoint. Customer's wallet
+         page renders a QR for each unredeemed coupon (see rewards.html). -->
+    <div id="ltab-redeem">
+      <div class="rdm-grid">
+
+        <!-- Live scanner -->
+        <div class="rdm-scanner">
+          <div class="rdm-scan-head">
+            <span class="rdm-label" data-en="Live scanner" data-el="Σαρωτής">Live scanner</span>
+            <button class="rdm-cam-btn" id="rdm_camBtn" data-en="Start camera" data-el="Έναρξη κάμερας">▶ Start camera</button>
+          </div>
+          <div id="rdm_reader" class="rdm-viewport">
+            <div class="rdm-vp-placeholder">
+              <svg viewBox="0 0 64 64" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                <rect x="6" y="6" width="16" height="16"/><rect x="42" y="6" width="16" height="16"/>
+                <rect x="6" y="42" width="16" height="16"/><rect x="42" y="42" width="16" height="16"/>
+                <rect x="28" y="28" width="8" height="8"/>
+              </svg>
+              <p data-en="Press start camera, then point at the customer's coupon QR."
+                 data-el="Πατήστε έναρξη κάμερας, μετά στοχεύστε το QR του πελάτη.">
+                Press start camera, then point at the customer's coupon QR.</p>
+            </div>
+          </div>
+          <p class="rdm-hint" id="rdm_camHint" data-en="" data-el=""></p>
+        </div>
+
+        <!-- Manual entry + result -->
+        <div class="rdm-side">
+          <div class="card" style="padding:1rem 1.1rem">
+            <label class="rdm-label" data-en="Enter code manually" data-el="Εισαγωγή κωδικού">Enter code manually</label>
+            <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+              <input type="text" id="rdm_manualCode" placeholder="e.g. GTR-XXXXXX"
+                     style="flex:1;font-family:var(--mono);font-size:0.92rem;letter-spacing:0.04em;text-transform:uppercase;padding:0.55rem 0.75rem;border:1px solid var(--bo);background:var(--w)">
+              <button class="btn btn-sm" id="rdm_manualBtn" style="width:auto;padding:0.55rem 1rem" data-en="Redeem" data-el="Εξαργύρωση">Redeem</button>
+            </div>
+            <p class="rdm-hint" id="rdm_manualHint" style="margin-top:0.4rem"
+               data-en="Tip: scan the QR for speed. Manual entry works when the camera is unavailable."
+               data-el="Συμβουλή: σαρώστε το QR για ταχύτητα. Η χειροκίνητη καταχώρηση δουλεύει χωρίς κάμερα."></p>
+          </div>
+
+          <!-- Result card (filled after a successful scan or lookup) -->
+          <div id="rdm_result" class="rdm-result" style="display:none">
+            <div class="rdm-result-head">
+              <span class="rdm-state" id="rdm_state">●</span>
+              <span class="rdm-code" id="rdm_code">—</span>
+              <button class="rdm-x" id="rdm_resultClose" aria-label="Close" title="Close">✕</button>
+            </div>
+            <div class="rdm-result-body">
+              <div class="rdm-cust" id="rdm_cust">—</div>
+              <div class="rdm-rwd" id="rdm_rwd">—</div>
+              <div id="rdm_extra" class="rdm-extra"></div>
+            </div>
+            <div class="rdm-actions" id="rdm_actions"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent redemptions for this barber session -->
+      <h4 class="rdm-recent-h" data-en="Recent redemptions" data-el="Πρόσφατες εξαργυρώσεις">Recent redemptions</h4>
+      <div id="rdm_recent" class="rdm-recent">
+        <p class="muted" style="font-size:0.82rem;padding:0.8rem"
+           data-en="Scanned coupons will appear here in this session."
+           data-el="Τα QR που σαρώνετε εμφανίζονται εδώ στην τρέχουσα σύνοδο.">Scanned coupons will appear here in this session.</p>
+      </div>
+    </div>
+
+    <!-- Settings panel -->
+    <div id="ltab-settings" style="display:none">
+      <div class="card">
+        <div class="field" style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1rem">
+          <label style="font-weight:600" data-en="Enable loyalty program" data-el="Ενεργοποίηση προγράμματος">Enable loyalty program</label>
+          <input type="checkbox" id="ly_enabled" style="width:1.2rem;height:1.2rem">
+        </div>
+        <div class="field">
+          <label data-en="Points name (e.g. GT Points, TM Points)" data-el="Όνομα πόντων">Points name</label>
+          <input type="text" id="ly_pointsName" maxlength="30" placeholder="GT Points">
+        </div>
+        <p style="font-size:0.78rem;color:var(--mu);margin:0.8rem 0 0.4rem" data-en="Earning rates (EXP / Points per action)" data-el="Ρυθμοί απόκτησης EXP / Πόντων">Earning rates</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem 1rem">
+          <div class="field"><label data-en="EXP per booking" data-el="EXP ανά κράτηση">EXP / booking</label><input type="number" id="ly_expPerBooking" min="0" max="9999"></div>
+          <div class="field"><label data-en="Points per booking" data-el="Πόντοι ανά κράτηση">Points / booking</label><input type="number" id="ly_pointsPerBooking" min="0" max="9999"></div>
+          <div class="field"><label data-en="EXP per 5★ review" data-el="EXP ανά 5★ κριτική">EXP / 5★ review</label><input type="number" id="ly_expPerFiveStar" min="0" max="9999"></div>
+          <div class="field"><label data-en="Points per 5★ review" data-el="Πόντοι ανά 5★ κριτική">Points / 5★ review</label><input type="number" id="ly_pointsPerFiveStar" min="0" max="9999"></div>
+          <div class="field"><label data-en="EXP per €1 spent" data-el="EXP ανά €1">EXP / €1 spent</label><input type="number" id="ly_expPerEuro" min="0" max="999" step="0.1"></div>
+          <div class="field"><label data-en="Points per €1 spent" data-el="Πόντοι ανά €1">Points / €1 spent</label><input type="number" id="ly_pointsPerEuro" min="0" max="999" step="0.1"></div>
+          <div class="field"><label data-en="Points deducted on cancel" data-el="Πόντοι αφαίρεσης ακύρωσης">Points penalty / cancel</label><input type="number" id="ly_cancelPenalty" min="0" max="9999"></div>
+        </div>
+        <div id="ly_cfgMsg" class="banner" style="display:none;margin-top:0.7rem"></div>
+        <button class="btn" id="ly_cfgSave" style="margin-top:0.9rem" data-en="Save settings" data-el="Αποθήκευση">Save settings</button>
+      </div>
+    </div>
+
+    <!-- Tiers panel -->
+    <div id="ltab-tiers" style="display:none">
+      <div class="card">
+        <p class="muted" style="font-size:0.82rem;margin-bottom:1rem"
+           data-en="Set the EXP threshold for each tier. Names and colors are fixed."
+           data-el="Ορίστε το όριο EXP για κάθε επίπεδο. Τα ονόματα και χρώματα είναι σταθερά.">
+          Set the EXP threshold for each tier. Names and colors are fixed.</p>
+        <div id="tierRows"></div>
+        <div id="ly_tierMsg" class="banner" style="display:none;margin-top:0.7rem"></div>
+        <button class="btn" id="ly_tierSave" style="margin-top:0.9rem" data-en="Save tiers" data-el="Αποθήκευση">Save tiers</button>
+      </div>
+    </div>
+
+    <!-- Catalog panel -->
+    <div id="ltab-catalog" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem">
+        <span style="font-weight:600;font-size:0.92rem" data-en="Reward catalog" data-el="Κατάλογος επαθλων">Reward catalog</span>
+        <button class="btn" style="padding:0.4rem 0.9rem;font-size:0.8rem" id="ly_addReward" data-en="+ Add reward" data-el="+ Προσθήκη">+ Add reward</button>
+      </div>
+      <div id="rewardCatalogList"></div>
+      <div id="ly_catMsg" class="banner" style="display:none;margin-top:0.7rem"></div>
+      <button class="btn" id="ly_catSave" style="margin-top:0.9rem;display:none" data-en="Save catalog" data-el="Αποθήκευση">Save catalog</button>
+    </div>
+
+    <!-- Customers panel -->
+    <div id="ltab-customers" style="display:none">
+      <input type="search" id="ly_custSearch" class="cust-search" style="width:100%;margin-bottom:0.8rem"
+             placeholder="Search customer…" autocomplete="off">
+      <div id="ly_custTable"></div>
+    </div>
+
+    <!-- History panel -->
+    <div id="ltab-history" style="display:none">
+      <div id="ly_historyList"><div class="spinner"></div></div>
+    </div>
+
+  </section>
+
+  <!-- ── ANALYTICS PANE ──────────────────────────────────────────────────── -->
+  <section class="pane" id="pane-analytics" style="display:none">
+    <h3 class="h2" style="margin-bottom:0.6rem" data-en="Analytics" data-el="Αναλύσεις">Analytics</h3>
+    <!-- Date range picker -->
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem">
+      <input type="date" id="an_from" style="padding:0.4rem 0.6rem;border:1px solid var(--bo);border-radius:8px;font-size:0.85rem;background:var(--w)">
+      <span class="muted">—</span>
+      <input type="date" id="an_to" style="padding:0.4rem 0.6rem;border:1px solid var(--bo);border-radius:8px;font-size:0.85rem;background:var(--w)">
+      <button class="btn btn-sm" id="an_go" style="padding:0.4rem 1rem;width:auto" data-en="Go" data-el="Πάμε">Go</button>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="stat-grid" id="analyticsStats">
+      <div class="stat-card"><div class="stat-num" id="an_totalRev">—</div><div class="stat-lbl" data-en="Revenue" data-el="Έσοδα">Revenue</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_totalBk">—</div><div class="stat-lbl" data-en="Bookings" data-el="Κρατήσεις">Bookings</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_avgRev">—</div><div class="stat-lbl" data-en="Avg/Booking" data-el="Μ.Ο./Κράτηση">Avg/Booking</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_cancelled">—</div><div class="stat-lbl" data-en="Cancelled" data-el="Ακυρωμένα">Cancelled</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_noshow">—</div><div class="stat-lbl" data-en="No-Shows" data-el="Δεν εμφανίστηκαν">No-Shows</div></div>
+      <div class="stat-card"><div class="stat-num" id="an_newcust">—</div><div class="stat-lbl" data-en="New Customers" data-el="Νέοι πελάτες">New Customers</div></div>
+    </div>
+
+    <!-- "My ratings" block — only rendered in self-scope (non-admin staff).
+         Numbers only: avg, count, and star distribution. -->
+    <div id="an_myReviews" style="display:none" class="rv-my-stats">
+      <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin:0 0 .6rem"
+          data-en="My Ratings" data-el="Οι Βαθμολογίες μου">My Ratings</h4>
+      <div style="display:flex;gap:1.5rem;align-items:baseline;margin-bottom:0.6rem">
+        <div>
+          <span id="an_myAvg" style="font-family:var(--serif);font-size:1.8rem;color:var(--purple)">—</span>
+          <span class="rv-stars" id="an_myStars" style="margin-left:0.4rem"></span>
+        </div>
+        <div class="muted" style="font-size:0.85rem">
+          <span id="an_myCount">0</span>
+          <span data-en="reviews" data-el="κριτικές">reviews</span>
+        </div>
+      </div>
+      <div id="an_myDist"></div>
+    </div>
+
+    <!-- Source breakdown -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin:.8rem 0 .5rem" data-en="Booking Source" data-el="Πηγή Κράτησης">Booking Source</h4>
+    <div id="an_source" style="margin-bottom:1rem"></div>
+
+    <!-- Per-staff breakdown — admin sees all stylists; self-scope hides this -->
+    <div id="an_staffSection">
+      <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
+      <div id="an_staffCards" style="margin-bottom:1rem"></div>
+    </div>
+
+    <!-- Per-service breakdown -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Popular Services" data-el="Δημοφιλείς Υπηρεσίες">Popular Services</h4>
+    <div id="an_svcCards" style="margin-bottom:1rem"></div>
+
+    <!-- Top customers (self-scope: "your regulars"; admin: shop-wide top) -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" id="an_custTitle" data-en="Top Customers" data-el="Κορυφαίοι πελάτες">Top Customers</h4>
+    <div id="an_topCust" style="margin-bottom:1rem"></div>
+
+    <!-- Busiest day/hour -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Busiest Day & Hour" data-el="Πιο πολυσύχναστη μέρα & ώρα">Busiest Day & Hour</h4>
+    <div id="an_busy" style="margin-bottom:1rem"></div>
+
+    <!-- Weekly chart -->
+    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Weekly Revenue" data-el="Εβδομαδιαία Έσοδα">Weekly Revenue</h4>
+    <div style="background:var(--w);border:1px solid var(--bo);border-radius:12px;padding:1rem;overflow-x:auto;position:relative">
+      <canvas id="an_chart" style="width:100%;height:220px;display:block"></canvas>
+      <div id="an_tooltip" style="display:none;position:absolute;background:var(--tx);color:var(--w);padding:6px 10px;border-radius:6px;font-size:0.75rem;pointer-events:none;z-index:9;line-height:1.4"></div>
+    </div>
+    <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Hover/tap bars for details. Green = completed (accrued), purple = confirmed (forecast)." data-el="Hover/πατήστε ράβδους για λεπτομέρειες. Πράσινο = ολοκληρωμένα, μωβ = επιβεβαιωμένα (πρόβλεψη).">Hover/tap bars for details.</p>
+  </section>
+
+  <!-- ── Change Key modal — every staff member can change their own key ─── -->
+  <div class="cal-modal-bg" id="ckModalBg">
+    <div class="cal-modal" id="ckModal" role="dialog" aria-modal="true" style="max-width:440px">
+      <h3 data-en="Change your sign-in key" data-el="Αλλαγή κλειδιού σύνδεσης">Change your sign-in key</h3>
+      <p class="muted" style="font-size:0.82rem;margin-bottom:0.8rem"
+         data-en="Pick a strong key with at least 12 characters. After changing, you'll need it on every future sign-in."
+         data-el="Επιλέξτε ισχυρό κλειδί με τουλάχιστον 12 χαρακτήρες. Μετά την αλλαγή θα το χρειάζεστε σε κάθε σύνδεση.">
+        Pick a strong key with at least 12 characters. After changing, you'll need it on every future sign-in.</p>
+      <div class="field">
+        <label data-en="Current key" data-el="Τρέχον κλειδί">Current key</label>
+        <input type="password" id="ck_current" autocomplete="current-password" maxlength="200">
+      </div>
+      <div class="field">
+        <label data-en="New key (12–200 chars)" data-el="Νέο κλειδί (12–200 χαρ.)">New key (12–200 chars)</label>
+        <input type="password" id="ck_new" autocomplete="new-password" maxlength="200">
+      </div>
+      <div class="field">
+        <label data-en="Confirm new key" data-el="Επιβεβαίωση νέου κλειδιού">Confirm new key</label>
+        <input type="password" id="ck_confirm" autocomplete="new-password" maxlength="200">
+      </div>
+      <div id="ck_err" class="banner banner-err" style="display:none;margin-top:0.6rem"></div>
+      <div id="ck_ok"  class="banner" style="display:none;margin-top:0.6rem;background:rgba(91,122,62,0.12);color:var(--ok);border:1px solid var(--ok)"></div>
+      <div class="actions">
+        <button class="btn-close" id="ck_cancel" data-en="Cancel" data-el="Άκυρο" style="background:var(--cardBg);color:var(--ink)">Cancel</button>
+        <button class="btn-close" id="ck_submit" data-en="Change Key" data-el="Αλλαγή">Change Key</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="/app.js"></script>
+<!-- jsQR — pure-JS QR decoder used by the Rewards · Redeem panel. ~45kB.
+     Camera is opened via navigator.mediaDevices.getUserMedia, frames are
+     piped through jsQR.decode. No DOM injection from the lib itself. -->
+<script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
+<script type="module" src="/js/staff/main.js"></script>
+<script>
+// Change-key modal handlers. Kept inline (not in a module) because all DOM
+// is right here and there's no shared state needed. The endpoint already
+// exists: POST /staff/api/rotate-key with { currentKey, newKey }.
+(function () {
+  var bg      = document.getElementById('ckModalBg');
+  var link    = document.getElementById('changeKeyLink');
+  var cancel  = document.getElementById('ck_cancel');
+  var submit  = document.getElementById('ck_submit');
+  var curInp  = document.getElementById('ck_current');
+  var newInp  = document.getElementById('ck_new');
+  var conInp  = document.getElementById('ck_confirm');
+  var errBox  = document.getElementById('ck_err');
+  var okBox   = document.getElementById('ck_ok');
+
+  function open() {
+    curInp.value = ''; newInp.value = ''; conInp.value = '';
+    errBox.style.display = 'none'; okBox.style.display = 'none';
+    bg.classList.add('on');
+    setTimeout(function () { curInp.focus(); }, 50);
+  }
+  function close() { bg.classList.remove('on'); }
+  function showErr(en, el) {
+    errBox.textContent = (window.LANG === 'el' ? el : en);
+    errBox.style.display = 'flex'; okBox.style.display = 'none';
+  }
+  function showOk(en, el) {
+    okBox.textContent = (window.LANG === 'el' ? el : en);
+    okBox.style.display = 'flex'; errBox.style.display = 'none';
+  }
+
+  link.addEventListener('click', function (e) { e.preventDefault(); open(); });
+  cancel.addEventListener('click', close);
+  bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && bg.classList.contains('on')) close();
+  });
+
+  submit.addEventListener('click', function () {
+    var cur = curInp.value, nu = newInp.value, cf = conInp.value;
+    if (!cur)             return showErr('Enter your current key.', 'Εισάγετε το τρέχον κλειδί.');
+    if (nu.length < 12)   return showErr('New key must be at least 12 characters.', 'Το νέο κλειδί πρέπει να έχει τουλάχιστον 12 χαρακτήρες.');
+    if (nu !== cf)        return showErr('New keys do not match.', 'Τα νέα κλειδιά δεν ταιριάζουν.');
+    if (nu === cur)       return showErr('New key must differ from the current one.', 'Το νέο κλειδί πρέπει να διαφέρει.');
+    submit.disabled = true;
+    var orig = submit.textContent;
+    submit.textContent = (window.LANG === 'el' ? 'Αποθήκευση…' : 'Saving…');
+    window.api('POST', '/staff/api/rotate-key', { currentKey: cur, newKey: nu }).then(function (r) {
+      submit.disabled = false; submit.textContent = orig;
+      if (r.ok) {
+        showOk('Key changed ✓  You will need the new key next time you sign in.',
+               'Το κλειδί άλλαξε ✓  Θα το χρειαστείτε στην επόμενη σύνδεση.');
+        setTimeout(close, 2200);
+      } else {
+        showErr((r.data && r.data.error) || 'Could not change key.',
+                (r.data && r.data.error) || 'Αποτυχία αλλαγής κλειδιού.');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

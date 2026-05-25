@@ -1,0 +1,370 @@
+// routes/admin.js - admin-only endpoints (both GET and write)
+const express = require('express');
+const router = express.Router();
+const db = require('../lib/db');
+const email = require('../lib/email');
+const { requireAdmin } = require('../middleware/auth');
+
+// ──────────────────────────────────────────────────────────────
+// Staff stats (admin only)
+// ──────────────────────────────────────────────────────────────
+router.get('/staff-stats', requireAdmin, async (req, res) => {
+  try {
+    res.json(await db.getStaffStats(req.shopId));
+  } catch (e) {
+    console.error('Staff stats error:', e);
+    res.status(500).json({ error: 'Could not load stats.' });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
+// Services (write)
+// ──────────────────────────────────────────────────────────────
+router.put('/services', requireAdmin, async (req, res) => {
+  try {
+    if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Array expected' });
+    await db.saveServices(req.shopId, req.body);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Save services error:', e);
+    res.status(500).json({ error: 'Save failed.' });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
+// Staff‑services mapping (write)
+// ──────────────────────────────────────────────────────────────
+router.put('/staff-services', requireAdmin, async (req, res) => {
+  try {
+    await db.saveStaffServices(req.shopId, req.body);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Save staff services error:', e);
+    res.status(500).json({ error: 'Save failed.' });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
+// Delete staff member
+// ──────────────────────────────────────────────────────────────
+router.delete('/staff/:id', requireAdmin, async (req, res) => {
+  try {
+    if (req.params.id === req.currentStaff.id) {
+      return res.status(400).json({ error: 'Cannot delete yourself.' });
+    }
+    const staff = await db.getStaffById(req.shopId, req.params.id);
+    if (!staff) return res.status(404).json({ error: 'Staff member not found.' });
+    await db.deleteStaff(req.shopId, req.params.id);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Delete staff error:', e);
+    res.status(500).json({ error: 'Delete failed.' });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
+// Shop config (write)
+// ──────────────────────────────────────────────────────────────
+router.put('/config', requireAdmin, async (req, res) => {
+  try {
+    const incoming = req.body || {};
+    const existing = await db.getConfig(req.shopId);
+    const newAddr = (incoming.address || '').trim();
+    const oldAddr = (existing.address || '').trim();
+    let lat = existing.lat || null, lng = existing.lng || null;
+    const manualLat = parseFloat(incoming.lat), manualLng = parseFloat(incoming.lng);
+    const hasManual = Number.isFinite(manualLat) && Number.isFinite(manualLng);
+    if (hasManual) {
+      lat = manualLat; lng = manualLng;
+    } else if (newAddr && newAddr !== oldAddr) {
+      // If you have a geocoding function, call it here; otherwise keep null
+      lat = null; lng = null;
+    } else if (!newAddr) {
+      lat = null; lng = null;
+    }
+    await db.saveConfig(req.shopId, { ...incoming, lat, lng });
+    res.json({ ok: true, lat, lng });
+  } catch (e) {
+    console.error('Save config error:', e);
+    res.status(500).json({ error: 'Save failed.' });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
+// Email configuration (admin only)
+// ──────────────────────────────────────────────────────────────
+router.get('/email-config', requireAdmin, async (req, res) => {
+  try {
+    const cfg = await db.getEmailConfig(req.shopId);
+    if (!cfg) return res.json(null);
+    const { pass, resendKey, ...safe } = cfg;
+    res.json({ ...safe, hasPass: !!pass, hasResendKey: !!resendKey });
+  } catch (e) {
+    console.error('Get email config error:', e);
+    res.status(500).json({ error: 'Error' });
+  }
+});
+
+router.put('/email-config', requireAdmin, async (req, res) => {
+  try {
+    const incoming = req.body || {};
+    // Empty provider = admin cleared the form → delete per-shop config entirely
+    // so the server falls back to env-var email settings (RESEND_API_KEY / EMAIL_USER+EMAIL_PASS).
+    if (!incoming.provider) {
+      await db.saveEmailConfig(req.shopId, null);
+      return res.json({ ok: true });
+    }
+    const existing = (await db.getEmailConfig(req.shopId)) || {};
+    const merged = {
+      provider: incoming.provider,
+      // For SMTP fields: use the incoming value as-is (null = admin left the field empty).
+      // The UI always pre-fills from existing, so null means intentionally cleared.
+      host:      incoming.host      !== undefined ? incoming.host      : existing.host,
+      port:      incoming.port      !== undefined ? incoming.port      : existing.port,
+      secure:    incoming.secure    !== undefined ? incoming.secure    : existing.secure,
+      user:      incoming.user      !== undefined ? incoming.user      : existing.user,
+      from:      incoming.from      !== undefined ? incoming.from      : existing.from,
+      // pass / resendKey: null in the request means the admin left those fields blank
+      // ("don't change") — preserve the stored credential in that case.
+      pass:      incoming.pass      || existing.pass      || null,
+      resendKey: incoming.resendKey || existing.resendKey || null,
+    };
+    await db.saveEmailConfig(req.shopId, merged);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('Save email config error:', e);
+    res.status(500).json({ error: 'Save failed.' });
+  }
+});
+
+router.post('/email-test', requireAdmin, async (req, res) => {
+  const { to } = req.body || {};
+  if (!to) return res.status(400).json({ error: '"to" email address is required.' });
+  try {
+    const [cfg, emailCfg] = await Promise.all([req.getConfigCached(), db.getEmailConfig(req.shopId)]);
+    await email.sendBookingConfirmation(
+      {
+        userName: 'Test User',
+        userEmail: to,
+        serviceName: 'Test Service',
+        date: new Date().toISOString().split('T')[0],
+        time: '10:00',
+        staffName: 'Test Staff',
+        serviceDuration: 30,
+        servicePrice: 0,
+        notes: 'This is a test email.',
+      },
+      cfg.businessName,
+      emailCfg
+    );
+    res.json({ ok: true, to });
+  } catch (e) {
+    console.error('[email-test] Error:', e.message);
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
+// Locations (write)
+// ──────────────────────────────────────────────────────────────
+router.put('/locations', requireAdmin, async (req, res) => {
+  try {
+    await db.saveLocations(req.shopId, req.body);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[locations PUT]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
+// (Removed: PUT /staff/:staffId/profile — duplicate of the same route in
+// routes/staff.js, which is mounted first in server.js and handles both
+// admin and self-edit cases via its own permission check. Keeping a second
+// definition here was dead code and a maintenance hazard.)
+// ──────────────────────────────────────────────────────────────
+
+// ──────────────────────────────────────────────────────────────
+// Loyalty admin endpoints
+// ──────────────────────────────────────────────────────────────
+
+router.get('/loyalty/config', requireAdmin, async (req, res) => {
+  try { res.json(await db.getLoyaltyConfig(req.shopId)); }
+  catch (e) { console.error('Loyalty config GET error:', e); res.status(500).json({ error: 'Failed' }); }
+});
+
+router.put('/loyalty/config', requireAdmin, async (req, res) => {
+  try {
+    await db.saveLoyaltyConfig(req.shopId, req.body || {});
+    res.json({ ok: true });
+  } catch (e) { console.error('Loyalty config PUT error:', e); res.status(500).json({ error: 'Failed' }); }
+});
+
+router.get('/loyalty/rewards', requireAdmin, async (req, res) => {
+  try { res.json(await db.getLoyaltyRewards(req.shopId, false)); }
+  catch (e) {
+    console.error('Loyalty rewards GET error:', e);
+    res.status(500).json({ error: e.message || 'Failed' });
+  }
+});
+
+router.put('/loyalty/rewards', requireAdmin, async (req, res) => {
+  try {
+    if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Array expected' });
+    await db.saveLoyaltyRewards(req.shopId, req.body);
+    res.json({ ok: true });
+  } catch (e) {
+    if (e.code === 'BAD_REQUEST') return res.status(400).json({ error: e.message });
+    console.error('Loyalty rewards PUT error:', e);
+    // Surface the server error message to the client for debugging.
+    // Remove or tighten this before long-term production use.
+    res.status(500).json({ error: e.message || 'Failed' });
+  }
+});
+
+router.get('/loyalty/customers', requireAdmin, async (req, res) => {
+  try { res.json(await db.getCustomerLoyaltyBalances(req.shopId)); }
+  catch (e) { console.error('Loyalty customers error:', e); res.status(500).json({ error: 'Failed' }); }
+});
+
+const MAX_GRANT_PER_OPERATION = 10000;
+
+router.post('/loyalty/grant', requireAdmin, async (req, res) => {
+  try {
+    const { userId, points, note } = req.body || {};
+    if (!userId) return res.status(400).json({ error: 'userId required' });
+    const p = Number(points);
+    if (!Number.isFinite(p) || p <= 0 || p > MAX_GRANT_PER_OPERATION)
+      return res.status(400).json({ error: `points must be between 1 and ${MAX_GRANT_PER_OPERATION}` });
+
+    const result = await db.adminGrantPoints(req.shopId, userId, {
+      points: p, note: String(note || '').slice(0, 200), staffId: req.currentStaff.id,
+    });
+    // Notify customer by email — fire and forget
+    ;(async () => {
+      try {
+        const [user, cfg, emailCfg, shopCfg] = await Promise.all([
+          db.getUserById(userId),
+          db.getLoyaltyConfig(req.shopId),
+          db.getEmailConfig(req.shopId),
+          req.getConfigCached(),
+        ]);
+        if (user && user.email && !db.isPlaceholderEmail(user.email)) {
+          await email.sendLoyaltyPointsGranted(
+            user,
+            { points: p, pointsName: cfg.pointsName, newBalance: result.points, note },
+            shopCfg.businessName, emailCfg,
+          );
+        }
+      } catch (e) { console.error('[loyalty] grant email failed:', e.message); }
+    })();
+
+    res.json({ ok: true, newBalance: result.points });
+  } catch (e) {
+    console.error('Loyalty grant error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+router.post('/loyalty/push-reward', requireAdmin, async (req, res) => {
+  try {
+    const { userId, rewardId } = req.body || {};
+    if (!userId || !rewardId) return res.status(400).json({ error: 'userId and rewardId required' });
+
+    const result = await db.adminPushReward(req.shopId, userId, rewardId, req.currentStaff.id);
+    // Notify customer — fire and forget
+    ;(async () => {
+      try {
+        const [user, cfg, emailCfg, shopCfg] = await Promise.all([
+          db.getUserById(userId),
+          db.getLoyaltyConfig(req.shopId),
+          db.getEmailConfig(req.shopId),
+          req.getConfigCached(),
+        ]);
+        if (user && user.email && !db.isPlaceholderEmail(user.email)) {
+          await email.sendLoyaltyRewardPushed(
+            user, { reward: result.reward, couponCode: result.couponCode, expiresAt: null },
+            shopCfg.businessName, emailCfg,
+          );
+        }
+      } catch (e) { console.error('[loyalty] push-reward email failed:', e.message); }
+    })();
+
+    res.json({ ok: true, couponCode: result.couponCode });
+  } catch (e) {
+    if (e.code === 'NOT_FOUND') return res.status(404).json({ error: 'Reward not found.' });
+    console.error('Loyalty push-reward error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+router.post('/loyalty/consume-coupon', requireAdmin, async (req, res) => {
+  try {
+    const { couponCode } = req.body || {};
+    const redeemed = await db.consumeLoyaltyRedemption(req.shopId, couponCode);
+    const [reward, user] = await Promise.all([
+      db.getLoyaltyRewards(req.shopId, false).then(list => list.find(r => r.id === redeemed.reward_id)),
+      redeemed.user_id ? db.getUserById(redeemed.user_id).catch(() => null) : Promise.resolve(null),
+    ]);
+    res.json({
+      ok: true,
+      couponCode: redeemed.coupon_code,
+      userId: redeemed.user_id,
+      customerName: user?.name || null,
+      customerEmail: user?.email || null,
+      rewardId: redeemed.reward_id,
+      rewardName: reward?.name || null,
+      reward: reward ? { id: reward.id, name: reward.name, type: reward.type, value: reward.value } : null,
+      source: redeemed.source,
+      pointsSpent: redeemed.points_spent,
+      usedAt: redeemed.used_at,
+    });
+  } catch (e) {
+    if (e.code === 'BAD_REQUEST') return res.status(400).json({ error: e.message });
+    if (e.code === 'NOT_FOUND') return res.status(404).json({ error: 'Coupon not found.' });
+    if (e.code === 'ALREADY_USED') return res.status(409).json({ error: 'Coupon has already been used.' });
+    if (e.code === 'EXPIRED') return res.status(410).json({ error: 'Coupon has expired.' });
+    console.error('Loyalty consume-coupon error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+// Admin: void / hard-delete a coupon. Reason is required and gets logged.
+router.delete('/loyalty/coupon/:code', requireAdmin, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const reason = String((req.body && req.body.reason) || '').trim().slice(0, 200);
+    if (!code) return res.status(400).json({ error: 'Coupon code required' });
+    if (!reason) return res.status(400).json({ error: 'A reason is required to void a coupon.' });
+    const out = await db.voidLoyaltyCoupon(req.shopId, code, { reason, staffId: req.session.staff && req.session.staff.id });
+    res.json({ ok: true, couponCode: out.couponCode });
+  } catch (e) {
+    if (e.code === 'NOT_FOUND') return res.status(404).json({ error: 'Coupon not found.' });
+    if (e.code === 'ALREADY_USED') return res.status(409).json({ error: 'Coupon already redeemed — cannot void.' });
+    console.error('Loyalty void-coupon error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+// Admin: list a single customer's coupons (for the customers sub-tab).
+router.get('/loyalty/customer-coupons/:userId', requireAdmin, async (req, res) => {
+  try {
+    const list = await db.getLoyaltyRedemptions(req.shopId, req.params.userId);
+    res.json({ coupons: list });
+  } catch (e) {
+    console.error('Loyalty customer-coupons error:', e);
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+router.get('/loyalty/transactions', requireAdmin, async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 100, 500);
+    res.json(await db.getLoyaltyShopTransactions(req.shopId, limit));
+  } catch (e) {
+    console.error('Loyalty transactions error:', e && e.message ? e.message : e, e && e.stack ? '\n' + e.stack : '');
+    res.status(500).json({ error: 'Failed' });
+  }
+});
+
+module.exports = router;

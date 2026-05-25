@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="GTREC monogram">
+  <rect width="512" height="512" rx="112" fill="#0A0A0D"></rect>
+  <g stroke="#F5F5F2" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M134 234 Q190 174 246 234 Q302 174 358 234"></path>
+    <path d="M372 274 Q402 248 432 274"></path>
+  </g>
+  <line x1="92" y1="346" x2="420" y2="346" stroke="#7CD4D4" stroke-width="22" stroke-linecap="round"></line>
+  <line x1="148" y1="390" x2="364" y2="390" stroke="#4FB3B3" stroke-width="14" stroke-linecap="round"></line>
+</svg>

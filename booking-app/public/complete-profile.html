@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0D">
+<link rel="icon" type="image/png" href="/assets/gtrec-monogram.png">
+<link rel="apple-touch-icon" href="/assets/gtrec-monogram.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Book Your Visit">
+<meta property="og:description" content="Cuts, color, and quiet rituals — booked in seconds, kept on time.">
+<meta property="og:image" content="https://gtrec.de/assets/gtrec-monogram.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://gtrec.de/assets/gtrec-monogram.png">
+<title>Complete your profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/api/brand.css">
+<style>
+body { padding-bottom: env(safe-area-inset-bottom); }
+.auth-top { position: relative; padding: 2.8rem 1.5rem 1.8rem; }
+.auth-top-sun { position: absolute; top: 22px; right: 18px; width: 56px; height: 56px; opacity: 0.85; }
+.auth-top h1 em { color: var(--goldHi); }
+.auth-top { animation: cpTop .4s ease both; }
+.auth-card { animation: cpCard .4s .1s ease both; }
+@keyframes cpTop { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
+@keyframes cpCard { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body class="auth-body">
+
+<div class="auth-wrap">
+  <div class="auth-top">
+    <div class="auth-top-sun" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="10" stroke="#e2b96b" stroke-width="1.4"/>
+        <g stroke="#e2b96b" stroke-width="1.2" stroke-linecap="round">
+          <line x1="32" y1="6"  x2="32" y2="14"/>
+          <line x1="32" y1="50" x2="32" y2="58"/>
+          <line x1="6"  y1="32" x2="14" y2="32"/>
+          <line x1="50" y1="32" x2="58" y2="32"/>
+          <line x1="13.5" y1="13.5" x2="19" y2="19"/>
+          <line x1="45" y1="45" x2="50.5" y2="50.5"/>
+          <line x1="50.5" y1="13.5" x2="45" y2="19"/>
+          <line x1="19" y1="45" x2="13.5" y2="50.5"/>
+        </g>
+      </svg>
+    </div>
+    <span class="eyebrow" style="color:var(--goldHi)" data-en="A moment" data-el="Μια στιγμή">Μια στιγμή</span>
+    <h1 data-en-html="One more <em>thing</em>" data-el-html="Ένα <em>τελευταίο</em>" style="margin-top:0.6rem">Ένα <em>τελευταίο</em></h1>
+    <p data-en="We need your phone number to confirm bookings." data-el="Χρειαζόμαστε τον αριθμό σας για επιβεβαίωση κρατήσεων.">Χρειαζόμαστε τον αριθμό σας για επιβεβαίωση κρατήσεων.</p>
+  </div>
+
+  <div class="auth-card">
+
+    <div id="errBox" class="banner banner-err" style="display:none"></div>
+
+    <div class="field">
+      <label data-en="Your Name" data-el="Όνομα">Όνομα</label>
+      <input type="text" id="cpName" autocomplete="name">
+    </div>
+    <div class="field">
+      <label data-en="Phone *" data-el="Τηλέφωνο *">Τηλέφωνο *</label>
+      <input type="tel" id="cpPhone" autocomplete="tel" placeholder="+30 ...">
+    </div>
+    <button class="btn" id="cpSaveBtn" data-en="Save & Continue" data-el="Αποθήκευση & Συνέχεια">Αποθήκευση & Συνέχεια</button>
+    <button class="btn btn-ghost" id="cpSkipBtn" style="margin-top:.6rem" data-en="Skip for now" data-el="Παράλειψη">Παράλειψη</button>
+
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+function getNext() { return new URLSearchParams(location.search).get('next') || '/book'; }
+function showErrLang(en, el) { var b = document.getElementById('errBox'); setLangText(b, en, el); b.style.display = 'flex'; }
+function showErr(msg) { var b = document.getElementById('errBox'); b.textContent = msg; b.removeAttribute('data-en'); b.removeAttribute('data-el'); b.style.display = 'flex'; }
+function hideErr() { document.getElementById('errBox').style.display = 'none'; }
+
+api('GET', '/api/me').then(function (r) {
+  if (r.ok && r.data) {
+    document.getElementById('cpName').value  = r.data.name  || '';
+    document.getElementById('cpPhone').value = r.data.phone || '';
+  } else if (r.status === 401) {
+    location.href = '/login';
+  }
+});
+
+document.getElementById('cpSaveBtn').addEventListener('click', function () {
+  hideErr();
+  var btn = this;
+  var name  = document.getElementById('cpName').value.trim();
+  var phone = document.getElementById('cpPhone').value.trim();
+  if (!name)  return showErrLang('Please enter your name.', 'Συμπληρώστε όνομα.');
+  if (!phone) return showErrLang('Please enter your phone number.', 'Συμπληρώστε τηλέφωνο.');
+  btn.disabled = true;
+  setLangText(btn, 'Saving…', 'Αποθήκευση…');
+  api('PUT', '/api/me', { name: name, phone: phone }).then(function (r) {
+    if (r.ok) location.href = getNext();
+    else {
+      btn.disabled = false;
+      setLangText(btn, 'Save & Continue', 'Αποθήκευση & Συνέχεια');
+      showErr(r.data.error || 'Failed');
+    }
+  });
+});
+
+document.getElementById('cpSkipBtn').addEventListener('click', function () { location.href = getNext(); });
+</script>
+</body>
+</html>
