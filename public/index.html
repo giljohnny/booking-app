@@ -20,11 +20,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/api/brand.css">
-<!-- Leaflet 1.9.4 -->
-<link rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin="">
+<!-- Leaflet 1.9.4 — self-hosted to avoid tracking prevention issues. -->
+<link rel="stylesheet" href="/leaflet.css">
 <style>
 /* Section entry animations */
 .idx-section-hero { animation: heroIn .5s ease both; }
@@ -168,10 +165,8 @@
 </div>
 
 <script src="/app.js"></script>
-<!-- Leaflet JS - loaded with defer -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-        crossorigin="" defer></script>
+<!-- Leaflet JS — self-hosted to avoid tracking prevention issues. -->
+<script src="/js/leaflet.js" defer></script>
 <script>
 // Topbar starts with a non-breaking space (not '' — that would trigger
 // renderTopbar's "YOUR BUSINESS" fallback). The applyBranding block below

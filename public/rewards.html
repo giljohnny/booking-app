@@ -232,8 +232,8 @@
 </div>
 
 <script src="/app.js"></script>
-<!-- qrcode-generator — pure-JS QR builder used to render a scannable code for each coupon (~20kB). -->
-<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<!-- qrcode-generator — self-hosted to avoid tracking prevention issues. -->
+<script src="/js/qrcode-generator.js"></script>
 <script>
 (function () {
   var LANG = window.LANG || localStorage.getItem('lang') || 'en';

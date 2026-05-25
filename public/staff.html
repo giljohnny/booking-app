@@ -2069,10 +2069,9 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 </div>
 
 <script src="/app.js"></script>
-<!-- jsQR — pure-JS QR decoder used by the Rewards · Redeem panel. ~45kB.
-     Camera is opened via navigator.mediaDevices.getUserMedia, frames are
-     piped through jsQR.decode. No DOM injection from the lib itself. -->
-<script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
+<!-- jsQR — pure-JS QR decoder used by the Rewards · Redeem panel.
+     Self-hosted to avoid third-party tracking prevention blocking storage access. -->
+<script src="/js/jsQR.js"></script>
 <script type="module" src="/js/staff/main.js"></script>
 <script>
 // Change-key modal handlers. Kept inline (not in a module) because all DOM

@@ -82,9 +82,10 @@ async function shopIdMiddleware(req, res, next) {
 // Security & parsing
 // CSP: keep it permissive enough for the existing inline scripts/styles in the
 // Third-party allowances:
-//   - https://unpkg.com           → Leaflet JS + CSS on the home page map
-//   - https://*.tile.openstreetmap.org → OSM map tiles
+//   - https://*.tile.openstreetmap.org → OSM map tiles (Leaflet)
 //   - https://fonts.googleapis.com / https://fonts.gstatic.com → Google Fonts
+//   - https://raw.githubusercontent.com → shop logo images stored in GitHub
+// All JS libs (Leaflet, jsQR, qrcode-generator) are self-hosted under public/js/.
 //
 // scriptSrc: 'unsafe-inline' removed — all onclick= attributes have been migrated
 // to external JS. Inline <script> blocks in HTML pages are next; extract them to
@@ -96,7 +97,6 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       scriptSrc:  [
         "'self'",
-        'https://unpkg.com',
         // sha256 hashes of every inline <script> block across all HTML pages.
         // Regenerate with: node -e "require('crypto').createHash('sha256').update(scriptContent).digest('base64')"
         // if any inline script changes.
@@ -119,8 +119,8 @@ app.use(helmet({
         "'sha256-FAVnL5PCBIY9XEXmqbxTBEUXfJwwXY49xDybwPmvntA='", // landing (5)
         "'sha256-3BfKwjXU5iuGd+HeLUWIeidnI1PJBslDMmo9i3trWuk='", // landing (6)
       ],
-      styleSrc:   ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://fonts.googleapis.com'],
-      imgSrc:     ["'self'", 'data:', 'https://unpkg.com', 'https://*.openstreetmap.org', 'https://fonts.gstatic.com'],
+      styleSrc:   ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      imgSrc:     ["'self'", 'data:', 'https://*.openstreetmap.org', 'https://fonts.gstatic.com', 'https://raw.githubusercontent.com'],
       fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
       connectSrc: ["'self'", 'https://*.tile.openstreetmap.org'],
       frameAncestors: ["'none'"],
