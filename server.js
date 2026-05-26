@@ -102,26 +102,41 @@ app.use(helmet({
       styleSrc:   ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       imgSrc:     ["'self'", 'data:', 'https:'],
       fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
-      // connectSrc covers fetch/XHR/EventSource/WebSocket AND
-      // <link rel="preconnect">. Every HTML page hints at Google Fonts
-      // via preconnect, so those origins must be allowed here (they're
-      // already permitted in style-src + font-src for the actual loads).
-      // Map tile hosts kept as a fallback — Leaflet currently loads
-      // tiles via <img>, but a future raster/vector swap may use fetch.
-      // Nominatim is NOT listed: geocoding goes through the server-side
-      // proxy at /staff/api/geocode so the browser only ever talks to
-      // 'self', which keeps the surface area tight.
+      // connectSrc covers explicit fetch/XHR/EventSource/WebSocket,
+      // <link rel="preconnect"> hints, AND the speculative-preconnect
+      // browsers do for cross-origin <a href> URLs when the link becomes
+      // visible or is hovered. So every external href on the page also
+      // has to be allow-listed here, not just the things we deliberately
+      // fetch.
+      //
+      // Inventory of external origins referenced by the codebase:
+      //   • Google Fonts CSS + WOFF2  (preconnect, style-src, font-src)
+      //   • tile.openstreetmap.org    (Leaflet tile <img>s + future fetch)
+      //   • nominatim.openstreetmap.org (kept as belt-and-braces — primary
+      //     geocoder call has been moved to a /staff/api/geocode proxy
+      //     but a stale cached bundle may still hit it directly)
+      //   • www.openstreetmap.org     (attribution link)
+      //   • www.google.com            (Google Maps "Open in Maps" links)
       connectSrc: [
         "'self'",
         'https://fonts.googleapis.com',
         'https://fonts.gstatic.com',
         'https://tile.openstreetmap.org',
         'https://*.tile.openstreetmap.org',
+        'https://nominatim.openstreetmap.org',
+        'https://www.openstreetmap.org',
+        'https://www.google.com',
       ],
       frameAncestors: ["'none'"],
       objectSrc:  ["'none'"],
       baseUri:    ["'self'"],
       formAction: ["'self'"],
+      // Browser-side reporter — POSTs a JSON body to /api/csp-report on
+      // every violation so the next time we hit a CSP issue we get the
+      // exact blocked URL in the server log instead of a redacted UA
+      // message. (The older `report-uri` syntax is what most browsers
+      // still honour; report-to via Reporting API is opt-in.)
+      reportUri:  ['/api/csp-report'],
       upgradeInsecureRequests: IS_PROD ? [] : null,
     },
   },
@@ -151,6 +166,31 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+// CSP violation sink. Browsers POST a JSON body to this endpoint whenever
+// the page violates the CSP (declared via reportUri above). Logging the
+// `blocked-uri` + `violated-directive` makes future regressions trivial
+// to chase — no more guessing which redacted host the user saw in the
+// console. Tolerates either content type (`application/csp-report` and
+// `application/json`) so all browsers reach the same parser. Returns 204
+// so the browser drops the response without parsing it.
+app.post('/api/csp-report',
+  express.json({ type: ['application/csp-report', 'application/json'], limit: '32kb' }),
+  (req, res) => {
+    try {
+      const body = req.body || {};
+      const r = body['csp-report'] || body.cspReport || body;
+      console.warn('[CSP]', JSON.stringify({
+        blockedURI:        r['blocked-uri']        || r.blockedURI,
+        violatedDirective: r['violated-directive'] || r.violatedDirective,
+        documentURI:       r['document-uri']       || r.documentURI,
+        sourceFile:        r['source-file']        || r.sourceFile,
+        lineNumber:        r['line-number']        || r.lineNumber,
+        referrer:          r.referrer,
+      }));
+    } catch (e) { /* swallow — the reporter should never crash the request */ }
+    res.status(204).end();
+  });
 
 // Session — persistent store via Postgres when DATABASE_URL is set.
 // Falls back to MemoryStore in dev (with a clear warning in prod).
