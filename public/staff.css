@@ -1216,8 +1216,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 /* ═══════════════════════════════════════════════════════════════════════
    SPACESHIP SKIN — additive, last-write-wins.
    Re-skins the staff admin into a HUD/cockpit aesthetic without changing
-   any markup or JS. Modals (.cal-modal) intentionally keep their light
-   surfaces so they read as overlays above the dark pane.
+   any markup or JS.
    ══════════════════════════════════════════════════════════════════════ */
 :root {
   --sp-ink: #0A0A0D;
@@ -1807,6 +1806,254 @@ body { background: var(--sp-ink); }
 .pane #tierRows {
   background: transparent !important;
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   DARK-THEME GAP FILLERS
+   The original light styles set var(--paper)/var(--cardBg)/var(--w) on
+   the calendar, month grid, modals, and a handful of other surfaces.
+   The spaceship section above doesn't override those, so they used to
+   show up white-on-white (the page-level color: var(--sp-foam)
+   inheritance turned the text white while the local rule kept the
+   background light). Block below normalises every remaining surface.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── Calendar (week / day view) ────────────────────────────────────── */
+.pane .cal-wrap {
+  background: var(--sp-ink-2) !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 10px;
+}
+.pane .cal-header {
+  background: var(--sp-ink-3) !important;
+  border-bottom-color: var(--sp-line) !important;
+}
+.pane .cal-header .cal-corner { background: var(--sp-ink-3) !important; }
+.pane .cal-header .cal-staff-cell {
+  color: var(--sp-foam) !important;
+  border-left-color: var(--sp-line) !important;
+}
+.pane .cal-header .cal-staff-cell small { color: var(--sp-mu-d) !important; }
+.pane .cal-body { background: var(--sp-ink-2) !important; }
+.pane .cal-time-cell {
+  color: var(--sp-mu-d) !important;
+  border-bottom-color: rgba(124,212,212,.05) !important;
+}
+.pane .cal-time-cell.full-hour {
+  color: var(--sp-foam-d) !important;
+  border-bottom-color: rgba(124,212,212,.12) !important;
+}
+.pane .cal-column {
+  border-left-color: var(--sp-line) !important;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(124,212,212,.04) calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(124,212,212,.04) var(--cal-slot-h, 36px)
+    ) !important;
+}
+.pane .cal-column:hover {
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(124,212,212,.10) calc(var(--cal-slot-h, 36px) - 1px),
+      rgba(124,212,212,.10) var(--cal-slot-h, 36px)
+    ) !important;
+}
+.pane .cal-block {
+  background: rgba(124,212,212,.14) !important;
+  border: 1px solid var(--sp-aegean) !important;
+  border-left: 3px solid var(--sp-aegean) !important;
+  color: var(--sp-foam) !important;
+}
+.pane .cal-block.completed {
+  background: rgba(92,230,161,.14) !important;
+  border-color: var(--sp-ok) !important;
+  border-left-color: var(--sp-ok) !important;
+}
+.pane .cal-block.cancelled {
+  background: rgba(255,107,107,.10) !important;
+  border-color: var(--sp-er) !important;
+  border-left-color: var(--sp-er) !important;
+}
+.pane .cal-block.no-show {
+  background: rgba(242,194,101,.14) !important;
+  border-color: var(--sp-warn) !important;
+  border-left-color: var(--sp-warn) !important;
+}
+.pane .cal-block .cb-name { color: var(--sp-foam) !important; }
+.pane .cal-block .cb-svc,
+.pane .cal-block .cb-time { color: var(--sp-mu-d) !important; }
+.pane .cal-empty {
+  background: var(--sp-ink-3) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-mu) !important;
+}
+
+/* ── Month grid view ───────────────────────────────────────────────── */
+.pane .month-grid {
+  background: var(--sp-line) !important;
+  border-color: var(--sp-line) !important;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pane .month-grid .month-hdr {
+  background: var(--sp-ink-3) !important;
+  color: var(--sp-mu-d) !important;
+}
+.pane .month-grid .month-cell { background: var(--sp-ink-2) !important; }
+.pane .month-cell:hover { background: var(--sp-ink-3) !important; }
+.pane .month-cell.today { background: rgba(124,212,212,.10) !important; }
+.pane .month-cell.other-month {
+  background: var(--sp-ink) !important;
+  opacity: 0.5;
+}
+.pane .month-cell.selected { outline-color: var(--sp-aegean) !important; }
+.pane .month-cell .day-num { color: var(--sp-foam) !important; }
+.pane .month-cell.today .day-num {
+  background: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+}
+.pane .month-cell .bk-count { color: var(--sp-aegean) !important; }
+.pane .month-cell .bk-dot { background: var(--sp-aegean) !important; }
+.pane .month-cell .bk-dot.completed { background: var(--sp-ok) !important; }
+.pane .month-cell .bk-dot.cancelled { background: var(--sp-er) !important; }
+.pane .month-cell .bk-dot.no-show   { background: var(--sp-warn) !important; }
+
+/* ── Booking list internals (.bk-row already dark; tweak inner text) ── */
+.pane .bk-time { color: var(--sp-aegean) !important; }
+.pane .bk-row.completed .bk-time { color: var(--sp-ok) !important; }
+.pane .bk-row.cancelled .bk-time { color: var(--sp-er) !important; }
+.pane .bk-info .name { color: var(--sp-foam) !important; }
+.pane .bk-info .meta { color: var(--sp-mu-d) !important; }
+.pane .bk-info .src-tag { border-color: var(--sp-line) !important; }
+.pane .src-walkin { background: rgba(242,194,101,.10) !important; color: var(--sp-warn) !important; border-color: rgba(242,194,101,.35) !important; }
+.pane .src-phone  { background: rgba(124,212,212,.10) !important; color: var(--sp-aegean) !important; border-color: rgba(124,212,212,.30) !important; }
+.pane .src-staff  { background: rgba(92,230,161,.10) !important; color: var(--sp-ok) !important; border-color: rgba(92,230,161,.30) !important; }
+.pane .bk-actions select {
+  background: var(--sp-ink-3) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+}
+
+/* ── Reschedule slot chips (modal grid) ───────────────────────────── */
+#rsSlots .rs-slot {
+  background: var(--sp-ink-3) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+  border-radius: 6px;
+}
+#rsSlots .rs-slot:hover { border-color: var(--sp-aegean) !important; }
+#rsSlots .rs-slot.on {
+  background: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+  border-color: var(--sp-aegean) !important;
+}
+#rsSlots .rs-slot.disabled { color: var(--sp-mu-d) !important; }
+
+/* ── Modals (booking-detail, reschedule, change-key) ──────────────── */
+.cal-modal {
+  background: var(--sp-ink-2) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+}
+.cal-modal h3 { color: var(--sp-foam) !important; }
+.cal-modal .row { border-bottom-color: var(--sp-line-2) !important; }
+.cal-modal .row .k { color: var(--sp-aegean-dim) !important; }
+.cal-modal .row .v { color: var(--sp-foam) !important; }
+.cal-modal .actions select,
+.cal-modal .actions button {
+  background: var(--sp-ink-3) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+  border-radius: 6px !important;
+}
+.cal-modal .actions .btn-close {
+  background: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+  border-color: var(--sp-aegean) !important;
+  font-style: normal;
+}
+.cal-modal .actions .btn-close:hover { background: #9CE5E5 !important; }
+.cal-modal label { color: var(--sp-mu-d) !important; }
+
+/* ── Manual-booking name autocomplete dropdown ────────────────────── */
+#mb_name_suggest {
+  background: var(--sp-ink-2) !important;
+  border-color: var(--sp-aegean-dim) !important;
+}
+#mb_name_suggest .mb-suggest-item {
+  color: var(--sp-foam) !important;
+  border-bottom-color: var(--sp-line-2) !important;
+}
+#mb_name_suggest .mb-suggest-item:hover { background: rgba(124,212,212,.08) !important; }
+
+/* ── Staff-management cards (admin Staff tab) ──────────────────────── */
+.pane .stf-mgmt-card {
+  background: linear-gradient(180deg, var(--sp-ink-3), var(--sp-ink-2)) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+}
+.pane .stf-mgmt-name { color: var(--sp-foam) !important; }
+.pane .stf-mgmt-role,
+.pane .stf-stat-lbl,
+.pane .stf-section-title { color: var(--sp-mu-d) !important; }
+.pane .stf-stat-val { color: var(--sp-foam) !important; }
+.pane .stf-sched-toggle {
+  background: transparent !important;
+  color: var(--sp-aegean) !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 6px;
+}
+
+/* ── Checkbox chips (the older variant used in services / settings) ─ */
+.pane .checkchip {
+  background: var(--sp-ink-3) !important;
+  border: 1px solid var(--sp-line) !important;
+  color: var(--sp-foam-d) !important;
+  border-radius: 6px;
+}
+.pane .checkchip.on {
+  background: var(--sp-aegean) !important;
+  color: var(--sp-ink) !important;
+  border-color: var(--sp-aegean) !important;
+  box-shadow: 0 0 10px var(--sp-aegean-glow);
+}
+
+/* ── Analytics: busiest day/hour panels & top-customer rows ──────── */
+.pane .busy-panel {
+  background: linear-gradient(180deg, var(--sp-ink-3), var(--sp-ink-2)) !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 10px;
+}
+.pane .busy-panel-title { color: var(--sp-aegean-dim) !important; }
+.pane .busy-bar-val,
+.pane .busy-bar-lbl { color: var(--sp-mu-d) !important; }
+.pane .busy-bar-fill {
+  background: linear-gradient(180deg, var(--sp-aegean), var(--sp-aegean-dim)) !important;
+}
+.pane #an_topCust > div,
+.pane #an_svcCards > div {
+  border-bottom-color: var(--sp-line-2) !important;
+  color: var(--sp-foam);
+}
+
+/* ── Generic safety net: any remaining .card-like surface ─────────── */
+.pane .card,
+.pane #pane-settings .card,
+.pane #pane-email .card,
+.pane #pane-loyalty .card {
+  background: linear-gradient(180deg, var(--sp-ink-3), var(--sp-ink-2)) !important;
+  border-color: var(--sp-line) !important;
+  color: var(--sp-foam) !important;
+}
+.pane .card .card-title,
+.pane .card-sub { color: var(--sp-foam) !important; }
+.pane .card-sub { color: var(--sp-mu-d) !important; }
+.pane .card-price { color: var(--sp-aegean) !important; }
 
 /* ── Reduce motion ─────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
