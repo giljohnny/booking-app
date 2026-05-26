@@ -99,10 +99,15 @@ export async function loadOverview() {
   const kBookings = document.getElementById('ov_k_bookings');
   if (kBookings) kBookings.textContent = String(liveBookings.length);
 
-  // KPI: revenue estimate — sum of service prices for non-cancelled bookings
+  // KPI: revenue estimate — sum of service prices for non-cancelled bookings.
+  // The booking row already carries servicePrice (snapshot at booking time)
+  // so we don't need the services lookup, and using it means renamed or
+  // deleted services don't drop revenue to 0.
   const revenue = liveBookings.reduce((sum, b) => {
-    const sid = b.service_id || b.serviceId;
-    const price = priceById[sid] ?? Number(b.price) ?? 0;
+    const direct = Number(b.servicePrice);
+    if (Number.isFinite(direct)) return sum + direct;
+    const sid = b.serviceId || b.service_id;
+    const price = priceById[sid];
     return sum + (Number.isFinite(price) ? price : 0);
   }, 0);
   const kRev = document.getElementById('ov_k_revenue');
@@ -140,20 +145,21 @@ export async function loadOverview() {
         .slice()
         .sort((a, b) => (a.time || '').localeCompare(b.time || ''))
         .map(b => {
-          const sid = b.service_id || b.serviceId;
-          const svc = services.find(s => s.id === sid);
-          const dur = svc ? Number(svc.duration_minutes || svc.durationMinutes || svc.duration) : null;
-          const price = priceById[sid];
-          const name = b.customer_name || b.customerName || (lang() === 'el' ? 'Πελάτης' : 'Customer');
-          const svcName = (svc && svc.name) || b.service_name || b.serviceName || '—';
-          const staffName = b.staff_name || b.staffName || '';
+          // mapBooking in lib/db.js produces camelCase; the snake_case
+          // fallbacks here only exist for resilience if some other code
+          // path ever passes raw DB rows through.
+          const name      = b.userName      || b.customerName   || b.customer_name   || (lang() === 'el' ? 'Πελάτης' : 'Customer');
+          const svcName   = b.serviceName   || b.service_name   || '—';
+          const staffName = b.staffName     || b.staff_name     || '';
+          const dur       = Number(b.serviceDuration || b.service_duration);
+          const price     = Number(b.servicePrice    || b.service_price);
           const time = b.time || '—';
-          const durStr = dur ? `${dur}m` : '';
+          const durStr = Number.isFinite(dur) && dur > 0 ? `${dur}m` : '';
           return `<div class="ov-row-item">
             <div class="time">${escapeHtml(time)}<small>${escapeHtml(durStr)}</small></div>
             <div>
               <div class="name">${escapeHtml(name)}</div>
-              <div class="meta">${escapeHtml(svcName)}${staffName ? ' · ' + escapeHtml(staffName) : ''}${price ? ' · ' + fmtMoney(price) : ''}</div>
+              <div class="meta">${escapeHtml(svcName)}${staffName ? ' · ' + escapeHtml(staffName) : ''}${Number.isFinite(price) && price > 0 ? ' · ' + fmtMoney(price) : ''}</div>
             </div>
             ${pillFor(b.status)}
           </div>`;
@@ -175,8 +181,8 @@ export async function loadOverview() {
       nextEl.innerHTML = `<div class="ov-empty">${lang() === 'el' ? 'Τελείωσε η μέρα.' : 'Day complete.'}</div>`;
     } else {
       nextEl.innerHTML = upcoming.map(b => {
-        const name = b.customer_name || b.customerName || '—';
-        const svcName = b.service_name || b.serviceName || '—';
+        const name    = b.userName    || b.customerName || b.customer_name || '—';
+        const svcName = b.serviceName || b.service_name || '—';
         return `<div class="ov-row-item">
           <div class="time">${escapeHtml(b.time || '—')}</div>
           <div>
