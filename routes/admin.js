@@ -216,6 +216,57 @@ router.put('/locations', requireAdmin, async (req, res) => {
 });
 
 // ──────────────────────────────────────────────────────────────
+// Geocode proxy — keeps the strict CSP (connect-src 'self') intact by
+// routing the address lookup through the server instead of letting the
+// browser hit nominatim.openstreetmap.org directly. Also enforces
+// Nominatim's TOS (1 req/sec, identifying User-Agent) and short-circuits
+// missing / overly-long input before going out to the network.
+// ──────────────────────────────────────────────────────────────
+const _geoCache = new Map(); // q (lowercased) → { at, hit }
+let   _geoLast  = 0;          // ms timestamp of last outbound request
+const GEO_TTL   = 24 * 60 * 60 * 1000; // 1 day
+const GEO_GAP   = 1100;       // 1.1s between outbound requests (Nominatim TOS)
+
+router.get('/geocode', requireAdmin, async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q)              return res.status(400).json({ error: 'Address required' });
+  if (q.length > 200)  return res.status(400).json({ error: 'Address too long' });
+  const key = q.toLowerCase();
+  const cached = _geoCache.get(key);
+  if (cached && Date.now() - cached.at < GEO_TTL) {
+    return res.json(cached.hit);
+  }
+  // Polite throttle: Nominatim asks for ≤1 req/sec from a given client.
+  const sinceLast = Date.now() - _geoLast;
+  if (sinceLast < GEO_GAP) await new Promise(r => setTimeout(r, GEO_GAP - sinceLast));
+  _geoLast = Date.now();
+
+  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q);
+  const ua  = (process.env.APP_URL || 'booking-app') + ' (server-side geocoder)';
+  try {
+    const ctl = new AbortController();
+    const t   = setTimeout(() => ctl.abort(), 8000);
+    const r   = await fetch(url, { headers: { 'Accept': 'application/json', 'User-Agent': ua }, signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) return res.status(502).json({ error: 'Geocoder error', status: r.status });
+    const arr = await r.json();
+    const first = Array.isArray(arr) && arr[0] ? arr[0] : null;
+    if (!first || !Number.isFinite(parseFloat(first.lat)) || !Number.isFinite(parseFloat(first.lon))) {
+      const empty = { found: false };
+      _geoCache.set(key, { at: Date.now(), hit: empty });
+      return res.json(empty);
+    }
+    const hit = { found: true, lat: parseFloat(first.lat), lng: parseFloat(first.lon), label: first.display_name || '' };
+    _geoCache.set(key, { at: Date.now(), hit });
+    res.json(hit);
+  } catch (e) {
+    if (e && e.name === 'AbortError') return res.status(504).json({ error: 'Geocoder timeout' });
+    console.error('[geocode]', e);
+    res.status(500).json({ error: 'Geocoder failed' });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────
 // (Removed: PUT /staff/:staffId/profile — duplicate of the same route in
 // routes/staff.js, which is mounted first in server.js and handles both
 // admin and self-edit cases via its own permission check. Keeping a second

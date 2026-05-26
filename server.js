@@ -102,7 +102,22 @@ app.use(helmet({
       styleSrc:   ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       imgSrc:     ["'self'", 'data:', 'https:'],
       fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
-      connectSrc: ["'self'", 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
+      // connectSrc covers fetch/XHR/EventSource/WebSocket AND
+      // <link rel="preconnect">. Every HTML page hints at Google Fonts
+      // via preconnect, so those origins must be allowed here (they're
+      // already permitted in style-src + font-src for the actual loads).
+      // Map tile hosts kept as a fallback — Leaflet currently loads
+      // tiles via <img>, but a future raster/vector swap may use fetch.
+      // Nominatim is NOT listed: geocoding goes through the server-side
+      // proxy at /staff/api/geocode so the browser only ever talks to
+      // 'self', which keeps the surface area tight.
+      connectSrc: [
+        "'self'",
+        'https://fonts.googleapis.com',
+        'https://fonts.gstatic.com',
+        'https://tile.openstreetmap.org',
+        'https://*.tile.openstreetmap.org',
+      ],
       frameAncestors: ["'none'"],
       objectSrc:  ["'none'"],
       baseUri:    ["'self'"],

@@ -260,11 +260,12 @@ function renderLocations() {
       }
     });
   });
-  // "Look up coordinates" — geocodes the address via OpenStreetMap Nominatim.
-  // Free, no API key, but rate-limited (~1 req/sec). Polite usage requires
-  // a descriptive User-Agent which browsers set automatically.
+  // "Look up coordinates" — geocodes the address via the server-side
+  // /staff/api/geocode proxy. The proxy hits Nominatim with proper UA +
+  // rate limiting, which keeps the page's strict CSP (connect-src 'self')
+  // intact while still using OSM's free geocoder.
   box.querySelectorAll('.loc-geo').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const idx = parseInt(btn.getAttribute('data-li'));
       const L = state.LOCATIONS[idx];
       if (!L) return;
@@ -278,53 +279,46 @@ function renderLocations() {
       const orig = btn.textContent;
       btn.textContent = (lang() === 'el' ? 'Αναζήτηση…' : 'Looking up…');
       if (msgEl) { msgEl.style.display = 'none'; }
-      // Nominatim: q = address, limit=1 returns best match.
-      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(addr);
-      fetch(url, { headers: { 'Accept': 'application/json' } })
-        .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
-        .then(arr => {
-          btn.disabled = false;
-          btn.textContent = orig;
-          if (!Array.isArray(arr) || !arr.length) {
-            if (msgEl) {
-              msgEl.style.display='inline'; msgEl.style.color='var(--er)';
-              msgEl.textContent = (lang() === 'el' ? 'Δεν βρέθηκε.' : 'No match.');
-            }
-            return;
-          }
-          const lat = parseFloat(arr[0].lat);
-          const lng = parseFloat(arr[0].lon);
-          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-          state.LOCATIONS[idx].lat = lat;
-          state.LOCATIONS[idx].lng = lng;
-          // Update the visible inputs + status line without a full re-render
-          // (so the user doesn't lose focus on whatever they were editing).
-          const card = box.querySelector(`[data-loc-card="${idx}"]`);
-          if (card) {
-            const latInp = card.querySelector(`.loc-inp[data-f="lat"]`);
-            const lngInp = card.querySelector(`.loc-inp[data-f="lng"]`);
-            if (latInp) latInp.value = lat;
-            if (lngInp) lngInp.value = lng;
-            const status = card.querySelector(`[data-loc-geo-status]`);
-            if (status) {
-              status.textContent = `📍 ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-              status.style.display = 'block';
-            }
-          }
-          if (msgEl) {
-            msgEl.style.display='inline'; msgEl.style.color='var(--ok)';
-            msgEl.textContent = (lang() === 'el' ? 'Βρέθηκε ✓ (αποθηκεύστε για να ισχύσει)' : 'Found ✓ (save to apply)');
-          }
-        })
-        .catch(e => {
-          btn.disabled = false;
-          btn.textContent = orig;
-          if (msgEl) {
-            msgEl.style.display='inline'; msgEl.style.color='var(--er)';
-            msgEl.textContent = (lang() === 'el' ? 'Αποτυχία.' : 'Lookup failed.');
-          }
-          console.error('Nominatim lookup failed:', e);
-        });
+      const r = await api('GET', '/staff/api/geocode?q=' + encodeURIComponent(addr));
+      btn.disabled = false;
+      btn.textContent = orig;
+      if (!r.ok) {
+        if (msgEl) {
+          msgEl.style.display='inline'; msgEl.style.color='var(--er)';
+          msgEl.textContent = (lang() === 'el' ? 'Αποτυχία.' : 'Lookup failed.');
+        }
+        console.error('Geocode proxy failed:', r.data);
+        return;
+      }
+      if (!r.data || !r.data.found) {
+        if (msgEl) {
+          msgEl.style.display='inline'; msgEl.style.color='var(--er)';
+          msgEl.textContent = (lang() === 'el' ? 'Δεν βρέθηκε.' : 'No match.');
+        }
+        return;
+      }
+      const lat = r.data.lat, lng = r.data.lng;
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      state.LOCATIONS[idx].lat = lat;
+      state.LOCATIONS[idx].lng = lng;
+      // Update the visible inputs + status line without a full re-render
+      // (so the user doesn't lose focus on whatever they were editing).
+      const card = box.querySelector(`[data-loc-card="${idx}"]`);
+      if (card) {
+        const latInp = card.querySelector(`.loc-inp[data-f="lat"]`);
+        const lngInp = card.querySelector(`.loc-inp[data-f="lng"]`);
+        if (latInp) latInp.value = lat;
+        if (lngInp) lngInp.value = lng;
+        const status = card.querySelector(`[data-loc-geo-status]`);
+        if (status) {
+          status.textContent = `📍 ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          status.style.display = 'block';
+        }
+      }
+      if (msgEl) {
+        msgEl.style.display='inline'; msgEl.style.color='var(--ok)';
+        msgEl.textContent = (lang() === 'el' ? 'Βρέθηκε ✓ (αποθηκεύστε για να ισχύσει)' : 'Found ✓ (save to apply)');
+      }
     });
   });
   // Remove handlers — replace the broken inline onclick.

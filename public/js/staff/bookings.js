@@ -56,7 +56,9 @@ export function loadBookings() {
     if (token !== _bkFetchToken) return;
     if (r.status === 401) { location.href = '/staff/login'; return; }
     if (!r.ok) {
-      bookingsBox.innerHTML = `<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">${r.data?.error || 'Failed to load.'}</p><button class="btn btn-ghost btn-sm" onclick="location.reload()">Try again</button></div>`;
+      bookingsBox.innerHTML = `<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">${r.data?.error || 'Failed to load.'}</p><button class="btn btn-ghost btn-sm" data-bk-retry>Try again</button></div>`;
+      const retry = bookingsBox.querySelector('[data-bk-retry]');
+      if (retry) retry.addEventListener('click', () => location.reload());
       return;
     }
     const bks = (r.data || []).filter(b => b.status !== 'cancelled');
