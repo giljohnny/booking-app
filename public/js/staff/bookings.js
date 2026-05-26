@@ -10,6 +10,12 @@ export let bkView = localStorage.getItem('staff_bk_view_v1') || 'list';
 
 let dayPick, bookingsBox, bookingsCalBox, bookingsMonthBox, calModalBg, calModalStatus;
 
+// Monotonic token so rapid date/view switches don't race — only the most
+// recent fetch is allowed to render. Without this, clicking ‹ › quickly can
+// briefly flash older days' data after the latest request completes first
+// in some networks.
+let _bkFetchToken = 0;
+
 export function setBookingsDomRefs() {
   dayPick          = document.getElementById('dayPick');
   bookingsBox      = document.getElementById('bookingsBox');
@@ -44,7 +50,10 @@ export function loadBookings() {
     dt.toLocaleDateString(lang() === 'el' ? 'el-GR' : 'en-US',
       { weekday: 'long', month: 'long', day: 'numeric' });
   bookingsBox.innerHTML = '<div class="spinner"></div>';
+  const token = ++_bkFetchToken;
   api('GET', `/staff/api/bookings?date=${d}`).then(r => {
+    // Drop stale responses — a newer fetch has already superseded this one.
+    if (token !== _bkFetchToken) return;
     if (r.status === 401) { location.href = '/staff/login'; return; }
     if (!r.ok) {
       bookingsBox.innerHTML = `<div class="card" style="text-align:center;padding:1.6rem"><p class="muted" style="color:var(--er);margin-bottom:.8rem">${r.data?.error || 'Failed to load.'}</p><button class="btn btn-ghost btn-sm" onclick="location.reload()">Try again</button></div>`;
@@ -167,7 +176,9 @@ export async function loadWeekBookings() {
     new Date(weekEnd + 'T12:00').toLocaleDateString(lang() === 'el' ? 'el-GR' : 'en-US',
       { month: 'short', day: 'numeric', year: 'numeric' });
   bookingsCalBox.innerHTML = '<div class="spinner"></div>';
+  const token = ++_bkFetchToken;
   const res = await api('GET', `/staff/api/bookings?from=${weekStart}&to=${weekEnd}`);
+  if (token !== _bkFetchToken) return; // superseded by a newer click
   if (res.status === 401) { location.href = '/staff/login'; return; }
   if (!res.ok) { bookingsCalBox.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
   let bks = (res.data || []).filter(b => b.status !== 'cancelled');
@@ -177,11 +188,14 @@ export async function loadWeekBookings() {
 }
 
 async function renderWeekCalendar(bks, weekStart) {
-  // Use cached shop config if available; otherwise fetch public config.
+  // main.js fetches /api/config/public on boot and caches the result on
+  // state.SHOP_CFG, so on the typical path no extra request is needed.
+  // Fall back to a fresh fetch only if it isn't populated yet (e.g. the
+  // boot request hasn't resolved by the time the user opens Week view).
   let cfg = state.SHOP_CFG;
   if (!cfg || !cfg.workingHours) {
     const cfgRes = await api('GET', '/api/config/public');
-    if (cfgRes.ok) cfg = cfgRes.data;
+    if (cfgRes.ok) { cfg = cfgRes.data; state.SHOP_CFG = cfg; }
   }
   let startMin = timeToMinutes(cfg.workingHours?.start || '09:00');
   let endMin   = timeToMinutes(cfg.workingHours?.end   || '20:00');
@@ -369,7 +383,9 @@ export async function loadMonthBookings() {
     { month: 'long', year: 'numeric' });
   document.getElementById('dayLbl').textContent = monthLabel;
   bookingsMonthBox.innerHTML = '<div class="spinner"></div>';
+  const token = ++_bkFetchToken;
   const res = await api('GET', `/staff/api/bookings?from=${fromIso}&to=${toIso}`);
+  if (token !== _bkFetchToken) return;
   if (res.status === 401) { location.href = '/staff/login'; return; }
   if (!res.ok) { bookingsMonthBox.innerHTML = '<p class="muted" style="color:var(--er)">Failed to load.</p>'; return; }
   let bks = res.data || [];

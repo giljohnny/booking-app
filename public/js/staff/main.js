@@ -58,12 +58,18 @@ document.addEventListener('DOMContentLoaded', () => {
     initNotificationBell();
   });
 
-  // ── Shop name in the header ──────────────────────────────────────────────
+  // ── Shop name + cached config in the header ─────────────────────────────
+  // We populate state.SHOP_CFG here so the bookings week/month views don't
+  // refire /api/config/public on every render (they were the major source of
+  // redundant network calls on tab switches).
   api('GET', '/api/config/public').then(r => {
-    if (r.ok && r.data && r.data.businessName) {
-      const bizEl = document.getElementById('bizTitle');
-      if (bizEl) bizEl.textContent = r.data.businessName.toUpperCase();
-      document.title = r.data.businessName + ' — Staff';
+    if (r.ok && r.data) {
+      state.SHOP_CFG = r.data;
+      if (r.data.businessName) {
+        const bizEl = document.getElementById('bizTitle');
+        if (bizEl) bizEl.textContent = r.data.businessName.toUpperCase();
+        document.title = r.data.businessName + ' — Staff';
+      }
     }
   });
 
@@ -255,5 +261,18 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshCount();
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(refreshCount, 60 * 1000);
+
+    // Pause polling when the tab is hidden — saves backend requests and CPU
+    // for staff who leave the dashboard open in a background tab. When the
+    // tab becomes visible again, refresh once immediately so the badge is
+    // current, then resume the regular interval.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      } else if (!pollTimer) {
+        refreshCount();
+        pollTimer = setInterval(refreshCount, 60 * 1000);
+      }
+    });
   }
 });

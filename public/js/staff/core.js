@@ -50,6 +50,15 @@ export function t(en, el) {
   return lang() === 'el' ? (el || en) : en;
 }
 
+// ── Placeholder-email detection ─────────────────────────────────────────────
+// Walk-in customers without a real email get a synthetic address so the
+// users.email UNIQUE constraint holds. The UI must never display these — they
+// look like fake/placeholder data and confuse staff. Mirrors db.isPlaceholderEmail.
+export function isPlaceholderEmail(email) {
+  if (!email) return true;
+  return /@walkin\.invalid$/i.test(email) || /@no-email\.local$/i.test(email);
+}
+
 // ── HTML / attribute escaping ────────────────────────────────────────────────
 export function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {

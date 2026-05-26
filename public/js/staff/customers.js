@@ -3,7 +3,7 @@
 // Now renders an A-Z "dictionary" with a sticky search box and a letter
 // jump-bar. The list is fetched once on tab open; filtering and grouping
 // happen entirely client-side so typing is instant.
-import { lang, api, escapeHtml, escapeAttr } from './core.js';
+import { lang, api, escapeHtml, escapeAttr, isPlaceholderEmail } from './core.js';
 
 // Cached full list (untouched after fetch). Filter/group derive from this.
 let _allCustomers = [];
@@ -50,12 +50,14 @@ function render(query) {
   if (!box) return;
 
   const q = (query || '').trim().toLowerCase();
-  // Filter
-  const filtered = !q ? _allCustomers : _allCustomers.filter(c =>
-    (c.name  && c.name.toLowerCase().includes(q))  ||
-    (c.email && c.email.toLowerCase().includes(q)) ||
-    (c.phone && String(c.phone).toLowerCase().includes(q))
-  );
+  // Filter — but skip placeholder walk-in emails in the search match so
+  // typing "walkin" doesn't surface every emailless customer.
+  const filtered = !q ? _allCustomers : _allCustomers.filter(c => {
+    const realEmail = c.email && !isPlaceholderEmail(c.email) ? c.email : '';
+    return (c.name  && c.name.toLowerCase().includes(q))  ||
+           (realEmail && realEmail.toLowerCase().includes(q)) ||
+           (c.phone && String(c.phone).toLowerCase().includes(q));
+  });
 
   if (!_allCustomers.length) {
     if (azBar) azBar.innerHTML = '';
@@ -116,9 +118,10 @@ function render(query) {
       const phoneHtml = c.phone
         ? `<div class="card-sub" style="margin-top:2px"><a href="tel:${escapeAttr(c.phone)}" style="color:var(--purple)">${escapeHtml(c.phone)}</a></div>`
         : '';
-      const emailHtml = c.email
+      const hasRealEmail = c.email && !isPlaceholderEmail(c.email);
+      const emailHtml = hasRealEmail
         ? `<div class="card-sub">${escapeHtml(c.email)}</div>`
-        : '';
+        : (!c.phone ? `<div class="card-sub" style="color:var(--mu);font-style:italic">${lang() === 'el' ? 'walk-in (χωρίς στοιχεία)' : 'walk-in (no contact)'}</div>` : '');
       return `<div class="card"><div class="card-row"><div>
         <div class="card-title">${escapeHtml(c.name || '—')}</div>
         ${emailHtml}${phoneHtml}</div>

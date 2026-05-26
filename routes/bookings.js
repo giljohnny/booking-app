@@ -6,7 +6,7 @@ const db = require('../lib/db');
 const email = require('../lib/email');
 const { requireUser } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
-const { computeSlots, findNextAvailable, triggerWaitlistForSlot } = require('../lib/slots');
+const { computeSlots, findNextAvailable, triggerWaitlistForSlot, todayInTz, addDaysInTz } = require('../lib/slots');
 const { isValidDate, isValidTime } = require('../lib/validators');
 
 const bookingLimiter = rateLimit({ bucket: 'booking', max: 20, windowMs: 5 * 60 * 1000 });
@@ -331,13 +331,35 @@ router.get('/staff', async (req, res) => {
     if (serviceId && staffList.length) {
       const [cfg, services, _schedules] = await Promise.all([req.getConfigCached(), req.getServicesCached(), db.getStaffSchedules(req.shopId)]);
       staffSchedules = _schedules || {};
-      const [nextResults, statsResults] = await Promise.all([
-        Promise.all(staffList.map(s => findNextAvailable(req.shopId, s.id, serviceId, 14, { cfg, services, staffSchedules }).catch(e => null))),
-        Promise.all(staffList.map(s => db.getStaffReviewStats(req.shopId, s.id).catch(() => ({ avg: null, count: 0 })))),
-      ]);
+
+      // Pre-fetch the 14-day booking window in ONE query and share it across
+      // all findNextAvailable() calls — previously each of those did 14
+      // sequential getBookingsByDate calls per stylist (6 staff × 14 days ≈
+      // 84 round-trips). Now it's a single range query for the whole window.
+      const tz = (cfg && cfg.timezone) || 'UTC';
+      const startIso = todayInTz(tz);
+      const endIso = addDaysInTz(startIso, 13, tz);
+      const rangeBookings = await db.getAllBookingsInRange(req.shopId, startIso, endIso);
+      const bookingsByDate = {};
+      for (const b of rangeBookings) {
+        if (!bookingsByDate[b.date]) bookingsByDate[b.date] = [];
+        bookingsByDate[b.date].push(b);
+      }
+
+      // Review stats: one bulk fetch instead of N queries. Group by staff_id
+      // in memory.
+      const allReviewStats = await db.getStaffReviewStatsBulk(req.shopId).catch(() => ({}));
+
+      const nextResults = await Promise.all(
+        staffList.map(s =>
+          findNextAvailable(req.shopId, s.id, serviceId, 14, {
+            cfg, services, staffSchedules, bookingsByDate,
+          }).catch(_e => null)
+        )
+      );
       staffList.forEach((s, i) => {
         nextAvailMap[s.id] = nextResults[i];
-        reviewStatsMap[s.id] = statsResults[i];
+        reviewStatsMap[s.id] = allReviewStats[s.id] || { avg: null, count: 0 };
       });
     }
     const safe = staffList.map(s => {

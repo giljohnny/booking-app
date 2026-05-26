@@ -1,5 +1,5 @@
 // Staff loyalty admin module
-import { api, escapeHtml, escapeAttr, toast, lang } from './core.js';
+import { api, escapeHtml, escapeAttr, toast, lang, isPlaceholderEmail } from './core.js';
 
 const TIER_KEYS   = ['bronze', 'silver', 'gold', 'vip'];
 const TIER_NAMES  = ['Bronze', 'Silver', 'Gold', 'VIP'];
@@ -65,8 +65,13 @@ export function initLoyaltyPane() {
   // Catalog save
   document.getElementById('ly_catSave').addEventListener('click', saveCatalog);
 
-  // Customer search
-  document.getElementById('ly_custSearch').addEventListener('input', renderCustomers);
+  // Customer search — debounce so a fast typist doesn't rebuild the table
+  // on every keystroke (the table can be a few hundred rows on busy shops).
+  let _custSearchTimer;
+  document.getElementById('ly_custSearch').addEventListener('input', () => {
+    clearTimeout(_custSearchTimer);
+    _custSearchTimer = setTimeout(renderCustomers, 80);
+  });
 
   // ── Redeem panel wiring ─────────────────────────────────────────
   initRedeemPanel();
@@ -262,7 +267,10 @@ function renderCustomers() {
   const container = document.getElementById('ly_custTable');
   let list = _customers;
   if (q.length >= 2) {
-    list = list.filter(c => (c.name && c.name.toLowerCase().includes(q)) || (c.email && c.email.toLowerCase().includes(q)));
+    list = list.filter(c => {
+      const realEmail = c.email && !isPlaceholderEmail(c.email) ? c.email : '';
+      return (c.name && c.name.toLowerCase().includes(q)) || (realEmail && realEmail.toLowerCase().includes(q));
+    });
   }
   if (!list.length) {
     container.innerHTML = '<p class="muted" style="padding:1rem;font-size:0.85rem">' + (lang() === 'el' ? 'Κανένα αποτέλεσμα.' : 'No results.') + '</p>';
@@ -278,8 +286,13 @@ function renderCustomers() {
       <th style="padding:0.4rem 0.5rem">Actions</th>
     </tr></thead>
     <tbody>
-    ${list.map(c => `<tr style="border-bottom:1px solid var(--line)">
-      <td style="padding:0.5rem">${escapeHtml(c.name || '—')}<br><span style="color:var(--mu);font-size:0.75rem">${escapeHtml(c.email || '')}</span></td>
+    ${list.map(c => {
+      const realEmail = c.email && !isPlaceholderEmail(c.email) ? c.email : '';
+      const subLine = realEmail
+        ? escapeHtml(realEmail)
+        : `<em>${lang() === 'el' ? 'walk-in' : 'walk-in'}</em>`;
+      return `<tr style="border-bottom:1px solid var(--line)">
+      <td style="padding:0.5rem">${escapeHtml(c.name || '—')}<br><span style="color:var(--mu);font-size:0.75rem">${subLine}</span></td>
       <td style="text-align:right;padding:0.5rem;font-family:var(--mono)">${c.exp.toLocaleString()}</td>
       <td style="text-align:right;padding:0.5rem;font-family:var(--mono);color:var(--purple)">${c.points.toLocaleString()}</td>
       <td style="padding:0.5rem"><span style="color:${escapeAttr(c.tier.color || '#aaa')};font-family:var(--mono);font-size:0.78rem;font-weight:600">${escapeHtml(c.tier.name)}</span></td>
@@ -297,7 +310,8 @@ function renderCustomers() {
           </div>` : ''}
         </div>
       </td>
-    </tr>`).join('')}
+    </tr>`;
+    }).join('')}
     </tbody>
   </table>`;
 

@@ -1,5 +1,5 @@
 // manual.js — manual booking form, customer search, pre-fill support.
-import { state, lang, api, toast, escapeHtml, escapeAttr, todayIso } from './core.js';
+import { state, lang, api, toast, escapeHtml, escapeAttr, todayIso, isPlaceholderEmail } from './core.js';
 
 let mbInited = false;
 let _mbCustomers = [];
@@ -23,17 +23,27 @@ export function initManualTab() {
         const q = nameInp.value.trim().toLowerCase();
         if (q.length < 2) { suggestBox.style.display = 'none'; return; }
         _mbSuggestDebounce = setTimeout(() => {
-          const matches = _mbCustomers.filter(c =>
-            (c.name  && c.name.toLowerCase().includes(q)) ||
-            (c.email && c.email.toLowerCase().includes(q))
-          ).slice(0, 8);
+          const matches = _mbCustomers.filter(c => {
+            const realEmail = c.email && !isPlaceholderEmail(c.email) ? c.email : '';
+            return (c.name  && c.name.toLowerCase().includes(q)) ||
+                   (realEmail && realEmail.toLowerCase().includes(q));
+          }).slice(0, 8);
           if (!matches.length) { suggestBox.style.display = 'none'; return; }
-          suggestBox.innerHTML = matches.map(c => `
+          suggestBox.innerHTML = matches.map(c => {
+            // Never prefill / display the synthetic walk-in email — it's not a
+            // real address. Keep the field blank when the customer doesn't have one.
+            const realEmail = c.email && !isPlaceholderEmail(c.email) ? c.email : '';
+            const subParts = [];
+            if (realEmail) subParts.push(escapeHtml(realEmail));
+            if (c.phone)   subParts.push(escapeHtml(c.phone));
+            if (!subParts.length) subParts.push(lang() === 'el' ? 'walk-in' : 'walk-in');
+            return `
             <div class="mb-suggest-item" style="padding:0.55rem 0.8rem;cursor:pointer;border-bottom:1px solid var(--line);font-size:0.88rem"
-                 data-name="${escapeAttr(c.name)}" data-email="${escapeAttr(c.email || '')}" data-phone="${escapeAttr(c.phone || '')}">
+                 data-name="${escapeAttr(c.name)}" data-email="${escapeAttr(realEmail)}" data-phone="${escapeAttr(c.phone || '')}">
               <div style="font-family:var(--serif)">${escapeHtml(c.name)}</div>
-              <div style="font-family:var(--mono);font-size:0.72rem;color:var(--mu)">${escapeHtml(c.email || '')}${c.phone ? ' · ' + escapeHtml(c.phone) : ''}</div>
-            </div>`).join('');
+              <div style="font-family:var(--mono);font-size:0.72rem;color:var(--mu)">${subParts.join(' · ')}</div>
+            </div>`;
+          }).join('');
           suggestBox.style.display = 'block';
           suggestBox.querySelectorAll('.mb-suggest-item').forEach(item => {
             item.addEventListener('click', () => {
