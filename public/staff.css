@@ -1355,45 +1355,28 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
    Re-skins the staff admin into a HUD/cockpit aesthetic without changing
    any markup or JS.
    ══════════════════════════════════════════════════════════════════════ */
+/* The "spaceship" tokens are aliases of the canonical palette in app.css.
+   This means the staff overlay below inherits the theme switch for free:
+   when :root[data-theme="dark"] flips --paper / --ink / --cardBg etc.
+   in app.css, every `.pane .foo` rule that reads var(--sp-*) flips with
+   it. No separate dark/light declarations to keep in sync. */
 :root {
-  --sp-ink: #0A0A0D;
-  --sp-ink-2: #101015;
-  --sp-ink-3: #16161D;
-  --sp-ink-4: #1E1E27;
-  --sp-foam: #F5F5F2;
-  --sp-foam-d: #C4C4CD;
-  --sp-aegean: #7CD4D4;
-  --sp-aegean-dim: #4FB3B3;
-  --sp-aegean-glow: rgba(124,212,212,.20);
-  --sp-mu: #7E8896;
-  --sp-mu-d: #6A6A76;
-  --sp-line: rgba(124,212,212,.14);
-  --sp-line-2: rgba(245,245,242,.06);
-  --sp-ok: #5CE6A1;
-  --sp-warn: #F2C265;
-  --sp-er: #FF6B6B;
-}
-
-/* ── Light theme: re-map every --sp-* token to a paper-friendly value.
-   Every `.pane .foo` override above keeps working — only the values
-   it pulls from these tokens change, so the staff UI flips clean. ── */
-:root[data-theme="light"] {
-  --sp-ink:        #fafaf7;
-  --sp-ink-2:      #ffffff;
-  --sp-ink-3:      #f5f5f2;
-  --sp-ink-4:      #ececea;
-  --sp-foam:       #0a0a0d;
-  --sp-foam-d:     #2a2a32;
-  --sp-aegean:     #2D8F8F;
-  --sp-aegean-dim: #1F6A6A;
-  --sp-aegean-glow:rgba(45,143,143,0.16);
-  --sp-mu:         #6a6a76;
-  --sp-mu-d:       #8e8e98;
-  --sp-line:       rgba(10,10,13,0.08);
-  --sp-line-2:     rgba(10,10,13,0.04);
-  --sp-ok:         #1d7f3e;
-  --sp-warn:       #b8860b;
-  --sp-er:         #b3261e;
+  --sp-ink:        var(--paper);      /* page background */
+  --sp-ink-2:      var(--cardBg);     /* raised surface */
+  --sp-ink-3:      var(--paperDp);    /* inset surface */
+  --sp-ink-4:      var(--paperDp);    /* further inset (same scale) */
+  --sp-foam:       var(--ink);        /* main text */
+  --sp-foam-d:     var(--inkSoft);    /* dimmer text */
+  --sp-aegean:     var(--purple);     /* accent */
+  --sp-aegean-dim: var(--purpleDk);   /* accent darker */
+  --sp-aegean-glow: var(--purpleSoft);
+  --sp-mu:         var(--mu);
+  --sp-mu-d:       var(--mu2);
+  --sp-line:       var(--line);
+  --sp-line-2:     var(--line);
+  --sp-ok:         var(--ok);
+  --sp-warn:       var(--warn);
+  --sp-er:         var(--er);
 }
 
 /* ── Shell base ────────────────────────────────────────────────────── */
