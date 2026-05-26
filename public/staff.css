@@ -1290,7 +1290,11 @@ body { background: var(--sp-ink); }
   mix-blend-mode: screen;
   pointer-events: none; z-index: 0;
 }
-.pane > * { position: relative; z-index: 1; }
+/* Lift pane content above the scanline overlay, but exclude modal
+   backdrops — they need to keep position: fixed (declared on
+   .cal-modal-bg) so they appear as centered overlays, not as inline
+   content at the bottom of the pane. */
+.pane > *:not(.cal-modal-bg) { position: relative; z-index: 1; }
 .pane h1, .pane h2, .pane h3, .pane h4, .pane .h2 { color: var(--sp-foam) !important; }
 .pane .muted { color: var(--sp-mu) !important; }
 
