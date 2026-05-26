@@ -1377,25 +1377,9 @@ body { background: var(--sp-ink); }
   border-radius: 50%; background: var(--sp-aegean);
   box-shadow: 0 0 8px var(--sp-aegean);
   margin-right: 8px; vertical-align: middle;
-  animation: sp-pulse 1.6s infinite;
 }
-/* Radar sweep arc — pure pseudo-element, sits behind value */
-.pane .ov-kpi.featured > .ov-v::after {
-  content: '';
-  position: absolute;
-  right: -60px; bottom: -60px;
-  width: 190px; height: 190px;
-  background:
-    radial-gradient(circle at center, transparent 26%, rgba(124,212,212,.10) 27%, transparent 29%),
-    radial-gradient(circle at center, transparent 48%, rgba(124,212,212,.08) 49%, transparent 51%),
-    radial-gradient(circle at center, transparent 68%, rgba(124,212,212,.06) 69%, transparent 71%),
-    conic-gradient(from 0deg, rgba(124,212,212,.55), rgba(124,212,212,0) 25%, transparent 100%);
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: .55;
-  animation: sp-sweep 5.5s linear infinite;
-  z-index: 0;
-}
+/* (Removed: rotating radar-sweep pseudo-element. Was a 190×190px conic
+   gradient repainting every frame for the spaceship effect.) */
 .pane .ov-kpi.featured .ov-v,
 .pane .ov-kpi.featured .ov-d,
 .pane .ov-kpi.featured .ov-k { position: relative; z-index: 1; }
@@ -1418,7 +1402,6 @@ body { background: var(--sp-ink); }
   content: ''; width: 6px; height: 6px; border-radius: 50%;
   background: var(--sp-aegean);
   box-shadow: 0 0 6px var(--sp-aegean);
-  animation: sp-pulse 1.6s infinite;
 }
 .pane .ov-card-head .btn-link {
   color: var(--sp-aegean) !important;
@@ -1605,7 +1588,6 @@ body { background: var(--sp-ink); }
   background: var(--sp-aegean);
   box-shadow: 0 0 8px var(--sp-aegean);
   opacity: 1;
-  animation: sp-pulse 1.8s infinite;
 }
 
 /* ── Services rows ──────────────────────────────────────────────── */
@@ -1677,15 +1659,8 @@ body { background: var(--sp-ink); }
     linear-gradient(90deg, rgba(124,212,212,.04) 1px, transparent 1px) !important;
   background-size: 24px 24px !important;
 }
-.pane .rdm-viewport::before {
-  content: '';
-  position: absolute; left: 8%; right: 8%; height: 2px;
-  background: linear-gradient(90deg, transparent, var(--sp-aegean), transparent);
-  box-shadow: 0 0 14px var(--sp-aegean);
-  animation: sp-scanline 2.6s ease-in-out infinite;
-  pointer-events: none;
-  z-index: 2;
-}
+/* (Removed: animated scanline overlay on the QR viewport. The dashed
+   focus square below is kept as a static aiming guide.) */
 .pane .rdm-viewport::after {
   content: '';
   position: absolute;
@@ -1832,49 +1807,6 @@ body { background: var(--sp-ink); }
 .pane #tierRows {
   background: transparent !important;
 }
-
-/* ── Animations ────────────────────────────────────────────────── */
-@keyframes sp-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50%      { opacity: .45; transform: scale(.8); }
-}
-@keyframes sp-sweep {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-@keyframes sp-scanline {
-  0%, 100% { top: 6%; }
-  50%      { top: 92%; }
-}
-@keyframes sp-flash-in {
-  0%   { opacity: 0; transform: translateY(4px); filter: blur(2px); }
-  100% { opacity: 1; transform: none;            filter: blur(0); }
-}
-@keyframes sp-lock-in {
-  0%   { box-shadow: 0 0 0 2px var(--sp-aegean), 0 0 18px var(--sp-aegean); border-color: var(--sp-aegean); }
-  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 transparent; }
-}
-@keyframes sp-tick-glow {
-  0%, 100% { text-shadow: none; }
-  50%      { text-shadow: 0 0 14px var(--sp-aegean-glow); }
-}
-
-/* Newly-rendered list rows fade in */
-.pane .bk-row, .pane .wl-row, .pane .rv-staff-card {
-  animation: sp-flash-in .35s ease-out both;
-}
-
-/* Locked-in field glow (JS adds .sp-locked when user commits) */
-.pane .field.sp-locked input,
-.pane .field.sp-locked select,
-.pane .field.sp-locked textarea {
-  border-color: var(--sp-aegean) !important;
-  animation: sp-lock-in .65s ease-out;
-}
-
-/* Animated number reveal (JS adds .sp-tick on first paint of a value) */
-.pane .ov-v.sp-tick { animation: sp-tick-glow .9s ease-out; }
-.pane .stat-num.sp-tick { animation: sp-tick-glow .9s ease-out; }
 
 /* ── Reduce motion ─────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
