@@ -87,13 +87,13 @@ async function fetchAnalytics(fromDate, toDate) {
     const maxRev = staffArr.length ? staffArr[0].revenue : 1;
     document.getElementById('an_staffCards').innerHTML = staffArr.length ? staffArr.map(s => {
       const pct = maxRev > 0 ? Math.round(s.revenue/maxRev*100) : 0;
-      return `<div style="background:var(--w);border:1px solid var(--bo);border-radius:10px;padding:.7rem .9rem;margin-bottom:.4rem">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem">
-          <span style="font-weight:500;font-size:0.92rem">${escapeHtml(s.name)}</span>
-          <span style="font-family:var(--serif);font-size:1.15rem;color:var(--blue)">€${s.revenue.toFixed(0)}</span>
+      return `<div class="an-stf-card">
+        <div class="an-stf-row">
+          <span class="an-stf-name">${escapeHtml(s.name)}</span>
+          <span class="an-stf-rev">€${s.revenue.toFixed(0)}</span>
         </div>
-        <div style="height:5px;background:var(--cr);border-radius:3px"><div style="height:100%;width:${pct}%;background:var(--blue);border-radius:3px"></div></div>
-        <div style="font-size:.72rem;color:var(--mu);margin-top:.25rem">${s.bookings} ${lang()==='el'?'κρατ.':', '}  ✓${s.completed} ✗${s.cancelled}</div>
+        <div class="an-stf-bar"><div class="an-stf-bar-fill" style="width:${pct}%"></div></div>
+        <div class="an-stf-meta">${s.bookings} ${lang()==='el'?'κρατ.':'bookings'} · ✓${s.completed} · ✗${s.cancelled}</div>
       </div>`;
     }).join('') : '<p class="muted">No data yet.</p>';
   } else {
@@ -140,7 +140,29 @@ async function fetchAnalytics(fromDate, toDate) {
     </div>`;
 
   // ── Weekly chart ───────────────────────────────────────────────────────
+  const canvas = document.getElementById('an_chart');
+  if (canvas) canvas._weeks = d.weeks || [];
   drawChart(d.weeks || []);
+}
+
+// Redraw the chart whenever the theme attribute on <html> changes so its
+// colors track the current palette. Idempotent — installs once.
+(function installThemeRedraw() {
+  if (window._anChartThemeWatcher) return;
+  window._anChartThemeWatcher = true;
+  const mo = new MutationObserver(() => {
+    const c = document.getElementById('an_chart');
+    if (c && Array.isArray(c._weeks)) drawChart(c._weeks);
+  });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+
+// Read a CSS custom property off the document root with a fallback.
+function cssVar(name, fallback) {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  } catch (e) { return fallback; }
 }
 
 function drawChart(weeks) {
@@ -156,9 +178,18 @@ function drawChart(weeks) {
   const pad = { top: 30, right: 12, bottom: 44, left: 52 };
   const cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
   let maxV = weeks.reduce((m,w) => Math.max(m, (w.completedRev||0)+(w.confirmedRev||0), w.rev||0), 1);
+  // Resolve theme colors at draw time so the chart adapts to light/dark.
+  const isDark    = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridCol   = isDark ? 'rgba(245,245,242,0.08)' : 'rgba(10,10,13,0.08)';
+  const axisCol   = cssVar('--mu', '#6a6a76');
+  const labelCol  = cssVar('--ink', '#0a0a0d');
+  const doneCol   = isDark ? '#7CD4D4' : '#2D8F8F';                 // aegean
+  const fcstFill  = isDark ? 'rgba(124,212,212,0.28)' : 'rgba(45,143,143,0.35)';
+  const fcstLine  = isDark ? 'rgba(124,212,212,0.7)'  : 'rgba(45,143,143,0.75)';
+  const okSolid   = isDark ? '#5CE6A1' : '#1d7f3e';                 // "completed" bar
   // grid lines
-  ctx.strokeStyle = 'rgba(28,20,50,0.08)';
-  ctx.fillStyle   = '#807a90';
+  ctx.strokeStyle = gridCol;
+  ctx.fillStyle   = axisCol;
   ctx.font        = '10px Geist Mono, monospace';
   ctx.textAlign   = 'right';
   for (let gi = 0; gi <= 4; gi++) {
@@ -169,11 +200,12 @@ function drawChart(weeks) {
   // legend
   const anySplit = weeks.some(w => w.completedRev != null || w.confirmedRev != null);
   if (anySplit) {
-    ctx.fillStyle = '#5b7a3e'; ctx.fillRect(pad.left, 14-9, 12, 10);
-    ctx.fillStyle = '#3d3850'; ctx.fillText(lang()==='el'?'Ολοκληρωμένα (έσοδα)':'Completed (accrued)', pad.left+18, 14);
-    ctx.fillStyle = 'rgba(45,143,143,0.5)'; ctx.fillRect(pad.left+180, 14-9, 12, 10);
-    ctx.strokeStyle = 'rgba(45,143,143,0.85)'; ctx.strokeRect(pad.left+180.5, 14-9+0.5, 11, 9);
-    ctx.fillStyle = '#3d3850'; ctx.fillText(lang()==='el'?'Επιβεβ. (πρόβλεψη)':'Confirmed (forecast)', pad.left+180+18, 14);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = okSolid; ctx.fillRect(pad.left, 14-9, 12, 10);
+    ctx.fillStyle = labelCol; ctx.fillText(lang()==='el'?'Ολοκληρωμένα (έσοδα)':'Completed (accrued)', pad.left+18, 14);
+    ctx.fillStyle = fcstFill; ctx.fillRect(pad.left+180, 14-9, 12, 10);
+    ctx.strokeStyle = fcstLine; ctx.strokeRect(pad.left+180.5, 14-9+0.5, 11, 9);
+    ctx.fillStyle = labelCol; ctx.fillText(lang()==='el'?'Επιβεβ. (πρόβλεψη)':'Confirmed (forecast)', pad.left+180+18, 14);
   }
   const barW = Math.max(6, cw / weeks.length - 6);
   canvas._bars = [];
@@ -185,16 +217,16 @@ function drawChart(weeks) {
       const doneH = ch * (done / maxV);
       const fcstH = ch * (fcst / maxV);
       const baseY = pad.top + ch;
-      if (doneH > 0) { ctx.fillStyle = '#5b7a3e'; ctx.fillRect(bx, baseY - doneH, barW, doneH); }
-      if (fcstH > 0) { ctx.fillStyle = 'rgba(45,143,143,0.5)'; ctx.fillRect(bx, baseY - doneH - fcstH, barW, fcstH); ctx.strokeStyle = 'rgba(45,143,143,0.85)'; ctx.strokeRect(bx+0.5, baseY - doneH - fcstH + 0.5, barW-1, fcstH-1); }
+      if (doneH > 0) { ctx.fillStyle = okSolid; ctx.fillRect(bx, baseY - doneH, barW, doneH); }
+      if (fcstH > 0) { ctx.fillStyle = fcstFill; ctx.fillRect(bx, baseY - doneH - fcstH, barW, fcstH); ctx.strokeStyle = fcstLine; ctx.strokeRect(bx+0.5, baseY - doneH - fcstH + 0.5, barW-1, fcstH-1); }
       canvas._bars.push({ x:bx, y:baseY - doneH - fcstH, w:barW, h:doneH+fcstH, data:w, done, fcst });
     } else {
       const bh = ch * ((w.rev||0) / maxV);
       const by = pad.top + ch - bh;
-      ctx.fillStyle = 'rgba(45,143,143,0.65)'; ctx.fillRect(bx, by, barW, bh);
+      ctx.fillStyle = doneCol; ctx.fillRect(bx, by, barW, bh);
       canvas._bars.push({ x:bx, y:by, w:barW, h:bh, data:w });
     }
-    ctx.fillStyle = '#807a90'; ctx.font = '9px Geist Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = axisCol; ctx.font = '9px Geist Mono, monospace'; ctx.textAlign = 'center';
     if (i % 2 === 0 || weeks.length <= 8) ctx.fillText(w.label, bx+barW/2, pad.top+ch+16);
   });
   // tooltip

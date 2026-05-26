@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sel.style.display = '';
     api('GET', '/staff/api/staff-list').then(r => {
       if (!r.ok || !Array.isArray(r.data)) return;
-      const allLabel = lang() === 'el' ? 'Όλοι οι stylists' : 'All stylists';
+      const allLabel = lang() === 'el' ? 'Όλο το προσωπικό' : 'All staff';
       sel.innerHTML = `<option value="">${allLabel}</option>` +
         r.data.map(s => `<option value="${escapeAttr(s.id)}">${escapeHtml(s.name)}</option>`).join('');
     });

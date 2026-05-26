@@ -6,6 +6,18 @@
 // personal stats.
 import { lang, api, escapeHtml } from './core.js';
 
+// Arc length for the semicircle path used in the speedometer gauge.
+// path = "M22 110 A78 78 0 0 1 178 110" → π * r = π * 78 ≈ 245.04
+const GAUGE_ARC_LEN = 245;
+
+function updateGauge(avg) {
+  const arc = document.getElementById('rv_gauge_arc');
+  if (!arc) return;
+  const ratio  = avg == null ? 0 : Math.max(0, Math.min(1, avg / 5));
+  const offset = GAUGE_ARC_LEN * (1 - ratio);
+  arc.setAttribute('stroke-dashoffset', String(offset.toFixed(2)));
+}
+
 export async function loadReviewsOverview() {
   const shopDist  = document.getElementById('rv_shopDist');
   const staffBox  = document.getElementById('rv_staffCards');
@@ -26,6 +38,7 @@ export async function loadReviewsOverview() {
   if (d.scope === 'self') {
     if (avgEl)   avgEl.textContent   = d.stats?.avg != null ? d.stats.avg.toFixed(2) : '—';
     if (countEl) countEl.textContent = d.stats?.count || 0;
+    updateGauge(d.stats?.avg);
     if (shopDist) shopDist.innerHTML = renderDistribution(d.stats?.distribution || [0,0,0,0,0], d.stats?.count || 0);
     if (staffBox) staffBox.innerHTML = `<p class="muted">${lang()==='el'?'Δεν υπάρχει συγκεντρωτική προβολή.':'No shop-wide view available.'}</p>`;
     return;
@@ -34,6 +47,7 @@ export async function loadReviewsOverview() {
   // Admin (shop) scope.
   if (avgEl)   avgEl.textContent   = d.shopAvg != null ? d.shopAvg.toFixed(2) : '—';
   if (countEl) countEl.textContent = d.shopCount || 0;
+  updateGauge(d.shopAvg);
   if (shopDist) shopDist.innerHTML = renderDistribution(d.shopDistribution || [0,0,0,0,0], d.shopCount || 0);
 
   const perStaff = Array.isArray(d.perStaff) ? d.perStaff : [];

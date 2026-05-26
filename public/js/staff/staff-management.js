@@ -32,7 +32,7 @@ export async function loadStaffPane() {
 function renderStaffPane() {
   const box = document.getElementById('stfList');
   if (!state.STAFFLIST.length) {
-    box.innerHTML = `<p class="muted">${lang() === 'el' ? 'Δεν υπάρχουν stylists.' : 'No staff members.'}</p>`;
+    box.innerHTML = `<p class="muted">${lang() === 'el' ? 'Δεν υπάρχει προσωπικό.' : 'No staff members.'}</p>`;
     return;
   }
   const shopDays  = state.SHOP_CFG.workingDays || [1,2,3,4,5,6];

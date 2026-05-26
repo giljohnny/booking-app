@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="/js/theme.js"></script>
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/staff.css">
 </head>
@@ -54,6 +55,7 @@
         </div>
         <div id="notifList" class="notif-list"></div>
       </div>
+      <span data-theme-host></span>
       <button class="lang-btn" id="langToggle" aria-label="Switch language"></button>
       <a href="#" id="changeKeyLink" style="color:rgba(255,255,255,0.7);font-size:0.8rem" data-en="Change Key" data-el="Αλλαγή Κλειδιού">Change Key</a>
       <a href="/staff/logout" style="color:rgba(255,255,255,0.7);font-size:0.8rem" data-en="Sign Out" data-el="Έξοδος">Sign Out</a>
@@ -68,7 +70,7 @@
     <button class="staff-tab" data-pane="manual" data-en="+ Manual Book" data-el="+ Χειρ. Κράτηση"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span><span class="stf-label">+ Manual Book</span><span class="stf-badge" id="stf-badge-manual">0</span></button>
     <div class="stf-section" data-en="Shop" data-el="Κατάστημα">Shop</div>
     <button class="staff-tab adm" data-pane="services" data-en="Services" data-el="Υπηρεσίες"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="13" y2="18"/></svg></span><span class="stf-label">Services</span><span class="stf-badge" id="stf-badge-services">0</span></button>
-    <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Stylists"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M17 11l2 2 4-4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg></span><span class="stf-label">Staff</span><span class="stf-badge" id="stf-badge-staff">0</span></button>
+    <button class="staff-tab adm" data-pane="staff" data-en="Staff" data-el="Προσωπικό"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M17 11l2 2 4-4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg></span><span class="stf-label">Staff</span><span class="stf-badge" id="stf-badge-staff">0</span></button>
     <button class="staff-tab" data-pane="customers" data-en="Customers" data-el="Πελάτες"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/></svg></span><span class="stf-label">Customers</span><span class="stf-badge" id="stf-badge-customers">0</span></button>
     <button class="staff-tab adm" data-pane="reviews" data-en="Reviews" data-el="Κριτικές"><span class="stf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9 17 14 19 22 12 18 5 22 7 14 2 9 9 9"/></svg></span><span class="stf-label">Reviews</span><span class="stf-badge" id="stf-badge-reviews">0</span></button>
     <div class="stf-section" data-en="Growth" data-el="Ανάπτυξη">Growth</div>
@@ -147,7 +149,7 @@
         <!-- Admin-only: filter the calendar to a single stylist. Hidden for
              non-admins (they already only see their own bookings server-side). -->
         <select id="staffFilter" class="staff-filter" style="display:none">
-          <option value="" data-en="All stylists" data-el="Όλοι οι stylists">All stylists</option>
+          <option value="" data-en="All staff" data-el="Όλο το προσωπικό">All staff</option>
         </select>
       </div>
       <div class="day-lbl" id="dayLbl"></div>
@@ -190,7 +192,7 @@
         <h3 id="rsModalTitle" data-en="Reschedule appointment" data-el="Αλλαγή ώρας">Reschedule appointment</h3>
         <p class="muted" id="rsModalSummary" style="font-size:0.82rem;margin-bottom:0.8rem">—</p>
         <div class="field">
-          <label data-en="Stylist" data-el="Stylist">Stylist</label>
+          <label data-en="Staff" data-el="Προσωπικό">Staff</label>
           <select id="rsStaff"></select>
         </div>
         <div class="field">
@@ -201,7 +203,7 @@
           <label data-en="Time" data-el="Ώρα">Time</label>
           <div id="rsSlots" style="display:flex;flex-wrap:wrap;gap:0.3rem;max-height:180px;overflow-y:auto;padding:0.3rem;border:1px solid var(--line);background:var(--paperDp)">
             <p class="muted" style="font-size:0.78rem;width:100%;text-align:center;padding:0.6rem"
-               data-en="— pick stylist & date —" data-el="— επιλέξτε stylist & ημερομηνία —">— pick stylist & date —</p>
+               data-en="— pick staff & date —" data-el="— επιλέξτε προσωπικό & ημερομηνία —">— pick staff & date —</p>
           </div>
         </div>
         <div id="rsErr" class="banner banner-err" style="display:none;margin-top:0.6rem"></div>
@@ -241,7 +243,7 @@
         <select id="mb_svc"></select>
       </div>
       <div class="field">
-        <label data-en="Stylist" data-el="Stylist">Stylist</label>
+        <label data-en="Staff" data-el="Προσωπικό">Staff</label>
         <select id="mb_stf"></select>
       </div>
       <div class="field">
@@ -250,7 +252,7 @@
       </div>
       <div class="field">
         <label data-en="Time" data-el="Ώρα">Time</label>
-        <select id="mb_time"><option value="" data-en="— pick date & stylist first —" data-el="— επιλέξτε ημ/νία & stylist —">— pick date & stylist first —</option></select>
+        <select id="mb_time"><option value="" data-en="— pick date & staff first —" data-el="— επιλέξτε ημ/νία & προσωπικό —">— pick date & staff first —</option></select>
       </div>
       <div class="field">
         <label data-en="Notes (optional)" data-el="Σημειώσεις (προαιρετικό)">Notes (optional)</label>
@@ -293,8 +295,8 @@
 
   <!-- ── STAFF PANE ────────────────────────────────────────────────────── -->
   <section class="pane" id="pane-staff" style="display:none">
-    <h3 class="h2" style="margin-bottom:1rem" data-en="Staff Management" data-el="Διαχείριση Stylists">Staff Management</h3>
-    <p class="muted" style="margin-bottom:1rem" data-en="Manage schedules, service assignments, and view stats for each staff member." data-el="Διαχειριστείτε ωράρια, υπηρεσίες και στατιστικά κάθε stylist.">Manage schedules, service assignments, and view stats for each staff member.</p>
+    <h3 class="h2" style="margin-bottom:1rem" data-en="Staff Management" data-el="Διαχείριση Προσωπικού">Staff Management</h3>
+    <p class="muted" style="margin-bottom:1rem" data-en="Manage schedules, service assignments, and view stats for each staff member." data-el="Διαχειριστείτε ωράρια, υπηρεσίες και στατιστικά κάθε υπαλλήλου.">Manage schedules, service assignments, and view stats for each staff member.</p>
     <div id="stfList"></div>
     <button class="btn" id="saveStfBtn" style="margin-top:1rem;max-width:280px" data-en="Save All Changes" data-el="Αποθήκευση Αλλαγών">Save All Changes</button>
   </section>
@@ -322,10 +324,39 @@
        data-el="Μόνο συγκεντρωτικές βαθμολογίες — χωρίς κείμενο σχολίων.">
       Aggregate ratings only — no comment text shown here.</p>
 
-    <!-- Shop-wide summary -->
-    <div class="stat-grid">
-      <div class="stat-card"><div class="stat-num" id="rv_shopAvg">—</div><div class="stat-lbl" data-en="Avg Rating" data-el="Μ.Ο. Βαθμολογίας">Avg Rating</div></div>
-      <div class="stat-card"><div class="stat-num" id="rv_shopCount">—</div><div class="stat-lbl" data-en="Total Reviews" data-el="Σύνολο Κριτικών">Total Reviews</div></div>
+    <!-- Shop-wide summary: speedometer for avg + count card -->
+    <div class="rv-summary">
+      <div class="rv-gauge-card">
+        <svg class="rv-gauge" viewBox="0 0 200 130" aria-hidden="true">
+          <defs>
+            <linearGradient id="rvGaugeGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%"   stop-color="#e74c3c"/>
+              <stop offset="50%"  stop-color="#f1c40f"/>
+              <stop offset="100%" stop-color="#27ae60"/>
+            </linearGradient>
+          </defs>
+          <!-- background arc -->
+          <path d="M22 110 A78 78 0 0 1 178 110" fill="none"
+                stroke="var(--gaugeTrack,#ececec)" stroke-width="16" stroke-linecap="round"/>
+          <!-- foreground arc -->
+          <path id="rv_gauge_arc" d="M22 110 A78 78 0 0 1 178 110" fill="none"
+                stroke="url(#rvGaugeGrad)" stroke-width="16" stroke-linecap="round"
+                stroke-dasharray="245" stroke-dashoffset="245"
+                style="transition:stroke-dashoffset .8s ease"/>
+          <!-- tick labels -->
+          <text x="22"  y="128" class="rv-gauge-tick">0</text>
+          <text x="100" y="34"  class="rv-gauge-tick" text-anchor="middle">★</text>
+          <text x="178" y="128" class="rv-gauge-tick" text-anchor="end">5</text>
+        </svg>
+        <div class="rv-gauge-readout">
+          <div class="rv-gauge-val" id="rv_shopAvg">—</div>
+          <div class="rv-gauge-lbl" data-en="Avg Rating" data-el="Μ.Ο. Βαθμολογίας">Avg Rating</div>
+        </div>
+      </div>
+      <div class="stat-card rv-count-card">
+        <div class="stat-num" id="rv_shopCount">—</div>
+        <div class="stat-lbl" data-en="Total Reviews" data-el="Σύνολο Κριτικών">Total Reviews</div>
+      </div>
     </div>
 
     <!-- Shop-wide star distribution -->
@@ -335,7 +366,7 @@
 
     <!-- Per-staff breakdown -->
     <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem"
-        data-en="By Staff Member" data-el="Ανά Stylist">By Staff Member</h4>
+        data-en="By Staff Member" data-el="Ανά Υπάλληλο">By Staff Member</h4>
     <div id="rv_staffCards"><div class="spinner"></div></div>
   </section>
 
@@ -513,7 +544,7 @@
           data-en="Locations" data-el="Τοποθεσίες">Locations</h4>
       <p class="muted" style="font-size:0.78rem;margin-bottom:0.8rem"
          data-en="Add branches or rooms. Staff get assigned a default location in their profile."
-         data-el="Προσθέστε υποκαταστήματα ή χώρους. Οι stylists λαμβάνουν προεπιλεγμένη τοποθεσία στο προφίλ τους.">
+         data-el="Προσθέστε υποκαταστήματα ή χώρους. Το προσωπικό λαμβάνει προεπιλεγμένη τοποθεσία στο προφίλ του.">
         Add branches or rooms. Staff get assigned a default location in their profile.</p>
       <div id="locList"><p class="muted" style="font-size:0.85rem">…</p></div>
       <div style="display:flex;gap:0.5rem;margin-top:0.8rem;flex-wrap:wrap">
@@ -793,35 +824,49 @@
       <div id="an_myDist"></div>
     </div>
 
-    <!-- Source breakdown -->
-    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin:.8rem 0 .5rem" data-en="Booking Source" data-el="Πηγή Κράτησης">Booking Source</h4>
-    <div id="an_source" style="margin-bottom:1rem"></div>
+    <!-- Two-column layout on desktop: each .an-block is one column.
+         Stacks to one column under 880px (.an-grid media query). -->
+    <div class="an-grid">
+      <!-- Source breakdown -->
+      <div class="an-block">
+        <h4 class="an-h" data-en="Booking Source" data-el="Πηγή Κράτησης">Booking Source</h4>
+        <div id="an_source"></div>
+      </div>
 
-    <!-- Per-staff breakdown — admin sees all stylists; self-scope hides this -->
-    <div id="an_staffSection">
-      <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Revenue by Stylist" data-el="Έσοδα ανά Stylist">Revenue by Stylist</h4>
-      <div id="an_staffCards" style="margin-bottom:1rem"></div>
+      <!-- Per-staff breakdown — admin sees all staff; self-scope hides this -->
+      <div class="an-block" id="an_staffSection">
+        <h4 class="an-h" data-en="Revenue by Staff" data-el="Έσοδα ανά Υπάλληλο">Revenue by Staff</h4>
+        <div id="an_staffCards"></div>
+      </div>
+
+      <!-- Per-service breakdown -->
+      <div class="an-block">
+        <h4 class="an-h" data-en="Popular Services" data-el="Δημοφιλείς Υπηρεσίες">Popular Services</h4>
+        <div id="an_svcCards"></div>
+      </div>
+
+      <!-- Top customers (self-scope: "your regulars"; admin: shop-wide top) -->
+      <div class="an-block">
+        <h4 class="an-h" id="an_custTitle" data-en="Top Customers" data-el="Κορυφαίοι πελάτες">Top Customers</h4>
+        <div id="an_topCust"></div>
+      </div>
+
+      <!-- Busiest day/hour -->
+      <div class="an-block">
+        <h4 class="an-h" data-en="Busiest Day & Hour" data-el="Πιο πολυσύχναστη μέρα & ώρα">Busiest Day & Hour</h4>
+        <div id="an_busy"></div>
+      </div>
+
+      <!-- Weekly chart — span both columns since it's wide -->
+      <div class="an-block an-block-wide">
+        <h4 class="an-h" data-en="Weekly Revenue" data-el="Εβδομαδιαία Έσοδα">Weekly Revenue</h4>
+        <div class="an-chart-wrap">
+          <canvas id="an_chart" style="width:100%;height:220px;display:block"></canvas>
+          <div id="an_tooltip" style="display:none;position:absolute;background:var(--tx);color:var(--w);padding:6px 10px;border-radius:6px;font-size:0.75rem;pointer-events:none;z-index:9;line-height:1.4"></div>
+        </div>
+        <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Hover/tap bars for details. Green = completed (accrued), purple = confirmed (forecast)." data-el="Hover/πατήστε ράβδους για λεπτομέρειες. Πράσινο = ολοκληρωμένα, μωβ = επιβεβαιωμένα (πρόβλεψη).">Hover/tap bars for details.</p>
+      </div>
     </div>
-
-    <!-- Per-service breakdown -->
-    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Popular Services" data-el="Δημοφιλείς Υπηρεσίες">Popular Services</h4>
-    <div id="an_svcCards" style="margin-bottom:1rem"></div>
-
-    <!-- Top customers (self-scope: "your regulars"; admin: shop-wide top) -->
-    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" id="an_custTitle" data-en="Top Customers" data-el="Κορυφαίοι πελάτες">Top Customers</h4>
-    <div id="an_topCust" style="margin-bottom:1rem"></div>
-
-    <!-- Busiest day/hour -->
-    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Busiest Day & Hour" data-el="Πιο πολυσύχναστη μέρα & ώρα">Busiest Day & Hour</h4>
-    <div id="an_busy" style="margin-bottom:1rem"></div>
-
-    <!-- Weekly chart -->
-    <h4 style="font-family:'Geist',serif;font-size:1.1rem;font-weight:400;margin-bottom:.5rem" data-en="Weekly Revenue" data-el="Εβδομαδιαία Έσοδα">Weekly Revenue</h4>
-    <div style="background:var(--w);border:1px solid var(--bo);border-radius:12px;padding:1rem;overflow-x:auto;position:relative">
-      <canvas id="an_chart" style="width:100%;height:220px;display:block"></canvas>
-      <div id="an_tooltip" style="display:none;position:absolute;background:var(--tx);color:var(--w);padding:6px 10px;border-radius:6px;font-size:0.75rem;pointer-events:none;z-index:9;line-height:1.4"></div>
-    </div>
-    <p class="muted" style="font-size:.74rem;margin-top:.5rem" data-en="Hover/tap bars for details. Green = completed (accrued), purple = confirmed (forecast)." data-el="Hover/πατήστε ράβδους για λεπτομέρειες. Πράσινο = ολοκληρωμένα, μωβ = επιβεβαιωμένα (πρόβλεψη).">Hover/tap bars for details.</p>
   </section>
 
   <!-- ── Change Key modal — every staff member can change their own key ─── -->
@@ -859,7 +904,7 @@
 <!-- jsQR — pure-JS QR decoder used by the Rewards · Redeem panel. ~45kB.
      Camera is opened via navigator.mediaDevices.getUserMedia, frames are
      piped through jsQR.decode. No DOM injection from the lib itself. -->
-<script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js" defer></script>
+<script src="/js/jsQR.js" defer></script>
 <script type="module" src="/js/staff/main.js"></script>
 <script src="/js/staff/key-modal.js"></script>
 

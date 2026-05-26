@@ -50,6 +50,67 @@
   --mono:  'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
 }
 
+/* ── Dark theme: re-map the core palette tokens. Every component that
+   reads from these vars (paper, ink, line, etc.) flips at once. The
+   spaceship --sp-* tokens used inside the staff `.pane` already match
+   these dark values, so the page reads consistently. ─────────────── */
+:root[data-theme="dark"] {
+  --paper:    #0A0A0D;
+  --paperDp:  #1E1E27;
+  --cardBg:   #16161D;
+  --ink:      #F5F5F2;
+  --inkSoft:  #C4C4CD;
+  --mu:       #8E96A4;
+  --mu2:      #6A6A76;
+  --line:     rgba(124,212,212,0.14);
+  --lineHard: rgba(124,212,212,0.28);
+  /* legacy aliases follow the primaries automatically because they're
+     defined as `var(--cardBg)` etc. in the default :root block */
+}
+
+/* ── Floating theme toggle (injected by /js/theme.js on every page) ───── */
+.theme-toggle {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  right: 12px;
+  margin-top: 12px;
+  width: 38px; height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--cardBg);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 9999;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.theme-toggle:hover { transform: scale(1.05); }
+.theme-toggle:active { transform: scale(0.96); }
+/* When docked inside an existing action bar (e.g. staff header), use a
+   slightly smaller pill and drop the fixed positioning. */
+.theme-toggle.theme-toggle-inline {
+  position: static;
+  width: 32px; height: 32px;
+  margin: 0;
+  box-shadow: none;
+  background: transparent;
+  border-color: var(--sp-line, rgba(255,255,255,0.18));
+  color: var(--sp-foam, rgba(255,255,255,0.85));
+}
+.theme-toggle.theme-toggle-inline:hover {
+  background: var(--sp-line, rgba(255,255,255,0.06));
+  color: var(--sp-aegean, #7CD4D4);
+}
+:root[data-theme="dark"] .theme-toggle {
+  background: var(--sp-ink-3, #16161D);
+  border-color: var(--sp-line, rgba(124,212,212,0.18));
+  color: var(--sp-aegean, #7CD4D4);
+  box-shadow: 0 0 12px rgba(124,212,212,0.18);
+}
+
 /* ── Reset / base ──────────────────────────────────────────────────────── */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* min-height (not height) so the document can grow past the viewport and

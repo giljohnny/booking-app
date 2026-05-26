@@ -459,7 +459,7 @@ function openCalModal(booking) {
   document.getElementById('calModalBody').innerHTML = `
     <div class="row"><span class="k">${lang() === 'el' ? 'Υπηρεσία' : 'Service'}</span><span class="v">${escapeHtml(booking.serviceName)}</span></div>
     <div class="row"><span class="k">${lang() === 'el' ? 'Ώρα' : 'Time'}</span><span class="v">${booking.time} · ${booking.serviceDuration || 0} min</span></div>
-    <div class="row"><span class="k">${lang() === 'el' ? 'Stylist' : 'Stylist'}</span><span class="v">${escapeHtml(booking.staffName)}</span></div>
+    <div class="row"><span class="k">${lang() === 'el' ? 'Προσωπικό' : 'Staff'}</span><span class="v">${escapeHtml(booking.staffName)}</span></div>
     <div class="row"><span class="k">${lang() === 'el' ? 'Τιμή' : 'Price'}</span><span class="v">€${booking.servicePrice}</span></div>
     ${booking.userPhone ? `<div class="row"><span class="k">${lang() === 'el' ? 'Τηλέφωνο' : 'Phone'}</span><span class="v">${escapeHtml(booking.userPhone)}</span></div>` : ''}
     ${!hideEmail ? `<div class="row"><span class="k">Email</span><span class="v">${escapeHtml(booking.userEmail)}</span></div>` : ''}
@@ -563,7 +563,7 @@ async function loadRescheduleSlots() {
   const staffId = staffSel.value;
   const date    = dateInp.value;
   if (!staffId || !date) {
-    slotsBox.innerHTML = `<p class="muted" style="font-size:0.78rem;width:100%;text-align:center;padding:0.6rem">${lang()==='el'?'— επιλέξτε stylist & ημερομηνία —':'— pick stylist & date —'}</p>`;
+    slotsBox.innerHTML = `<p class="muted" style="font-size:0.78rem;width:100%;text-align:center;padding:0.6rem">${lang()==='el'?'— επιλέξτε προσωπικό & ημερομηνία —':'— pick staff & date —'}</p>`;
     return;
   }
   slotsBox.innerHTML = '<div class="spinner" style="margin:0.6rem auto"></div>';
