@@ -104,29 +104,21 @@ app.use(helmet({
       fontSrc:    ["'self'", 'data:', 'https://fonts.gstatic.com'],
       // connectSrc covers explicit fetch/XHR/EventSource/WebSocket,
       // <link rel="preconnect"> hints, AND the speculative-preconnect
-      // browsers do for cross-origin <a href> URLs when the link becomes
-      // visible or is hovered. So every external href on the page also
-      // has to be allow-listed here, not just the things we deliberately
-      // fetch.
+      // browsers do for cross-origin <a href> URLs when they become
+      // visible or hovered. Enumerating every host (Google Fonts, OSM,
+      // Google Maps, tile servers, nominatim, …) turned into whack-a-
+      // mole — each Leaflet pin's "Open in Maps" link triggers a
+      // speculative connect, multiplied across N tiles + N pins, which
+      // is where the 78-violation explosion was coming from.
       //
-      // Inventory of external origins referenced by the codebase:
-      //   • Google Fonts CSS + WOFF2  (preconnect, style-src, font-src)
-      //   • tile.openstreetmap.org    (Leaflet tile <img>s + future fetch)
-      //   • nominatim.openstreetmap.org (kept as belt-and-braces — primary
-      //     geocoder call has been moved to a /staff/api/geocode proxy
-      //     but a stale cached bundle may still hit it directly)
-      //   • www.openstreetmap.org     (attribution link)
-      //   • www.google.com            (Google Maps "Open in Maps" links)
-      connectSrc: [
-        "'self'",
-        'https://fonts.googleapis.com',
-        'https://fonts.gstatic.com',
-        'https://tile.openstreetmap.org',
-        'https://*.tile.openstreetmap.org',
-        'https://nominatim.openstreetmap.org',
-        'https://www.openstreetmap.org',
-        'https://www.google.com',
-      ],
+      // Switching to the same posture as imgSrc ('self' + 'https:')
+      // keeps real protection (blocks mixed-content HTTP, blocks data:
+      // exfiltration, blocks WebSockets unless explicitly allowed) but
+      // accepts that any HTTPS origin the page legitimately links to
+      // can have its connection sped up by the browser. That's a
+      // sensible trade since we don't load executable code from those
+      // origins — scriptSrc stays strict 'self' + 'unsafe-inline'.
+      connectSrc: ["'self'", 'https:'],
       frameAncestors: ["'none'"],
       objectSrc:  ["'none'"],
       baseUri:    ["'self'"],
