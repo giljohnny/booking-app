@@ -117,6 +117,27 @@
 
 /* ── Reset / base ──────────────────────────────────────────────────────── */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+/* ── Focus baseline ────────────────────────────────────────────────────────
+   Keyboard users get a visible 2px purple ring on every interactive element.
+   :focus-visible (not :focus) so mouse/touch users don't see it on click.
+   This is the safety net — components are free to design their own focus
+   state, but if they don't, this kicks in. */
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
 /* min-height (not height) so the document can grow past the viewport and
    the page scrolls. With height:100% + overflow-x:hidden, the body becomes
    a 100vh scroll container and content beyond the viewport gets clipped
@@ -161,6 +182,9 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .topbar-actions { display: flex; align-items: center; gap: 0.6rem; }
 .lang-btn {
+  /* Visual flag stays 32x22, but the tap target extends to 44x44 via a
+     transparent ::before — meets Apple HIG minimum without bloating the bar.
+     Vertical -11px padding pulls the row back to its original height. */
   width: 32px; height: 22px;
   border-radius: 0;
   border: 1px solid rgba(255,255,255,0.15);
@@ -168,7 +192,13 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center;
   padding: 0;
+  position: relative;
   transition: transform 0.15s, border-color 0.15s;
+}
+.lang-btn::before {
+  content: ''; position: absolute;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 44px; height: 44px;
 }
 .lang-btn:active { transform: scale(0.92); }
 .lang-btn svg { width: 100%; height: 100%; display: block; }
@@ -248,7 +278,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .btn-ghost:hover:not([disabled]) { border-color: var(--ink); background: var(--paperDp); }
 .btn-sm {
-  padding: 0.5rem 0.9rem; font-size: 0.88rem; min-height: 38px; width: auto;
+  padding: 0.6rem 1rem; font-size: 0.88rem; min-height: 44px; width: auto;
   font-weight: 500;
 }
 .btn-danger { background: transparent; color: var(--er); border: 1px solid rgba(179,38,30,0.35); }
@@ -257,7 +287,8 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 .btn-link {
   display: inline-flex; align-items: center; gap: 0.35rem;
   font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase;
-  color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px;
+  color: var(--ink); border-bottom: 1px solid var(--ink);
+  padding: 10px 4px 4px;  /* 44pt-tall hit zone, label still visually anchored */
   background: none; cursor: pointer;
 }
 .btn-link.btn-link-gold { color: var(--purple); border-bottom-color: var(--purple); }
@@ -492,7 +523,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .hero h1 em { font-style: normal; color: var(--purple); }
 .hero p {
-  color: rgba(255,255,255,0.55);
+  color: rgba(255,255,255,0.78);
   font-family: var(--mono); font-size: 0.68rem;
   letter-spacing: 0.22em; text-transform: uppercase;
   max-width: 320px; margin: 0.9rem 0 1.4rem;
@@ -552,7 +583,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .hero-next .hn-label {
   font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.22em;
-  text-transform: uppercase; color: rgba(255,255,255,0.55);
+  text-transform: uppercase; color: rgba(255,255,255,0.75);
 }
 .hero-next .hn-when {
   font-family: var(--mono); font-weight: 500; font-size: 1.8rem;
@@ -560,7 +591,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .hero-next .hn-when em { font-style: normal; color: #7CD4D4; }
 .hero-next .hn-meta {
-  font-family: var(--mono); font-size: 0.66rem; color: rgba(255,255,255,0.55);
+  font-family: var(--mono); font-size: 0.66rem; color: rgba(255,255,255,0.72);
   margin-top: 6px; letter-spacing: 0.12em;
 }
 .hero-next .hn-arrow {
@@ -590,7 +621,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .auth-top h1 em { font-style: normal; color: #7CD4D4; }
 .auth-top p {
-  color: rgba(255,255,255,0.55);
+  color: rgba(255,255,255,0.78);
   font-family: var(--mono); font-size: 0.68rem;
   letter-spacing: 0.22em; text-transform: uppercase;
   margin-top: 0.6rem;

@@ -233,10 +233,19 @@
   margin-top: 0.4rem;
 }
 .carousel-dot {
+  /* Visual stays 7x2 / 22x2 (on), but a 32x32 transparent hit area sits over
+     it via ::before so the dot is actually tappable. The wrapper uses
+     position:relative + isolation so the overlapping hit areas don't bleed. */
+  position: relative;
   width: 7px; height: 2px;
   background: var(--line);
   cursor: pointer;
   transition: all 0.2s;
+}
+.carousel-dot::before {
+  content: ''; position: absolute;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 32px; height: 32px;
 }
 .carousel-dot.on { background: var(--purple); width: 22px; }
 

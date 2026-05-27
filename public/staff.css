@@ -84,15 +84,24 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   font-size: 0.72rem;
 }
 .cust-azbar button {
+  /* Letter glyph stays compact; a 32x32 transparent ::before extends the
+     tap target. Below 44pt strict iOS minimum but adequate for an A-Z
+     scrubber where letters sit side-by-side and visual scan dominates. */
+  position: relative;
   border: none;
   background: transparent;
   color: var(--mu);
-  padding: 2px 6px;
+  padding: 4px 6px;
   border-radius: 4px;
   cursor: pointer;
   min-width: 22px;
   text-align: center;
   font-weight: 500;
+}
+.cust-azbar button::before {
+  content: ''; position: absolute;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 32px; height: 32px;
 }
 .cust-azbar button:hover { background: var(--cr); color: var(--ink); }
 .cust-azbar button.cust-az-on { color: var(--purple); }
@@ -303,7 +312,9 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   font-family: var(--mono); font-size: 0.66rem;
   letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--sp-foam-d, rgba(245,245,242,0.65)) !important;
-  padding: 4px 8px; border-radius: 6px;
+  padding: 12px 10px; border-radius: 6px;
+  display: inline-flex; align-items: center;
+  min-height: 44px;
   transition: color 0.15s, background 0.15s;
 }
 .staff-top-actions a:hover {
@@ -317,7 +328,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   background: transparent;
   border: 1px solid var(--sp-line, rgba(255,255,255,0.14));
   color: var(--sp-foam, rgba(245,245,242,0.85));
-  width: 34px; height: 28px; border-radius: 7px;
+  width: 38px; height: 38px; border-radius: 8px;
   display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer; padding: 0;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -461,7 +472,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
     border-radius: 8px;
     text-align: left;
     font-size: 0.9rem; font-weight: 500;
-    color: #3a3a44;
+    color: var(--inkSoft);
     justify-content: flex-start;
     transition: background 0.12s, color 0.12s;
   }
@@ -504,7 +515,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 }
 .arrow-btn {
   background: var(--cardBg); border: 1px solid var(--lineHard);
-  width: 38px; height: 38px;
+  width: 44px; height: 44px;
   display: inline-flex; align-items: center; justify-content: center;
   font-family: var(--mono); font-size: 1rem; color: var(--purple);
   cursor: pointer;
@@ -529,7 +540,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   max-width: 180px;
   cursor: pointer;
 }
-.staff-filter:focus { outline: none; border-color: var(--gold); }
+.staff-filter:focus { border-color: var(--gold); }
 
 /* ── Analytics: busy day/hour panels ─────────────────────────────────── */
 .busy-grid {
@@ -628,7 +639,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .wl-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
-.wl-actions .btn { padding: 0.4rem 0.7rem; min-height: 32px; font-size: 0.78rem; }
+.wl-actions .btn { padding: 0.55rem 0.9rem; min-height: 40px; font-size: 0.82rem; }
 @media (max-width: 560px) {
   .wl-row { grid-template-columns: 24px 1fr; grid-template-rows: auto auto; }
   .wl-pos { display: none; }
@@ -680,7 +691,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   background: var(--cardBg); color: var(--ink);
   letter-spacing: 0.04em;
 }
-.bk-actions select:focus { outline: none; border-color: var(--gold); }
+.bk-actions select:focus { border-color: var(--gold); }
 
 /* ── Service / staff row editors ────────────────────────────────────── */
 .svc-row, .stf-row {
@@ -1180,7 +1191,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   display: flex; gap: 0.5rem; flex-wrap: wrap;
   padding: 0.4rem 1rem 1rem;
 }
-.rdm-actions .btn { padding: 0.5rem 1rem; font-size: 0.85rem; min-height: 38px; width: auto; }
+.rdm-actions .btn { padding: 0.65rem 1.1rem; font-size: 0.88rem; min-height: 44px; width: auto; }
 .rdm-actions .btn-ok { background: var(--ok); }
 .rdm-actions .btn-ok:hover:not([disabled]) { background: #166632; }
 .rdm-actions .btn-danger { background: var(--er); }
@@ -1613,7 +1624,8 @@ body { background: var(--sp-ink); }
   font-family: var(--mono) !important;
   font-size: 0.9rem !important;
   padding: 0.55rem 0.85rem !important;
-  outline: none !important;
+  /* Outline left to the :focus-visible baseline in app.css so keyboard
+     users see a ring; the box-shadow below is the always-on focus state. */
   transition: border-color .15s, box-shadow .15s;
   color-scheme: dark;
 }
