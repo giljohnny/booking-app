@@ -65,3 +65,17 @@ The `bookings` table must have a unique constraint on `(shop_id, staff_id, date,
 ## Frontend
 
 Static HTML/JS/CSS in `public/`. Staff UI has its own JS under `public/js/staff/`. Pages are served either as public, user-protected (`serveProtected`), or staff-protected (`serveStaff`) — see the route handlers at the bottom of `server.js`.
+
+### Border-radius scale (intentional per surface)
+
+Three different radii by design — don't homogenize:
+
+| Surface | Radius | Rationale |
+|---|---|---|
+| Customer app (`public/`) | `0` | Brand's "After Dark" aesthetic — sharp, editorial |
+| Staff cockpit (`public/staff.*`) | `8px` | Rounded panels for the HUD/cockpit metaphor |
+| Marketing landing (`public-landing/`) | `10–16px` | Softer, approachable — marketing warmth |
+
+### Theming
+
+One switch: `<html data-theme="light\|dark">` set by `public/js/theme.js`. Defaults to OS preference, persists explicit user choice to `localStorage.gtbook_theme`. Customer app dark mode lives in `public/app.css` under `:root[data-theme="dark"]`. Staff cockpit inherits via `--sp-*` aliases (staff.css:1442). Landing has its own self-contained `@media (prefers-color-scheme: dark)` block — no toggle button, follows OS only. Branded "always-dark" panels (`.hero`, `.topbar`, `.auth-wrap`, `.auth-top`) stay dark in both themes; they have explicit overrides in app.css that pin background to `#1a1a22`.

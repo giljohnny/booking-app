@@ -645,8 +645,9 @@
     border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--paper);
   }
   .role .apply{
-    margin-top:12px;padding:9px 14px;border-radius:9px;
+    margin-top:12px;padding:11px 14px;border-radius:9px;
     background:var(--ink);color:var(--paper);font-size:13px;font-weight:500;
+    border:none;font-family:inherit;cursor:pointer;min-height:44px;
     display:inline-flex;align-items:center;justify-content:center;gap:6px;
     transition:background .2s,transform .15s;
   }
@@ -774,10 +775,14 @@
     100%{transform:scale(2.4);opacity:0}
   }
 
-  /* ── Animation 5: floating background orbs ──────────────────────── */
+  /* ── Animation 5: floating background orbs ────────────────────────
+     filter:blur is GPU-expensive on low-end Android — keep the radius
+     modest (50px) and let the orbs do their job through colour spread,
+     not raw pixel-sampling. */
   body::before,body::after{
     content:"";position:fixed;border-radius:999px;pointer-events:none;z-index:-1;
-    filter:blur(80px);
+    filter:blur(50px);
+    will-change:transform;
   }
   body::before{
     width:700px;height:420px;
@@ -824,6 +829,8 @@
     .marquee-inner{animation:none}
     body::before,body::after{animation:none}
     .liveDot::after{animation:none}
+    .fade, .reveal{animation:none;transition:none;opacity:1;transform:none}
+    .hero-cycle-word, .hero-cycle-word.out{animation:none}
   }
 
   /* ── Animation 1: cycling hero text ─────────────────────────────── */
@@ -1084,13 +1091,15 @@
       <div class="preview-grid">
         <div>
           <div class="device">
-            <img src="assets/preview-mobile.png" alt="Booking app mobile view, customer-facing landing screen" />
+            <img src="assets/preview-mobile.png" alt="Booking app mobile view, customer-facing landing screen"
+                 width="418" height="904" decoding="async" fetchpriority="high" />
           </div>
           <div class="device-tag">Mobile · Customer</div>
         </div>
         <div>
           <div class="preview-cal">
-            <img src="assets/preview-calendar.png" alt="Booking app calendar, staff dashboard weekly view with client names blurred" />
+            <img src="assets/preview-calendar.png" alt="Booking app calendar, staff dashboard weekly view with client names blurred"
+                 width="1697" height="948" loading="lazy" decoding="async" />
             <span class="privacy-chip"><span class="d"></span>Names redacted for privacy</span>
           </div>
           <div class="device-tag">Desktop · Owner dashboard</div>
@@ -1136,7 +1145,7 @@
         <div class="req">
           <span>5+ yrs FICO</span><span>S/4HANA</span><span>German C1</span><span>Remote-first</span>
         </div>
-        <a class="apply" href="#" data-role="SAP FICO Consultant" data-code="SAP-FICO">Send CV →</a>
+        <button type="button" class="apply" data-role="SAP FICO Consultant" data-code="SAP-FICO">Send CV →</button>
       </article>
 
       <article class="role reveal d2">
@@ -1149,7 +1158,7 @@
         <div class="req">
           <span>4+ yrs EWM</span><span>S/4HANA EWM</span><span>German C1</span><span>Remote</span>
         </div>
-        <a class="apply" href="#" data-role="SAP EWM Consultant" data-code="SAP-EWM">Send CV →</a>
+        <button type="button" class="apply" data-role="SAP EWM Consultant" data-code="SAP-EWM">Send CV →</button>
       </article>
 
       <article class="role reveal d3">
@@ -1162,7 +1171,7 @@
         <div class="req">
           <span>5+ yrs SD</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
         </div>
-        <a class="apply" href="#" data-role="SAP SD Consultant" data-code="SAP-SD">Send CV →</a>
+        <button type="button" class="apply" data-role="SAP SD Consultant" data-code="SAP-SD">Send CV →</button>
       </article>
 
       <article class="role reveal d4">
@@ -1175,7 +1184,7 @@
         <div class="req">
           <span>4+ yrs PP</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
         </div>
-        <a class="apply" href="#" data-role="SAP PP Consultant" data-code="SAP-PP">Send CV →</a>
+        <button type="button" class="apply" data-role="SAP PP Consultant" data-code="SAP-PP">Send CV →</button>
       </article>
 
       <article class="role reveal d5">
@@ -1188,7 +1197,7 @@
         <div class="req">
           <span>4+ yrs MM</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
         </div>
-        <a class="apply" href="#" data-role="SAP MM Consultant" data-code="SAP-MM">Send CV →</a>
+        <button type="button" class="apply" data-role="SAP MM Consultant" data-code="SAP-MM">Send CV →</button>
       </article>
 
       <article class="role reveal d6">
@@ -1201,7 +1210,7 @@
         <div class="req">
           <span>3+ yrs SAP</span><span>German C1</span><span>Remote</span>
         </div>
-        <a class="apply" href="#" data-role="SAP Other" data-code="SAP-OTHER">Send CV →</a>
+        <button type="button" class="apply" data-role="SAP Other" data-code="SAP-OTHER">Send CV →</button>
       </article>
     </div>
   </section>
@@ -1428,33 +1437,62 @@
   }, { threshold: 0.12 });
   document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
 
-  /* ── Animation 1: cycling hero word ─────────────────────────────── */
+  /* ── Animation 1: cycling hero word ───────────────────────────────
+     Honors prefers-reduced-motion (no cycle at all) and pauses while the
+     tab is hidden so we don't churn CPU on a backgrounded tab. */
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cycleWords = ['booking apps', 'QR ordering systems', 'e-shops', 'custom web apps', 'specialist placements'];
   let cycleIdx = 0;
+  let cycleTimer = null;
   const heroWord = document.getElementById('heroWord');
   function nextWord() {
     const current = heroWord.querySelector('.hero-cycle-word');
+    if (!current) return;
     current.classList.add('out');
     current.addEventListener('animationend', () => {
       cycleIdx = (cycleIdx + 1) % cycleWords.length;
       heroWord.innerHTML = '<span class="hero-cycle-word">' + cycleWords[cycleIdx] + '</span>';
     }, { once: true });
   }
-  setInterval(nextWord, 2800);
-
-  /* ── Animation 8: 3D tilt on service cards ──────────────────────── */
-  const MAX_TILT = 10;
-  document.querySelectorAll('.card').forEach(card => {
-    card.addEventListener('mousemove', e => {
-      const r = card.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width  - 0.5;
-      const y = (e.clientY - r.top)  / r.height - 0.5;
-      card.style.transform = `perspective(600px) rotateY(${x * MAX_TILT}deg) rotateX(${-y * MAX_TILT}deg) translateZ(6px)`;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = '';
-    });
+  function startCycle() {
+    if (reduceMotion || cycleTimer) return;
+    cycleTimer = setInterval(nextWord, 2800);
+  }
+  function stopCycle() {
+    if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; }
+  }
+  startCycle();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopCycle(); else startCycle();
   });
+
+  /* ── Animation 8: 3D tilt on service cards ───────────────────────
+     Touch devices get the flat fallback (no hover). Reduced-motion users
+     get nothing. Mousemove is throttled to one frame via rAF. */
+  if (!reduceMotion && window.matchMedia('(hover: hover)').matches) {
+    const MAX_TILT = 10;
+    document.querySelectorAll('.card').forEach(card => {
+      let pending = false;
+      let lastE = null;
+      card.addEventListener('mousemove', e => {
+        lastE = e;
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => {
+          pending = false;
+          if (!lastE) return;
+          const r = card.getBoundingClientRect();
+          const x = (lastE.clientX - r.left) / r.width  - 0.5;
+          const y = (lastE.clientY - r.top)  / r.height - 0.5;
+          card.style.transform =
+            `perspective(600px) rotateY(${x * MAX_TILT}deg) rotateX(${-y * MAX_TILT}deg) translateZ(6px)`;
+        });
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+  }
 
   const modal   = document.getElementById('cvModal');
   const roleEl  = document.getElementById('cvRole');
