@@ -2,6 +2,32 @@
    scroll / browser zoom-out on phones < 380px wide. */
 html, body { overflow-x: hidden; }
 .app { max-width: 100%; }
+
+/* Staff UI is an "always-dark cockpit" with light card surfaces — its visual
+   identity does not flip with the user's OS preference. Pin the shared design
+   tokens back to their light values inside .app so the customer-side dark
+   theme (defined in app.css) does not bleed in via prefers-color-scheme: dark. */
+.app {
+  color-scheme: light;
+  --paper:    #fafaf7;
+  --paperDp:  #ececea;
+  --cardBg:   #ffffff;
+  --ink:      #0a0a0d;
+  --inkSoft:  #2a2a32;
+  --mu:       #6a6a76;
+  --mu2:      #aeaeb8;
+  --line:     rgba(10,10,13,0.08);
+  --lineHard: rgba(10,10,13,0.18);
+  --purple:     #2D8F8F;
+  --purpleSoft: rgba(124,212,212,0.14);
+  --purpleDk:   #1F6A6A;
+  --purpleDp:   #143F3F;
+  --ok:       #1d7f3e;
+  --er:       #b3261e;
+  --gold:     #2D8F8F;
+  --goldHi:   #7CD4D4;
+  --goldShd:  #1F6A6A;
+}
 @media (max-width: 460px) {
   .pane { padding: 1rem 0.7rem; }
   .stat-grid { gap: 0.4rem; }

@@ -67,7 +67,7 @@
 .map-frame { width: 100%; height: 154px; background: var(--paperDp); position: relative; overflow: hidden; }
 #shopMap { width: 100%; height: 100%; position: relative; z-index: 1; }
 .leaflet-control-container { z-index: 2; }
-.leaflet-control-attribution { background: rgba(250,250,246,0.85) !important; color: #555 !important; font-size: 9px !important; padding: 0 3px !important; z-index: 2; }
+.leaflet-control-attribution { background: rgba(250,250,246,0.85) !important; color: var(--mu) !important; font-size: 9px !important; padding: 0 3px !important; z-index: 2; }
 .leaflet-map-pane { z-index: 1; }
 .leaflet-top, .leaflet-bottom { z-index: 2; }
 .map-footer { padding: 0.9rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; background: var(--cardBg); }
@@ -244,7 +244,7 @@ function tryInitMap(pins) {
       function buildPopup() {
         var linkText = LANG === 'el' ? 'Άνοιγμα στους Χάρτες →' : 'Open in Maps →';
         return '<div style="font-family:var(--serif),serif;font-size:0.95rem;font-weight:500;margin-bottom:4px">' + safeName + '</div>' +
-          '<a href="' + url + '" target="_blank" rel="noopener" style="font-family:monospace;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#4a3a86">' + linkText + '</a>';
+          '<a href="' + url + '" target="_blank" rel="noopener" style="font-family:monospace;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:#1F6A6A">' + linkText + '</a>';
       }
       m.bindPopup(buildPopup());
       window.addEventListener('langchanged', function () { m.setPopupContent(buildPopup()); });
