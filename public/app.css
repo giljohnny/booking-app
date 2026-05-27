@@ -43,7 +43,10 @@
 
   --ok:       #1d7f3e;
   --er:       #b3261e;
-  --warn:     #6a6a76;   /* warn folds into mu */
+  /* --warn: amber that hits AA against --paper (≥4.5:1). Replaces the
+     previous "fold into --mu" placeholder so warn-state pills, used-coupon
+     badges and similar semantic chips no longer read as plain captions. */
+  --warn:     #8a6f2b;
 
   /* Legacy aliases — old class names + inline styles still resolve */
   --blue: var(--purple);
@@ -93,18 +96,31 @@
 .theme-toggle:hover { transform: scale(1.05); }
 .theme-toggle:active { transform: scale(0.96); }
 /* When docked inside an action bar (customer topbar, staff header), use a
-   smaller pill and drop the fixed positioning. The topbar is always-dark in
-   both themes, so the toggle's surface and stroke target a dark backdrop. */
+   smaller pill and drop the fixed positioning. The base styles are
+   theme-token-driven so the toggle stays visible on whichever surface the
+   host happens to be (staff-top in light mode is light; customer topbar
+   stays always-dark — see override below). */
 .theme-toggle.theme-toggle-inline {
   position: static;
-  width: 32px; height: 32px;
+  width: 36px; height: 36px;
   margin: 0;
   box-shadow: none;
   background: transparent;
-  border-color: rgba(255,255,255,0.22);
-  color: rgba(255,255,255,0.85);
+  border-color: var(--lineHard);
+  color: var(--ink);
 }
 .theme-toggle.theme-toggle-inline:hover {
+  background: var(--paperDp);
+  color: var(--purple);
+}
+/* Customer topbar is always-dark in both themes, so its inline toggle needs
+   a light icon regardless of the page theme. The selector .topbar .theme-toggle-inline
+   wins over the token-driven base above. */
+.topbar .theme-toggle-inline {
+  border-color: rgba(255,255,255,0.28);
+  color: rgba(255,255,255,0.92);
+}
+.topbar .theme-toggle-inline:hover {
   background: rgba(255,255,255,0.08);
   color: #7CD4D4;
 }
@@ -184,10 +200,12 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 .lang-btn {
   /* Visual flag stays 32x22, but the tap target extends to 44x44 via a
      transparent ::before — meets Apple HIG minimum without bloating the bar.
-     Vertical -11px padding pulls the row back to its original height. */
+     Border defaults to theme-token so the button stays visible inside the
+     staff-top header (which follows the theme). The customer .topbar is
+     always-dark; an override below switches the border to light. */
   width: 32px; height: 22px;
   border-radius: 0;
-  border: 1px solid rgba(255,255,255,0.15);
+  border: 1px solid var(--lineHard);
   background: transparent;
   overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center;
@@ -195,6 +213,8 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   position: relative;
   transition: transform 0.15s, border-color 0.15s;
 }
+/* Customer topbar always-dark — keep a light flag border there. */
+.topbar .lang-btn { border-color: rgba(255,255,255,0.28); }
 .lang-btn::before {
   content: ''; position: absolute;
   top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -229,10 +249,9 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 .muted { color: var(--mu); font-size: 0.85rem; }
 .mono { font-family: var(--mono); }
 
-/* bilingual-en was a permanent "other-language" subtitle that always showed
-   text mismatched with the active language. Hidden so the UI is one language
-   at a time. Markup left in HTML for backward compat. */
-.bilingual-en { display: none !important; }
+/* Note: the `.bilingual-en` class was removed from templates. The CSS hide
+   rule is gone too — see git blame if you hit a stray .bilingual-en in
+   third-party content. */
 
 /* ── Cards ─────────────────────────────────────────────────────────────── */
 .card {
@@ -504,7 +523,11 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   font-family: var(--sans); font-size: 0.86rem; font-weight: 500;
   letter-spacing: -0.005em; text-transform: capitalize;
 }
-.step.done { border-top-color: var(--purple); color: var(--purple); }
+.step.done {
+  border-top-color: var(--purple);
+  color: var(--purpleDk);          /* darker than the line so done labels read at AA on cream */
+  font-weight: 500;
+}
 
 /* ── Hero — flat ink panel, single big action ──────────────────────────── */
 .hero {
@@ -698,6 +721,19 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   position: absolute; width: 1px; height: 1px;
   padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* Reduced-motion fallback. Anything not already covered by component-level
+   guards collapses to instant transitions when the user prefers it. We keep
+   transitions at a sliver (0.01ms) rather than `none` so that JS code that
+   relies on transitionend still fires. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ── Waitlist status badge ─────────────────────────────────────────────────── */

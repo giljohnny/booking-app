@@ -802,12 +802,12 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   padding: 0 0.4rem;
   font-family: var(--mono); font-size: 0.66rem;
   letter-spacing: 0.06em; color: var(--mu);
-  border-bottom: 1px solid rgba(28,20,50,0.04);
+  border-bottom: 1px solid var(--line);
   display: flex; align-items: flex-start; justify-content: flex-end;
   position: relative;
 }
 .cal-time-cell.full-hour {
-  border-bottom-color: rgba(28,20,50,0.1);
+  border-bottom-color: var(--lineHard);
   color: var(--ink); font-weight: 500;
 }
 .cal-grid { display: grid; gap: 0; position: relative; }
@@ -819,8 +819,8 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
       to bottom,
       transparent 0,
       transparent calc(var(--cal-slot-h, 36px) - 1px),
-      rgba(28,20,50,0.04) calc(var(--cal-slot-h, 36px) - 1px),
-      rgba(28,20,50,0.04) var(--cal-slot-h, 36px)
+      var(--line) calc(var(--cal-slot-h, 36px) - 1px),
+      var(--line) var(--cal-slot-h, 36px)
     );
 }
 .cal-column:first-child { border-left: none; }
@@ -832,8 +832,8 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
       to bottom,
       transparent 0,
       transparent calc(var(--cal-slot-h, 36px) - 1px),
-      rgba(28,20,50,0.07) calc(var(--cal-slot-h, 36px) - 1px),
-      rgba(28,20,50,0.07) var(--cal-slot-h, 36px)
+      var(--lineHard) calc(var(--cal-slot-h, 36px) - 1px),
+      var(--lineHard) var(--cal-slot-h, 36px)
     );
 }
 
@@ -846,23 +846,28 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   width: 8px; height: 8px; border-radius: 50%; background: var(--er);
 }
 
-/* Booking block */
+/* Booking block. Tight typography so a 30-minute slot (~36px tall) holds
+   the customer name on the first line without overflow. cb-svc and cb-time
+   only get vertical room when the block is taller than ~52px (handled by
+   container-style overflow + display rules below). */
 .cal-block {
-  position: absolute; left: 4px; right: 4px;
-  background: rgba(45,143,143,0.14);
+  position: absolute; left: 3px; right: 3px;
+  background: var(--purpleSoft);
   border: 1px solid var(--purple);
   border-left: 3px solid var(--purple);
   border-radius: 0;
-  padding: 0.35rem 0.5rem;
-  font-family: var(--sans); font-size: 0.74rem; line-height: 1.2;
+  padding: 0.25rem 0.45rem;
+  font-family: var(--sans); font-size: 0.72rem; line-height: 1.15;
   overflow: hidden;
   cursor: pointer;
   transition: transform 0.1s, box-shadow 0.1s;
   z-index: 2;
+  display: flex; flex-direction: column;
+  gap: 1px;
 }
 .cal-block:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(28,20,50,0.16);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.18);
   z-index: 4;
 }
 .cal-block.completed {
@@ -878,8 +883,15 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   background: rgba(184,137,61,0.14);
   border-color: var(--gold); border-left-color: var(--gold);
 }
+/* Tints retuned for dark mode — a 14% opacity tint that reads on cream
+   becomes near-invisible on the dark page surface. Brighter alphas keep
+   the status colour legible without overpowering the booking text. */
+:root[data-theme="dark"] .cal-block { background: rgba(124,212,212,0.18); }
+:root[data-theme="dark"] .cal-block.completed { background: rgba(74,222,128,0.18); }
+:root[data-theme="dark"] .cal-block.cancelled { background: rgba(255,107,107,0.18); }
+:root[data-theme="dark"] .cal-block.no-show   { background: rgba(242,194,101,0.20); }
 /* Drag-to-reschedule visual states */
-.cal-block-dragging { box-shadow: 0 6px 18px rgba(28,20,50,0.28); }
+.cal-block-dragging { box-shadow: 0 6px 18px rgba(0,0,0,0.32); }
 .cal-column-drag-over {
   outline: 2px dashed var(--purple);
   outline-offset: -2px;
@@ -902,18 +914,39 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 }
 #rsSlots .rs-slot.disabled:hover { border-color: var(--lineHard); }
 .cal-block .cb-name {
-  font-family: var(--serif); font-size: 0.88rem; font-weight: 400;
-  letter-spacing: -0.005em;
+  font-family: var(--sans); font-size: 0.78rem; font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.005em; line-height: 1.15;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 .cal-block .cb-svc {
-  color: var(--mu);
+  font-size: 0.68rem; color: var(--mu);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  margin-top: 1px;
+  line-height: 1.15;
 }
 .cal-block .cb-time {
-  font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.04em;
-  color: var(--mu); margin-top: 1px;
+  font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.04em;
+  color: var(--mu); line-height: 1.1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Short blocks (≤36px ≈ 30min): only the name fits. Hide secondary lines
+   so they don't poke out the bottom. Container queries on the block let
+   the layout self-adapt without JS. */
+.cal-block { container-type: size; container-name: block; }
+@container block (max-height: 38px) {
+  .cal-block .cb-svc, .cal-block .cb-time { display: none; }
+  .cal-block { padding: 0.2rem 0.4rem; }
+}
+@container block (max-height: 52px) {
+  .cal-block .cb-time { display: none; }
+}
+/* Fallback for browsers without container queries (Safari < 16, FF < 110)
+   — narrow the line spacing so 3 lines still fit in ~50px. */
+@supports not (container-type: size) {
+  .cal-block { padding: 0.2rem 0.4rem; }
+  .cal-block .cb-name { font-size: 0.74rem; }
+  .cal-block .cb-svc, .cal-block .cb-time { font-size: 0.58rem; }
 }
 .cal-empty {
   padding: 2rem 1rem; text-align: center;
@@ -969,7 +1002,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 
 /* Modal for booking details (calendar click) */
 .cal-modal-bg {
-  position: fixed; inset: 0; background: rgba(28,20,50,0.6);
+  position: fixed; inset: 0; background: rgba(0,0,0,0.65);
   z-index: 100; display: none; align-items: center; justify-content: center;
   padding: 1rem;
 }
@@ -979,7 +1012,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   border: 1px solid var(--gold);
   max-width: 440px; width: 100%;
   padding: 1.4rem 1.2rem;
-  box-shadow: 0 20px 60px rgba(28,20,50,0.4);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.42);
   max-height: 85vh; overflow-y: auto;
 }
 .cal-modal h3 {
@@ -1169,7 +1202,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
 }
 .rdm-result.is-ok .rdm-state  { color: var(--ok); }
 .rdm-result.is-err .rdm-state { color: var(--er); }
-.rdm-result.is-used .rdm-state { color: #b8893d; }
+.rdm-result.is-used .rdm-state { color: var(--warn); }
 .rdm-code {
   flex: 1;
   font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.12em;
@@ -1217,7 +1250,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   background: rgba(29,127,62,0.12); color: var(--ok);
 }
 .rdm-recent .rdm-r-ico.err  { background: rgba(179,38,30,0.12); color: var(--er); }
-.rdm-recent .rdm-r-ico.used { background: rgba(184,137,61,0.14); color: #b8893d; }
+.rdm-recent .rdm-r-ico.used { background: rgba(184,137,61,0.14); color: var(--warn); }
 .rdm-recent .rdm-r-cust { font-weight: 500; }
 .rdm-recent .rdm-r-code { font-family: var(--mono); font-size: 0.74rem; color: var(--mu); letter-spacing: 0.08em; }
 .rdm-recent .rdm-r-time { font-family: var(--mono); font-size: 0.72rem; color: var(--mu); white-space: nowrap; }
@@ -1356,7 +1389,7 @@ body { padding-bottom: env(safe-area-inset-bottom); background: var(--paperDp); 
   background: rgba(124,212,212,0.16); color: var(--purpleDk, #1F6A6A);
 }
 .ov-pill.ok { background: rgba(29,127,62,0.12); color: var(--ok); }
-.ov-pill.warn { background: rgba(201,164,73,0.18); color: #8a6f2b; }
+.ov-pill.warn { background: rgba(201,164,73,0.18); color: var(--warn); }
 .ov-empty {
   padding: 2rem 1rem; text-align: center; color: var(--mu); font-size: 0.88rem; font-style: italic;
 }
