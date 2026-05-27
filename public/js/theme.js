@@ -6,7 +6,7 @@
 //   2) On DOMContentLoaded, inject a toggle button that flips the attribute
 //      and persists the choice.
 //
-// Storage key: `gtbook_theme` → 'light' | 'dark' | (absent → light).
+// Storage key: `gtbook_theme` → 'light' | 'dark' | (absent → follow OS preference).
 //
 // Convention: the icon shown is the CURRENT state, not the affordance.
 //   sun  → "you are in light mode"   (click switches to dark)
@@ -32,10 +32,28 @@
     document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
   }
 
-  // ── Init synchronously while <head> is parsed. Default is light for
-  //    every page (consistent starting point — much less confusing than
-  //    having different defaults per-route).
-  setTheme(readPref() || 'light');
+  // ── Init synchronously while <head> is parsed.
+  // Default to OS preference when there's no saved choice — removes the
+  // "why is the site light when my whole system is dark?" surprise. The
+  // user's explicit toggle override is persisted in localStorage and wins.
+  function osPref() {
+    try {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark' : 'light';
+    } catch (e) { return 'light'; }
+  }
+  setTheme(readPref() || osPref());
+
+  // Track OS changes for users who never set an override — keeps the page
+  // in sync if they flip their system theme.
+  try {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function () {
+      if (!readPref()) setTheme(osPref());
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  } catch (e) { /* ignore */ }
 
   // ── Sun / moon — current-state convention. ──────────────────────────
   var SUN  = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';

@@ -18,8 +18,11 @@
   --cardBg:   #ffffff;          /* raised */
   --ink:      #0a0a0d;          /* cool near-black */
   --inkSoft:  #2a2a32;
-  --mu:       #6a6a76;
-  --mu2:      #aeaeb8;
+  /* --mu — secondary text. Darkened from #6a6a76 → #525260 so labels and
+     muted captions hit ~7:1 against --paper (AAA) instead of borderline AA.
+     Removes the "everything looks faint" feel in staff/admin panels. */
+  --mu:       #525260;
+  --mu2:      #8a8a96;          /* placeholder / disabled — kept lighter than --mu */
   --line:     rgba(10,10,13,0.08);
   --lineHard: rgba(10,10,13,0.18);
   /* Per-mode tints used inside hero / auth panels — light mode keeps the
@@ -63,37 +66,10 @@
   --mono:  'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
 }
 
-/* ── Dark theme: re-map the core palette tokens. Every component that
-   reads from these vars (paper, ink, line, etc.) flips at once. The
-   spaceship --sp-* tokens used inside the staff `.pane` already match
-   these dark values, so the page reads consistently. ─────────────── */
-:root[data-theme="dark"] {
-  /* Surfaces */
-  --paper:    #0A0A0D;
-  --paperDp:  #1E1E27;
-  --cardBg:   #16161D;
-  /* Text */
-  --ink:      #F5F5F2;
-  --inkSoft:  #C4C4CD;
-  --mu:       #8E96A4;
-  --mu2:      #6A6A76;
-  /* Lines */
-  --line:     rgba(124,212,212,0.14);
-  --lineHard: rgba(124,212,212,0.28);
-  /* Accent — aegean teal stays the brand, but lighten the primary so it
-     keeps WCAG AA contrast against the dark page background. */
-  --purple:     #7CD4D4;
-  --purpleSoft: rgba(124,212,212,0.16);
-  --purpleDk:   #4FB3B3;
-  --purpleDp:   #143F3F;
-  /* Status — brighten so they read on the dark surfaces */
-  --ok:       #5CE6A1;
-  --er:       #FF6B6B;
-  --warn:     #F2C265;
-  /* legacy aliases (--w / --cr / --bo / --gold / --goldHi …) follow the
-     primaries automatically because they're declared as `var(--cardBg)` etc.
-     in the default :root block — no need to redefine them here. */
-}
+/* Dark-theme tokens live in the consolidated `:root[data-theme="dark"]`
+   block at the bottom of this file — single source of truth for the
+   palette plus the component overrides (.hero, .topbar, form fields, …)
+   needed to keep the always-dark branded panels readable. */
 
 /* ── Floating theme toggle (injected by /js/theme.js on every page) ───── */
 .theme-toggle {
@@ -116,20 +92,21 @@
 }
 .theme-toggle:hover { transform: scale(1.05); }
 .theme-toggle:active { transform: scale(0.96); }
-/* When docked inside an existing action bar (e.g. staff header), use a
-   slightly smaller pill and drop the fixed positioning. */
+/* When docked inside an action bar (customer topbar, staff header), use a
+   smaller pill and drop the fixed positioning. The topbar is always-dark in
+   both themes, so the toggle's surface and stroke target a dark backdrop. */
 .theme-toggle.theme-toggle-inline {
   position: static;
   width: 32px; height: 32px;
   margin: 0;
   box-shadow: none;
   background: transparent;
-  border-color: var(--sp-line, rgba(255,255,255,0.18));
-  color: var(--sp-foam, rgba(255,255,255,0.85));
+  border-color: rgba(255,255,255,0.22);
+  color: rgba(255,255,255,0.85);
 }
 .theme-toggle.theme-toggle-inline:hover {
-  background: var(--sp-line, rgba(255,255,255,0.06));
-  color: var(--sp-aegean, #7CD4D4);
+  background: rgba(255,255,255,0.08);
+  color: #7CD4D4;
 }
 :root[data-theme="dark"] .theme-toggle {
   background: var(--sp-ink-3, #16161D);
@@ -696,134 +673,145 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 .bk-status.waitlist { background: var(--primary, #7c6fff); color: #fff; }
 
 /* =============================================================================
-   Dark mode — follows OS preference (prefers-color-scheme: dark).
-   Re-maps the design tokens so every var(--paper / --ink / --cardBg / --line ...)
-   defined above flips automatically. This is paired theming, not inverted
-   colours — surfaces, text, accents, dividers and form controls are tuned
-   independently so contrast meets WCAG AA in both modes.
+   DARK THEME — single source of truth.
+   Activated by `:root[data-theme="dark"]`, which theme.js sets based on the
+   saved user pref or the OS preference. Paired theming (not inverted): every
+   token is tuned for AA contrast (4.5:1 body, 3:1 large/labels). Includes
+   component overrides for the always-dark branded panels (hero, topbar, auth)
+   that use `var(--ink)` as bg in light mode and would otherwise turn white.
    ============================================================================= */
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Surfaces: progressively lighter as elevation increases */
-    --paper:    #0e0e12;          /* page background */
-    --paperDp:  #1a1a20;          /* divider / pressed surface */
-    --cardBg:   #16161c;          /* raised card */
+:root[data-theme="dark"] {
+  /* Surfaces — progressively lighter as elevation increases */
+  --paper:    #0e0e12;
+  --paperDp:  #1a1a20;
+  --cardBg:   #16161c;
 
-    /* Text */
-    --ink:      #f2f2ee;          /* primary text — was near-black, now near-white */
-    --inkSoft:  #d4d4d0;
-    --mu:       #a0a0ac;          /* secondary text — 4.5:1 on --paper */
-    --mu2:      #6e6e7a;          /* placeholder / disabled */
+  /* Text. --mu raised to #b8becc → ~7.5:1 on --paper for AAA captions. */
+  --ink:      #f2f2ee;
+  --inkSoft:  #d4d4d0;
+  --mu:       #b8becc;
+  --mu2:      #7e8492;
 
-    /* Dividers */
-    --line:     rgba(255,255,255,0.10);
-    --lineHard: rgba(255,255,255,0.22);
+  /* Dividers */
+  --line:     rgba(255,255,255,0.10);
+  --lineHard: rgba(255,255,255,0.22);
 
-    /* Accent — brighten so it pops on dark surfaces.
-       Aegean teal #7CD4D4 ≈ 8.5:1 on #0e0e12 → AAA. */
-    --purple:     #7CD4D4;
-    --purpleSoft: rgba(124,212,212,0.16);
-    --purpleDk:   #9CE5E5;        /* hover state — slightly brighter on dark */
-    --purpleDp:   #4FB3B3;
+  /* Accent — aegean teal #7CD4D4 ≈ 8.5:1 on --paper (AAA) */
+  --purple:     #7CD4D4;
+  --purpleSoft: rgba(124,212,212,0.16);
+  --purpleDk:   #9CE5E5;
+  --purpleDp:   #4FB3B3;
 
-    /* Status colours retuned for dark backgrounds */
-    --ok:       #4ade80;
-    --er:       #ff6b6b;
+  /* Status retuned for dark surfaces */
+  --ok:       #4ade80;
+  --er:       #ff6b6b;
+  --warn:     #f2c265;
 
-    /* Legacy aliases that point at dark-tuned vars */
-    --gold:     var(--purple);
-    --goldHi:   #7CD4D4;
-    --goldShd:  var(--purpleDp);
-    --bdp:      var(--paper);     /* "deepest" surface is now page bg */
+  /* Legacy aliases that need their hex values re-tuned for dark.
+     The rest (--w / --cr / --bo / --tx / --gold) auto-flip because they were
+     declared as `var(--cardBg)` etc. in the default :root block. */
+  --goldHi:   #7CD4D4;
+  --goldShd:  var(--purpleDp);
+  --bdp:      var(--paper);
 
-    /* On-ink (used inside .hero / .topbar / .auth-top — already dark surfaces).
-       In light mode these sit on near-black; in dark mode they sit on a slightly
-       elevated dark, so we shift them a touch to keep separation visible. */
-    --onInk:        #f2f2ee;
-    --onInkMuted:   rgba(242,242,238,0.65);
-    --onInkLine:    rgba(255,255,255,0.14);
-    --onInkLineSoft:rgba(255,255,255,0.06);
-  }
+  /* Sane defaults for native form controls / scrollbars */
+  color-scheme: dark;
+}
 
-  /* The hero / topbar / auth-top panels are intentionally "always dark" in
-     light mode (the brand's "After Dark" aesthetic). In OS dark mode the page
-     itself is already dark, so we lift those panels to a slightly elevated
-     surface instead of doubling down on pure black — otherwise the hero
-     vanishes into the page background. */
-  .hero,
-  .topbar,
-  .auth-wrap,
-  .auth-top {
-    background: #1a1a22;
-  }
-  .hero h1 em,
-  .auth-top h1 em,
-  .hero-next .hn-when em { color: var(--purple); }
+/* Branded "always-dark" panels — hero, topbar, auth-top, auth-wrap.
+   These use `background: var(--ink)` in light mode (the "After Dark"
+   aesthetic). In dark mode --ink flips to near-white, which would turn
+   the hero white and hide the white notification bell. Pin them to an
+   elevated dark surface so the brand identity stays consistent. */
+:root[data-theme="dark"] .hero,
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .auth-wrap,
+:root[data-theme="dark"] .auth-top {
+  background: #1a1a22;
+  color: #f2f2ee;
+  border-bottom-color: rgba(255,255,255,0.08);
+}
+:root[data-theme="dark"] .topbar { border-bottom-color: rgba(255,255,255,0.08); }
+:root[data-theme="dark"] .hero h1,
+:root[data-theme="dark"] .auth-top h1 { color: #f2f2ee; }
+:root[data-theme="dark"] .hero h1 em,
+:root[data-theme="dark"] .auth-top h1 em,
+:root[data-theme="dark"] .hero-next .hn-when em { color: var(--purple); }
+:root[data-theme="dark"] .hero p,
+:root[data-theme="dark"] .auth-top p,
+:root[data-theme="dark"] .hero-next .hn-label,
+:root[data-theme="dark"] .hero-next .hn-meta { color: rgba(255,255,255,0.62); }
+:root[data-theme="dark"] .hero-next { border-top-color: rgba(255,255,255,0.14); }
+:root[data-theme="dark"] .hero-next .hn-arrow { border-color: rgba(255,255,255,0.32); color: #f2f2ee; }
+:root[data-theme="dark"] .topbar-title { color: #f2f2ee; }
+:root[data-theme="dark"] .lang-btn { border-color: rgba(255,255,255,0.18); }
+/* Modal grip indicator — the inner border-top of .modal also uses --ink */
+:root[data-theme="dark"] .modal { border-top-color: #f2f2ee; }
+:root[data-theme="dark"] .modal-grip { background: #f2f2ee; }
 
-  /* Form fields: explicit background so the browser's UA dark stylesheet
-     doesn't get to decide. Was the #1 source of "fields where colours don't
-     match and we can't read." */
-  .field input,
-  .field select,
-  .field textarea {
-    color: var(--ink);
-    background: transparent;
-    border-bottom-color: var(--lineHard);
-  }
-  .field textarea { border: 1px solid var(--lineHard); background: var(--cardBg); }
-  .field input:focus,
-  .field select:focus,
-  .field textarea:focus { border-bottom-color: var(--ink); }
-  .field input::placeholder,
-  .field textarea::placeholder { color: var(--mu2); }
-  /* select dropdown chrome — without this, the option list renders white-on-white
-     on Chromium dark mode. */
-  select option { background: var(--cardBg); color: var(--ink); }
+/* Form fields — explicit colours so browser UA dark styles don't override */
+:root[data-theme="dark"] .field input,
+:root[data-theme="dark"] .field select,
+:root[data-theme="dark"] .field textarea {
+  color: var(--ink);
+  background: transparent;
+  border-bottom-color: var(--lineHard);
+}
+:root[data-theme="dark"] .field textarea {
+  border: 1px solid var(--lineHard);
+  background: var(--cardBg);
+}
+:root[data-theme="dark"] .field input:focus,
+:root[data-theme="dark"] .field select:focus,
+:root[data-theme="dark"] .field textarea:focus { border-bottom-color: var(--ink); }
+:root[data-theme="dark"] .field input::placeholder,
+:root[data-theme="dark"] .field textarea::placeholder { color: var(--mu2); }
+:root[data-theme="dark"] select option { background: var(--cardBg); color: var(--ink); }
 
-  /* Native browser pickers (date/time/search clear button, autofill, etc.)
-     need to know which scheme to use so their icons stay legible. */
-  input, select, textarea, button { color-scheme: dark; }
+/* Buttons — primary inverts so it pops on dark page */
+:root[data-theme="dark"] .btn {
+  background: var(--paper); color: var(--ink); border: 1px solid var(--lineHard);
+}
+:root[data-theme="dark"] .btn:hover:not([disabled]) { background: var(--paperDp); }
+:root[data-theme="dark"] .btn-ghost { background: transparent; color: var(--ink); }
+:root[data-theme="dark"] .btn-ghost:hover:not([disabled]) { background: var(--paperDp); border-color: var(--ink); }
+:root[data-theme="dark"] .btn-google { background: var(--cardBg); color: var(--ink); border-color: var(--lineHard); }
 
-  /* Buttons: primary becomes "ink-on-paper" inverted */
-  .btn { background: var(--paper); color: var(--ink); border: 1px solid var(--lineHard); }
-  .btn:hover:not([disabled]) { background: var(--paperDp); }
-  .btn-ghost { background: transparent; color: var(--ink); }
-  .btn-ghost:hover:not([disabled]) { background: var(--paperDp); border-color: var(--ink); }
-  .btn-google { background: var(--cardBg); color: var(--ink); border-color: var(--lineHard); }
+/* Slot grid */
+:root[data-theme="dark"] .slot.avail { color: var(--ink); }
+:root[data-theme="dark"] .slot.avail:hover { border-color: var(--ink); }
+:root[data-theme="dark"] .slot.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+:root[data-theme="dark"] .slot.taken { color: var(--mu2); }
 
-  /* Slot grid */
-  .slot.avail { color: var(--ink); }
-  .slot.avail:hover { border-color: var(--ink); }
-  .slot.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
-  .slot.taken { color: var(--mu2); }
+/* Step indicator */
+:root[data-theme="dark"] .step.on { border-top-color: var(--ink); color: var(--ink); }
 
-  /* Modal: page-level overlay needs more opacity since the page is already dark */
-  .modal-bg { background: rgba(0,0,0,0.72); }
+/* Modal scrim — stronger on already-dark page */
+:root[data-theme="dark"] .modal-bg { background: rgba(0,0,0,0.72); }
 
-  /* Cart pill + bottom tab nav */
-  .cart-fab { background: var(--paper); color: var(--ink); box-shadow: 0 6px 24px rgba(0,0,0,0.6); }
-  .cart-badge { background: var(--purple); color: var(--paper); }
-  .tabnav { background: var(--paper); border-top-color: var(--line); }
-  .tab.on { color: var(--ink); }
-  .tab.on svg { stroke: var(--ink); }
+/* Cart pill + bottom tab nav */
+:root[data-theme="dark"] .cart-fab {
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+}
+:root[data-theme="dark"] .cart-badge { background: var(--purple); color: #0a0a0d; }
+:root[data-theme="dark"] .tabnav { background: var(--paper); border-top-color: var(--line); }
+:root[data-theme="dark"] .tab.on { color: var(--ink); }
+:root[data-theme="dark"] .tab.on svg { stroke: var(--ink); }
 
-  /* Banner / alerts — keep semantic colour, raise alpha for dark */
-  .banner-ok   { background: rgba(74,222,128,0.10); color: var(--ok); border-color: rgba(74,222,128,0.32); }
-  .banner-err  { background: rgba(255,107,107,0.10); color: var(--er); border-color: rgba(255,107,107,0.32); }
-  .banner-info { background: var(--purpleSoft); color: var(--purple); border-color: rgba(124,212,212,0.30); }
+/* Banners — keep semantic colour, raise alpha for dark */
+:root[data-theme="dark"] .banner-ok   { background: rgba(74,222,128,0.10); color: var(--ok); border-color: rgba(74,222,128,0.32); }
+:root[data-theme="dark"] .banner-err  { background: rgba(255,107,107,0.10); color: var(--er); border-color: rgba(255,107,107,0.32); }
+:root[data-theme="dark"] .banner-info { background: var(--purpleSoft); color: var(--purple); border-color: rgba(124,212,212,0.30); }
 
-  /* Desktop wrapper: in light mode the body bg is --paperDp behind a paper
-     screen; in dark mode that would create an awkward darker-than-card
-     surround. Flatten it. */
-  @media (min-width: 720px) {
-    body { background: #0a0a0e; }
-    body.auth-body { background: #0a0a0e; }
-  }
+/* Desktop wrap — flatten the body bg so it doesn't sit darker than the .screen card */
+@media (min-width: 720px) {
+  :root[data-theme="dark"] body { background: #0a0a0e; }
+  :root[data-theme="dark"] body.auth-body { background: #0a0a0e; }
+}
 
-  /* Leaflet attribution chip on the map (index.html) — light text on a
-     dark plate so it's actually readable in dark mode. */
-  .leaflet-control-attribution {
-    background: rgba(20,20,26,0.85) !important;
-    color: #c0c0cc !important;
-  }
+/* Leaflet attribution */
+:root[data-theme="dark"] .leaflet-control-attribution {
+  background: rgba(20,20,26,0.85) !important;
+  color: #c0c0cc !important;
 }

@@ -333,6 +333,10 @@ window.renderTopbar = function (bizName) {
 
   var actions = document.createElement('div');
   actions.className = 'topbar-actions';
+  /* theme.js looks for this attribute and docks its toggle button inline
+     instead of injecting a fixed floating button that would overlap the
+     bell and the language flag. */
+  actions.setAttribute('data-theme-host', '');
 
   // Notification bell
   var bellWrap = document.createElement('div');
