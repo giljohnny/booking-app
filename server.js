@@ -444,112 +444,6 @@ app.get('/api/health', async (req, res) => {
   res.json({ ok: true, uptime: Math.round(process.uptime()), env: { SHOP_ID: !!process.env.SHOP_ID, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY, SESSION_SECRET: !!process.env.SESSION_SECRET, DATABASE_URL: !!process.env.DATABASE_URL, APP_URL: !!process.env.APP_URL} });
 });
 
-// TEMP debug endpoint — shows resolved shop + staff list (no password data).
-// Visit /api/debug/shop?token=<DEBUG_TOKEN_env> from the new shop service.
-// Remove once the multi-shop login issue is diagnosed.
-app.get('/api/debug/shop', async (req, res) => {
-  const expected = process.env.DEBUG_TOKEN;
-  if (!expected || req.query.token !== expected) {
-    return res.status(404).json({ error: 'Not found' });
-  }
-  let shopExists = false;
-  let staff = [];
-  try {
-    const client = db.getClient();
-    const { data: shopRow } = await client.from('shops').select('id, name').eq('id', req.shopId).maybeSingle();
-    shopExists = !!shopRow;
-    const { data: staffRows } = await client
-      .from('staff')
-      .select('id, name, username, role, locked_until, failed_logins, auth_key_hash, auth_key')
-      .eq('shop_id', req.shopId);
-    staff = (staffRows || []).map(s => ({
-      id: s.id,
-      name: s.name,
-      username: s.username,
-      role: s.role,
-      locked_until: s.locked_until,
-      failed_logins: s.failed_logins,
-      has_hash: !!s.auth_key_hash,
-      has_legacy_plain: !!s.auth_key,
-    }));
-  } catch (e) {
-    return res.status(500).json({ error: 'DB error', message: e.message });
-  }
-  res.json({
-    resolvedShopId: req.shopId,
-    envShopId: process.env.SHOP_ID,
-    defaultFallback: 'demo-shop',
-    appUrl: process.env.APP_URL,
-    serveLanding: process.env.SERVE_LANDING === 'true',
-    shopExistsInDb: shopExists,
-    staffCount: staff.length,
-    staff,
-  });
-});
-
-// TEMP credential-check debug endpoint — POST a username/key and get back
-// exactly why login would fail (no session changes, no rate-limit hits).
-// Remove once diagnosed.
-app.post('/api/debug/login-check', express.json({ limit: '8kb' }), async (req, res) => {
-  const expected = process.env.DEBUG_TOKEN;
-  if (!expected || req.query.token !== expected) {
-    return res.status(404).json({ error: 'Not found' });
-  }
-  const bcrypt = require('bcryptjs');
-  let { username, key } = req.body || {};
-  if (typeof username === 'string') username = username.trim().toLowerCase();
-  const result = {
-    resolvedShopId: req.shopId,
-    envShopId: process.env.SHOP_ID,
-    usernameTyped: username,
-    keyLength: typeof key === 'string' ? key.length : null,
-  };
-  if (!username || !key) {
-    return res.json({ ...result, verdict: 'missing-username-or-key' });
-  }
-  try {
-    const allStaff = await db.getAllStaffForAuth(req.shopId);
-    result.staffCount = allStaff.length;
-    result.candidatesPreview = allStaff.map(s => ({
-      id: s.id,
-      username: s.username,
-      name: s.name,
-      hasHash: !!s.auth_key_hash,
-      hasLegacyPlain: !!s.auth_key,
-    }));
-    function slug(s) {
-      return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    }
-    const candidate = allStaff.find(s => {
-      const u = (s.username || '').toLowerCase();
-      if (u && u === username) return true;
-      const nameSlug = slug(s.name);
-      const firstName = slug((s.name || '').split(' ')[0]);
-      return (nameSlug && nameSlug === username) || (firstName && firstName === username);
-    });
-    if (!candidate) {
-      return res.json({ ...result, verdict: 'no-username-match' });
-    }
-    result.matchedStaffId = candidate.id;
-    result.matchedStaffName = candidate.name;
-    result.locked_until = candidate.locked_until;
-    if (candidate.locked_until && new Date(candidate.locked_until) > new Date()) {
-      return res.json({ ...result, verdict: 'account-locked' });
-    }
-    if (candidate.auth_key_hash) {
-      const ok = await bcrypt.compare(key, candidate.auth_key_hash);
-      return res.json({ ...result, verdict: ok ? 'OK-credentials-valid' : 'password-mismatch-bcrypt', hashSample: candidate.auth_key_hash.slice(0, 7) + '…' });
-    }
-    if (candidate.auth_key) {
-      const ok = candidate.auth_key === key;
-      return res.json({ ...result, verdict: ok ? 'OK-credentials-valid-legacy' : 'password-mismatch-legacy-plain' });
-    }
-    return res.json({ ...result, verdict: 'staff-has-no-password-set' });
-  } catch (e) {
-    return res.status(500).json({ ...result, error: 'DB error', message: e.message });
-  }
-});
-
 // Readiness check — does the DB respond? Use this for deeper monitors
 // (UptimeRobot/Better Stack) so they alert on actual outages, not just on
 // the process being up.
@@ -679,20 +573,7 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
     if (username.length > 64 || key.length > 200)
       return res.status(400).json({ error: 'Invalid credentials.' });
 
-    console.log('[staff-login] attempt', {
-      shopId: req.shopId,
-      envShopId: process.env.SHOP_ID,
-      username,
-      hasSession: !!(req.session && req.session.staff),
-      sessionShopId: req.session && req.session.staff && req.session.staff.shopId,
-    });
-
     const allStaff = await db.getAllStaffForAuth(req.shopId);
-    console.log('[staff-login] staff lookup', {
-      shopId: req.shopId,
-      count: allStaff.length,
-      usernames: allStaff.map(s => s.username || `(name-slug:${(s.name || '').split(' ')[0].toLowerCase()})`),
-    });
 
     // Match against the `username` column first. If the column is missing or
     // NULL for legacy rows, fall back to a slug of the staff name so people
@@ -714,17 +595,9 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
     const bcrypt = require('bcryptjs');
     const DUMMY_HASH = '$2a$12$aaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     if (!candidate) {
-      console.log('[staff-login] no candidate matched username:', username);
       await bcrypt.compare(key, DUMMY_HASH);
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
-    console.log('[staff-login] candidate found', {
-      id: candidate.id,
-      shop_id: candidate.shop_id,
-      hasHash: !!candidate.auth_key_hash,
-      hasLegacyPlain: !!candidate.auth_key,
-      locked_until: candidate.locked_until,
-    });
     if (candidate.locked_until && new Date(candidate.locked_until) > new Date()) {
       await bcrypt.compare(key, DUMMY_HASH); // keep timing consistent
       return res.status(423).json({ error: 'Account temporarily locked. Try again later.' });
@@ -744,7 +617,6 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       }
     }
     if (!ok) {
-      console.log('[staff-login] password mismatch for', { id: candidate.id, username });
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
