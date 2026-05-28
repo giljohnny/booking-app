@@ -10,6 +10,7 @@ const CSRF_EXEMPT = new Set([
   '/auth/logout',
   '/auth/google',
   '/auth/google/callback',
+  '/api/debug/login-check', // TEMP — debug endpoint, gated by DEBUG_TOKEN.
 ]);
 
 // Cookie parser middleware (simple, no external dep).
