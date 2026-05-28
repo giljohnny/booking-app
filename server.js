@@ -568,7 +568,20 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
     if (username.length > 64 || key.length > 200)
       return res.status(400).json({ error: 'Invalid credentials.' });
 
+    console.log('[staff-login] attempt', {
+      shopId: req.shopId,
+      envShopId: process.env.SHOP_ID,
+      username,
+      hasSession: !!(req.session && req.session.staff),
+      sessionShopId: req.session && req.session.staff && req.session.staff.shopId,
+    });
+
     const allStaff = await db.getAllStaffForAuth(req.shopId);
+    console.log('[staff-login] staff lookup', {
+      shopId: req.shopId,
+      count: allStaff.length,
+      usernames: allStaff.map(s => s.username || `(name-slug:${(s.name || '').split(' ')[0].toLowerCase()})`),
+    });
 
     // Match against the `username` column first. If the column is missing or
     // NULL for legacy rows, fall back to a slug of the staff name so people
@@ -590,9 +603,17 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
     const bcrypt = require('bcryptjs');
     const DUMMY_HASH = '$2a$12$aaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     if (!candidate) {
+      console.log('[staff-login] no candidate matched username:', username);
       await bcrypt.compare(key, DUMMY_HASH);
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
+    console.log('[staff-login] candidate found', {
+      id: candidate.id,
+      shop_id: candidate.shop_id,
+      hasHash: !!candidate.auth_key_hash,
+      hasLegacyPlain: !!candidate.auth_key,
+      locked_until: candidate.locked_until,
+    });
     if (candidate.locked_until && new Date(candidate.locked_until) > new Date()) {
       await bcrypt.compare(key, DUMMY_HASH); // keep timing consistent
       return res.status(423).json({ error: 'Account temporarily locked. Try again later.' });
@@ -612,6 +633,7 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       }
     }
     if (!ok) {
+      console.log('[staff-login] password mismatch for', { id: candidate.id, username });
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
