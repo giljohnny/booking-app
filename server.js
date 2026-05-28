@@ -244,7 +244,12 @@ app.use(csrfProtection);
 // Static files
 // Landing page first — its /assets/* wins. Booking app static second — falls
 // through for everything else (app.css, app.js, book.html, login.html, etc).
-app.use(express.static(path.join(__dirname, 'public-landing')));
+// SERVE_LANDING gates the marketing landing folder so tenant shops (tmaris,
+// etc.) skip it and serve the booking app at `/`. Set SERVE_LANDING=true
+// only on the GTREC marketing service.
+if (process.env.SERVE_LANDING === 'true') {
+  app.use(express.static(path.join(__dirname, 'public-landing')));
+}
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Routes
