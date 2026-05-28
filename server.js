@@ -62,7 +62,9 @@ async function shopIdMiddleware(req, res, next) {
   // Staff sessions are pinned to a shop at login — they must use that one.
   // (auth middleware also rejects mismatched shops, but enforcing here means
   // the wrong shopId can never leak through any non-auth path either.)
-  if (req.session && req.session.staff && req.session.staff.shopId) {
+  // Exception: skip the pin on the login route itself so a stale session from
+  // a different shop never blocks logging into a newly configured shop.
+  if (req.session && req.session.staff && req.session.staff.shopId && req.path !== '/staff/login') {
     req.shopId = req.session.staff.shopId;
     return next();
   }
