@@ -45,8 +45,12 @@
   padding-top: 1.5rem;
 }
 .idx-hero-logo img {
-  max-width: 75%;
-  max-height: 30vh;
+  /* Scales proportionally inside the available frame; object-fit:contain
+     prevents distortion regardless of the source's aspect ratio. */
+  width: auto;
+  height: auto;
+  max-width: 90%;
+  max-height: 36vh;
   object-fit: contain;
   display: block;
   margin: 0 auto;
@@ -54,6 +58,15 @@
 .idx-section-map {
   padding-top: 1.2rem;
   padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 2rem);
+}
+
+/* Laptop / desktop: trim the body's global +6rem bottom override on this
+   page (the map section already pads itself for the fixed tabnav), and
+   let the logo grow taller so it fills the freed space immersively. */
+@media (min-width: 720px) {
+  body { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 1.5rem); }
+  .idx-hero-logo img { max-height: 44vh; max-width: 85%; }
+  .idx-section-map { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 1rem); }
 }
 
 /* "Today" block */
