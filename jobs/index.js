@@ -38,13 +38,23 @@ async function runReviewEmailJob() {
       byShop.get(b.shopId).push(b);
     }
 
-    const appUrl = process.env.APP_URL || '';
+    // Fallback only — the per-shop cfg.appUrl is preferred below. Without
+    // per-shop appUrl, whichever Render service wins the job lock would
+    // stamp its own host into EVERY tenant's review emails (cross-tenant URL
+    // leak). Treat env APP_URL as a last-resort default for shops that haven't
+    // configured their own URL yet.
+    const fallbackAppUrl = process.env.APP_URL || '';
     for (const [shopId, bookings] of byShop) {
       let cfg, emailCfg;
       try {
         [cfg, emailCfg] = await Promise.all([db.getConfig(shopId), db.getEmailConfig(shopId)]);
       } catch (e) {
         console.error('[review-job] config load failed for', shopId, e.message);
+        continue;
+      }
+      const shopAppUrl = (cfg.appUrl || fallbackAppUrl || '').replace(/\/+$/, '');
+      if (!shopAppUrl) {
+        console.warn('[review-job] no appUrl for shop', shopId, '— skipping (set cfg.appUrl in admin settings)');
         continue;
       }
       for (const booking of bookings) {
@@ -61,7 +71,7 @@ async function runReviewEmailJob() {
             await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
             continue;
           }
-          const reviewUrl = (appUrl || '').replace(/\/$/, '') + '/review?token=' + encodeURIComponent(token);
+          const reviewUrl = shopAppUrl + '/review?token=' + encodeURIComponent(token);
           await email.sendReviewRequest(booking, reviewUrl, cfg.businessName, emailCfg);
           // Email delivered. Mark as sent in a separate try so a DB failure here
           // doesn't surface as a send failure and cause a retry (which would send
@@ -117,6 +127,7 @@ async function runReminderJob() {
     const floor  = now + 2  * 60 * 60 * 1000;
     const cutoff = now + 26 * 60 * 60 * 1000;
 
+    const fallbackAppUrl = process.env.APP_URL || '';
     for (const [shopId, bookings] of byShop) {
       let cfg, emailCfg;
       try {
@@ -131,6 +142,11 @@ async function runReminderJob() {
         return inst >= floor && inst <= cutoff;
       });
       if (!dueForShop.length) continue;
+      // Per-shop URL so a tenant's reminder always points at that tenant's
+      // domain. Falls back to env APP_URL for shops not yet configured;
+      // sends without a manage link if neither is set.
+      const shopAppUrl = (cfg.appUrl || fallbackAppUrl || '').replace(/\/+$/, '');
+      const manageUrl  = shopAppUrl ? shopAppUrl + '/my-bookings' : null;
       console.log('[reminder-job] Sending', dueForShop.length, 'reminder(s) for shop', shopId);
       for (const booking of dueForShop) {
         if (!booking.userEmail || db.isPlaceholderEmail(booking.userEmail)) {
@@ -138,7 +154,7 @@ async function runReminderJob() {
           continue;
         }
         try {
-          await email.sendBookingReminder(booking, cfg.businessName, emailCfg);
+          await email.sendBookingReminder(booking, cfg.businessName, emailCfg, null, manageUrl);
           await db.markReminderSent(shopId, booking.id);
         } catch (e) {
           console.error('[reminder-job] Send failed for', booking.id, ':', e.message);

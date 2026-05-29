@@ -140,17 +140,20 @@ router.post('/forgot', forgotLimiter, async (req, res) => {
       return;
     }
 
-    // Build the reset link. Prefer APP_URL, fall back to the request host.
-    const appUrl = process.env.APP_URL || (req.protocol + '://' + req.get('host'));
-    const resetUrl = appUrl.replace(/\/+$/, '') + '/reset-password?token=' + encodeURIComponent(token);
-
     // Use the shop's email config so the email comes from the shop's branded sender.
-    let biz = 'Your Business', emailCfg = null;
+    let biz = 'Your Business', emailCfg = null, shopAppUrl = null;
     try {
       const [cfg, ec] = await Promise.all([db.getConfig(req.shopId), db.getEmailConfig(req.shopId)]);
       if (cfg && cfg.businessName) biz = cfg.businessName;
+      if (cfg && cfg.appUrl)       shopAppUrl = cfg.appUrl;
       emailCfg = ec;
     } catch (_e) {}
+
+    // Build the reset link. Prefer the per-shop appUrl (so a reset triggered
+    // on Tmaris never lands the customer on Elite Cuts), then env APP_URL,
+    // then the request host.
+    const appUrl = shopAppUrl || process.env.APP_URL || (req.protocol + '://' + req.get('host'));
+    const resetUrl = appUrl.replace(/\/+$/, '') + '/reset-password?token=' + encodeURIComponent(token);
 
     email.sendPasswordReset(email_lc, user.name, resetUrl, biz, emailCfg)
       .catch(e => console.error('[forgot] sendPasswordReset failed:', e.message));

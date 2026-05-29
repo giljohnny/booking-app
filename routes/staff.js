@@ -625,9 +625,10 @@ router.post('/rotate-key', requireStaff, async (req, res) => {
     if (!ok) return res.status(401).json({ error: 'Current key is incorrect.' });
 
     const hash = await bcrypt.hash(newKey, 12);
-    await db.updateStaffAuthHash(req.currentStaff.id, hash);
+    await db.updateStaffAuthHash(req.shopId, req.currentStaff.id, hash);
     // Optionally clear the plaintext column if your schema still has one.
-    try { await db.getClient().from('staff').update({ auth_key: null }).eq('id', req.currentStaff.id); } catch (_e) {}
+    try { await db.getClient().from('staff').update({ auth_key: null })
+      .eq('shop_id', req.shopId).eq('id', req.currentStaff.id); } catch (_e) {}
     res.json({ ok: true });
   } catch (e) {
     console.error('Rotate key error:', e);

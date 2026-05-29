@@ -11,6 +11,7 @@ export async function loadSettings() {
   document.getElementById('cfg_name').value  = c.businessName || '';
   document.getElementById('cfg_addr').value  = c.address || '';
   document.getElementById('cfg_phone').value = c.phone || '';
+  document.getElementById('cfg_app_url').value = c.appUrl || '';
   document.getElementById('cfg_open').value  = c.workingHours?.start || '09:00';
   document.getElementById('cfg_close').value = c.workingHours?.end   || '19:00';
   document.getElementById('cfg_slot').value  = c.slotDuration || 30;
@@ -156,6 +157,7 @@ async function saveConfig() {
     businessName: document.getElementById('cfg_name').value.trim(),
     address:      document.getElementById('cfg_addr').value.trim(),
     phone:        document.getElementById('cfg_phone').value.trim(),
+    appUrl:       document.getElementById('cfg_app_url').value.trim() || null,
     workingHours: { start: document.getElementById('cfg_open').value, end: document.getElementById('cfg_close').value },
     workingDays:  days.sort(),
     slotDuration: parseInt(document.getElementById('cfg_slot').value) || 30,

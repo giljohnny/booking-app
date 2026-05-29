@@ -411,6 +411,15 @@
         <label data-en="Phone" data-el="Τηλέφωνο">Phone</label>
         <input type="text" id="cfg_phone">
       </div>
+      <div class="field">
+        <label data-en="Public app URL"
+               data-el="Δημόσιο URL εφαρμογής">Public app URL</label>
+        <input type="url" id="cfg_app_url"
+               placeholder="https://your-shop.example.com">
+        <small style="color:var(--muted);font-size:11px;display:block;margin-top:4px"
+               data-en="Used in review, reminder, password-reset and waitlist emails so links always point to this shop's domain. Leave empty to use the server's APP_URL environment variable."
+               data-el="Χρησιμοποιείται σε email αξιολογήσεων, υπενθυμίσεων, επαναφοράς κωδικού και λίστας αναμονής ώστε οι σύνδεσμοι να δείχνουν πάντα στο domain αυτού του καταστήματος. Αφήστε κενό για χρήση του APP_URL του server.">Used in review, reminder, password-reset and waitlist emails so links always point to this shop's domain. Leave empty to use the server's APP_URL environment variable.</small>
+      </div>
       <div style="display:flex;gap:0.5rem">
         <div class="field" style="flex:1">
           <label data-en="Opens" data-el="Άνοιγμα">Opens</label>

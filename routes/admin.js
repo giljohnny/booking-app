@@ -100,7 +100,12 @@ router.put('/config', requireAdmin, async (req, res) => {
       'smtpHost','smtpPort','smtpUser','resendFrom','bookingNotifyEmail',
       'loyaltyEnabled','loyaltyPointsPerBooking','loyaltyTiers',
       'requiresDeposit','depositAmount','currency','openingHours','closingHours',
-      'workDays','aboutText','instagramUrl','facebookUrl','googleMapsUrl'
+      'workDays','aboutText','instagramUrl','facebookUrl','googleMapsUrl',
+      // Public URL of this shop's deployment (e.g. https://tmaris.onrender.com).
+      // Used by background jobs to build per-shop links in review / reminder
+      // emails — without this, whichever Render service wins the cross-shop
+      // job lock would put its own APP_URL into every other shop's emails.
+      'appUrl',
     ];
     const sanitized = {};
     for (const key of ALLOWED_CONFIG_KEYS) {
@@ -113,6 +118,24 @@ router.put('/config', requireAdmin, async (req, res) => {
         };
       } else if (HTML_CONFIG_FIELDS.has(key) && typeof incoming[key] === 'string') {
         sanitized[key] = stripUnsafeHtml(incoming[key]);
+      } else if (key === 'appUrl') {
+        // Validate as http(s) URL; reject anything else so emails can't ship
+        // `javascript:` links or relative paths that resolve on the wrong host.
+        const raw = (incoming.appUrl == null) ? '' : String(incoming.appUrl).trim();
+        if (raw === '') {
+          sanitized.appUrl = null;
+        } else {
+          try {
+            const u = new URL(raw);
+            if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+              return res.status(400).json({ error: 'appUrl must use http or https.' });
+            }
+            // Store without trailing slash so callers can append paths cleanly.
+            sanitized.appUrl = raw.replace(/\/+$/, '');
+          } catch (_e) {
+            return res.status(400).json({ error: 'appUrl is not a valid URL.' });
+          }
+        }
       } else {
         sanitized[key] = incoming[key];
       }

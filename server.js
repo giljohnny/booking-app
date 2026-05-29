@@ -611,16 +611,17 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       ok = (candidate.auth_key === key);
       if (ok) {
         const hash = await bcrypt.hash(key, 12);
-        await db.updateStaffAuthHash(candidate.id, hash);
+        await db.updateStaffAuthHash(candidate.shop_id, candidate.id, hash);
         // Clear plaintext column so it doesn't linger.
-        try { await db.getClient().from('staff').update({ auth_key: null }).eq('id', candidate.id); } catch (_e) {}
+        try { await db.getClient().from('staff').update({ auth_key: null })
+          .eq('shop_id', candidate.shop_id).eq('id', candidate.id); } catch (_e) {}
       }
     }
     if (!ok) {
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
-    await db.resetStaffFailedLogin(candidate.id);
+    await db.resetStaffFailedLogin(candidate.shop_id, candidate.id);
     req.session.regenerate((err) => {
       if (err) return res.status(500).json({ error: 'Session error' });
       req.session.staff = { id: candidate.id, shopId: candidate.shop_id, name: candidate.name, role: candidate.role };
@@ -661,6 +662,9 @@ function serveStaff(file) {
 
 // Root → GTREC marketing landing page. The booking app's own index.html
 // remains reachable via the static fallback if you ever link to it directly.
+// On tenant services (SERVE_LANDING unset) the public-landing static mount
+// above is skipped, so the public/index.html static fallback wins for `/`
+// before this explicit route runs.
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public-landing', 'index.html')));
 app.get('/home', servePublic('index.html'));
 app.get('/login',       servePublic('login.html'));
