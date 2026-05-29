@@ -530,9 +530,14 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 
 /* ── Hero — flat ink panel, single big action ──────────────────────────── */
+/* Hero used to be hard-pinned to dark in both themes (--ink bg + --paper
+   text + hard-coded rgba(255,255,255,…) helper colours). Now flips with
+   the theme: light page → light hero, dark page → dark hero. The dark-mode
+   block further down keeps a slightly elevated #1a1a22 surface so the hero
+   still stands out from the page in dark mode. */
 .hero {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
   padding: 2.4rem 1.4rem 2rem;
   margin: -1.2rem -1.2rem 1.4rem;
   text-align: left;
@@ -546,7 +551,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .hero h1 em { font-style: normal; color: var(--purple); }
 .hero p {
-  color: rgba(255,255,255,0.78);
+  color: var(--mu);
   font-family: var(--mono); font-size: 0.68rem;
   letter-spacing: 0.22em; text-transform: uppercase;
   max-width: 320px; margin: 0.9rem 0 1.4rem;
@@ -558,7 +563,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   margin: 0.9rem 0 1.4rem;
   padding: 0.2rem 0;
   overflow: hidden;
-  color: rgba(255,255,255,0.8);
+  color: var(--inkSoft);
   font-family: var(--sans);
   font-size: 0.96rem;
   line-height: 1.4;
@@ -577,7 +582,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 .hero-tagline__text {
   display: inline-block;
   white-space: nowrap;
-  color: rgba(255,255,255,0.85);
+  color: var(--ink);
 }
 .hero-tagline__clone {
   opacity: 1;
@@ -600,13 +605,13 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 1.2rem 0 0;
   margin-top: 1.2rem;
-  border-top: 1px solid rgba(255,255,255,0.18);
-  color: var(--paper);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
   background: transparent;
 }
 .hero-next .hn-label {
   font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.22em;
-  text-transform: uppercase; color: rgba(255,255,255,0.75);
+  text-transform: uppercase; color: var(--mu);
 }
 .hero-next .hn-when {
   font-family: var(--mono); font-weight: 500; font-size: 1.8rem;
@@ -614,37 +619,40 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .hero-next .hn-when em { font-style: normal; color: #7CD4D4; }
 .hero-next .hn-meta {
-  font-family: var(--mono); font-size: 0.66rem; color: rgba(255,255,255,0.72);
+  font-family: var(--mono); font-size: 0.66rem; color: var(--mu);
   margin-top: 6px; letter-spacing: 0.12em;
 }
 .hero-next .hn-arrow {
   width: 44px; height: 44px;
-  border: 1px solid rgba(255,255,255,0.4); color: var(--paper);
+  border: 1px solid var(--lineHard); color: var(--ink);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   background: transparent;
 }
 
 /* ── Auth screens ──────────────────────────────────────────────────────── */
+/* Auth panels now follow the theme (used to be hard-pinned to dark).
+   Light page → light auth banner, dark page → dark auth banner. The
+   dark-mode block keeps the elevated #1a1a22 surface for visual lift. */
 .auth-wrap {
   min-height: 100vh;
   display: flex; flex-direction: column;
-  background: var(--ink);
+  background: var(--paper);
 }
 .auth-top {
   padding: 2.5rem 1.5rem 2rem;
   text-align: left;
-  color: var(--paper);
+  color: var(--ink);
   position: relative;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 1px solid var(--line);
 }
 .auth-top h1 {
   font-family: var(--sans);
   font-size: 2.6rem; font-weight: 300; line-height: 0.94; letter-spacing: -0.022em;
   margin-bottom: 0.4rem;
 }
-.auth-top h1 em { font-style: normal; color: #7CD4D4; }
+.auth-top h1 em { font-style: normal; color: var(--purple); }
 .auth-top p {
-  color: rgba(255,255,255,0.78);
+  color: var(--mu);
   font-family: var(--mono); font-size: 0.68rem;
   letter-spacing: 0.22em; text-transform: uppercase;
   margin-top: 0.6rem;
@@ -785,56 +793,37 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
   color-scheme: dark;
 }
 
-/* Branded "always-dark" panels — hero, topbar, auth-top, auth-wrap.
-   These use `background: var(--ink)` in light mode (the "After Dark"
-   aesthetic). In dark mode --ink flips to near-white, which would turn
-   the hero white and hide the white notification bell. Pin them to an
-   elevated dark surface so the brand identity stays consistent.
-   --------------------------------------------------------------------
-   IMPORTANT: text inside these panels must be LIGHT in BOTH themes,
-   because the background is dark in both. Tokens like --mu, --inkSoft,
-   --ink are designed for light page surfaces — in light mode they are
-   DARK and become invisible on the dark hero. The light-mode block
-   below pins those text colours; the dark-mode block further down keeps
-   them light (and adds background overrides). */
-.hero .eyebrow,
+/* Topbar stays "always dark" — it's the brand-identity strip. Its inner
+   helper text (eyebrow, muted, unstyled <p>) uses --mu / --inkSoft tokens
+   that flip dark in light mode and would be invisible on the dark topbar.
+   Pin them to readable light tones in BOTH themes.
+   Hero and auth panels are NOT included here — they now follow the theme
+   (light in light, dark in dark), so the semantic tokens already work. */
 .topbar .eyebrow,
-.auth-top .eyebrow,
-.auth-wrap .eyebrow,
-.hero .muted,
-.topbar .muted,
-.auth-top .muted {
+.topbar .muted {
   color: rgba(255,255,255,0.55);
 }
-/* Some helper text inside the hero inherits via .h1 / .h2 / paragraph
-   defaults. Force any direct child paragraph or small to a readable
-   light tone too, in case future templates add unstyled copy. */
-.hero p:not([class]),
-.topbar p:not([class]),
-.auth-top p:not([class]),
-.auth-wrap p:not([class]) {
+.topbar p:not([class]) {
   color: rgba(255,255,255,0.78);
 }
+/* In dark mode, .hero / .auth-* would otherwise sit flat against the
+   --paper page surface (both around #0e0e12). Lift them to #1a1a22 for
+   the same elevation feel the always-dark panels had in light mode. Text
+   colours are NOT overridden here — the semantic tokens (--ink, --mu,
+   --inkSoft) already flip to light in dark mode, and the new theme-aware
+   hero/auth rules above use those tokens. */
 :root[data-theme="dark"] .hero,
-:root[data-theme="dark"] .topbar,
 :root[data-theme="dark"] .auth-wrap,
 :root[data-theme="dark"] .auth-top {
+  background: #1a1a22;
+  border-bottom-color: rgba(255,255,255,0.08);
+}
+/* Topbar stays always-dark in both themes — text and border pinned. */
+:root[data-theme="dark"] .topbar {
   background: #1a1a22;
   color: #f2f2ee;
   border-bottom-color: rgba(255,255,255,0.08);
 }
-:root[data-theme="dark"] .topbar { border-bottom-color: rgba(255,255,255,0.08); }
-:root[data-theme="dark"] .hero h1,
-:root[data-theme="dark"] .auth-top h1 { color: #f2f2ee; }
-:root[data-theme="dark"] .hero h1 em,
-:root[data-theme="dark"] .auth-top h1 em,
-:root[data-theme="dark"] .hero-next .hn-when em { color: var(--purple); }
-:root[data-theme="dark"] .hero p,
-:root[data-theme="dark"] .auth-top p,
-:root[data-theme="dark"] .hero-next .hn-label,
-:root[data-theme="dark"] .hero-next .hn-meta { color: rgba(255,255,255,0.62); }
-:root[data-theme="dark"] .hero-next { border-top-color: rgba(255,255,255,0.14); }
-:root[data-theme="dark"] .hero-next .hn-arrow { border-color: rgba(255,255,255,0.32); color: #f2f2ee; }
 :root[data-theme="dark"] .topbar-title { color: #f2f2ee; }
 :root[data-theme="dark"] .lang-btn { border-color: rgba(255,255,255,0.18); }
 /* Modal grip indicator — the inner border-top of .modal also uses --ink */
