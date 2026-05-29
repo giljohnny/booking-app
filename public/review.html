@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/api/brand.css">
+<script src="/js/theme.js"></script>
 <style>
 .stars { display: flex; gap: 0.5rem; justify-content: center; margin: 1rem 0 1.6rem; }
 .star-btn {
@@ -72,6 +73,16 @@
   font-size: 3.6rem; color: var(--gold);
   margin-bottom: 0.6rem; line-height: 1;
 }
+
+/* In dark mode the cream "receipt" gradient is hardcoded light, so its
+   token-coloured text (ink/mu) and gold accents would go invisible on it.
+   Flip these cards to the dark card surface so the existing tokens read. */
+:root[data-theme="dark"] .review-summary,
+:root[data-theme="dark"] .done-card {
+  background: var(--cardBg);
+  border-color: var(--purpleDk);
+}
+:root[data-theme="dark"] .review-summary-inner { border-color: var(--purpleDk); }
 </style>
 </head>
 <body>

@@ -21,6 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/api/brand.css">
+<script src="/js/theme.js"></script>
 <style>
 body {
   padding: 0; min-height: 100vh;
@@ -37,7 +38,9 @@ body {
   position: relative; z-index: 1;
 }
 .stop {
-  background: linear-gradient(170deg, var(--purpleDp) 0%, var(--purpleDk) 100%);
+  /* Always-dark brand strip — pinned literals so it stays dark teal in
+     both themes (the --purple* tokens flip to LIGHT teal in dark mode). */
+  background: linear-gradient(170deg, #143F3F 0%, #1F6A6A 100%);
   padding: 2rem 1.6rem 1.6rem;
   text-align: center;
   position: relative;

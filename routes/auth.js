@@ -156,7 +156,8 @@ router.post('/forgot', forgotLimiter, async (req, res) => {
     const resetUrl = appUrl.replace(/\/+$/, '') + '/reset-password?token=' + encodeURIComponent(token);
 
     email.sendPasswordReset(email_lc, user.name, resetUrl, biz, emailCfg)
-      .catch(e => console.error('[forgot] sendPasswordReset failed:', e.message));
+      .then(r => { if (r && r.fallback) console.warn('[forgot] reset email sent via ENV fallback (shop transport failed) for shop', req.shopId); })
+      .catch(e => console.error('[forgot] sendPasswordReset failed for shop', req.shopId, '-', e.message));
   } catch (e) {
     // We already responded ok:true — log only.
     console.error('Forgot password error:', e);
