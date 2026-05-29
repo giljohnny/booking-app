@@ -13,7 +13,14 @@ function stripUnsafeHtml(v) {
   if (!v || typeof v !== 'string') return v;
   return v.replace(SAFE_TAGS_RE, '').slice(0, 500);
 }
-const HTML_CONFIG_FIELDS = new Set(['heroHeadline', 'heroSubline', 'heroNote', 'brandOgEn', 'brandOgDe']);
+// Every bilingual branding field gets HTML-stripped on the way in. heroHeadline
+// is intentionally rendered as innerHTML (allows <em>/<strong>/<br>); the
+// others are rendered as textContent today, but we sanitise them anyway so
+// switching renderers later can never introduce stored XSS.
+const HTML_CONFIG_FIELDS = new Set([
+  'eyebrow','heroHeadline','tagline','ctaLabel','ctaButton','ctaMeta','ogDescription',
+  'heroSubline','heroNote','brandOgEn','brandOgDe',
+]);
 
 // ──────────────────────────────────────────────────────────────
 // Staff stats (admin only)
@@ -94,9 +101,19 @@ router.put('/config', requireAdmin, async (req, res) => {
     }
     const ALLOWED_CONFIG_KEYS = [
       'businessName','phone','email','address','lat','lng','timezone','slotDuration',
+      'workingHours','workingDays',
       'slotPadding','maxAdvanceDays','minAdvanceHours','cancellationHours',
-      'brandPrimary','brandAccent','brandFont','logoUrl',
-      'heroHeadline','heroSubline','heroNote','brandOgEn','brandOgDe',
+      'brandPrimary','brandAccent','brandFont',
+      // Layer-1 multi-tenant branding text fields (all bilingual `{ en, el }`).
+      // The settings.js admin form posts these names exactly; if any are
+      // missing here they silently drop and the admin sees "Saved" while the
+      // values never persist. See HTML_CONFIG_FIELDS below for which get
+      // HTML-stripped vs stored as-is.
+      'eyebrow','heroHeadline','tagline','ctaLabel','ctaButton','ctaMeta','ogDescription',
+      // Layer-2 visual branding.
+      'logoUrl','brandColor',
+      // Legacy keys kept for back-compat with older admin forms / migrations.
+      'heroSubline','heroNote','brandOgEn','brandOgDe',
       'smtpHost','smtpPort','smtpUser','resendFrom','bookingNotifyEmail',
       'loyaltyEnabled','loyaltyPointsPerBooking','loyaltyTiers',
       'requiresDeposit','depositAmount','currency','openingHours','closingHours',
@@ -135,6 +152,29 @@ router.put('/config', requireAdmin, async (req, res) => {
           } catch (_e) {
             return res.status(400).json({ error: 'appUrl is not a valid URL.' });
           }
+        }
+      } else if (key === 'brandColor') {
+        // Reject anything that isn't a 6-char hex (`#aabbcc`) — `/api/brand.css`
+        // re-validates on read, but rejecting on write means the bad value
+        // never even reaches the DB and bad input gets a clear 400.
+        const raw = (incoming.brandColor == null) ? '' : String(incoming.brandColor).trim();
+        if (raw === '') {
+          sanitized.brandColor = null;
+        } else if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
+          sanitized.brandColor = raw.toLowerCase();
+        } else {
+          return res.status(400).json({ error: 'brandColor must be a 6-char hex like #3a1bb1.' });
+        }
+      } else if (key === 'logoUrl') {
+        // Logo is loaded into <img src=…> on every page — reject anything that
+        // isn't http(s) so a malicious admin can't ship `javascript:` URLs.
+        const raw = (incoming.logoUrl == null) ? '' : String(incoming.logoUrl).trim();
+        if (raw === '') {
+          sanitized.logoUrl = null;
+        } else if (/^https?:\/\//i.test(raw)) {
+          sanitized.logoUrl = raw.slice(0, 500);
+        } else {
+          return res.status(400).json({ error: 'logoUrl must start with http:// or https://.' });
         }
       } else {
         sanitized[key] = incoming[key];
