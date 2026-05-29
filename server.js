@@ -584,14 +584,14 @@ app.delete('/api/me', require('./middleware/auth').requireUser, async (req, res)
 });
 
 // Staff login (public)
-// Auto-lockout on failed staff logins is intentionally NOT implemented: login
-// matches a typed username to one staff row, so locking that row after N bad
-// keys would let an attacker lock a staff member out by spamming their
-// username (a denial-of-service vector). Brute-force defence instead comes
-// from the IP-based rate limiter below (6 attempts / 15 min / IP) plus
-// bcrypt's cost. The locked_until check below is kept so an out-of-band lock
-// (e.g. a manual admin/DBA action) is still honoured — nothing in this path
-// sets it.
+// Failed attempts are tracked per staff row: after 8 bad keys the account is
+// locked for 15 min (mirrors the customer policy in db.bumpUserFailedLogin),
+// which bounds the distributed/credential brute-force that the per-IP limiter
+// alone can't. Trade-off: because login matches a typed username to one row, an
+// attacker who knows a username could keep that member locked out — accepted as
+// a TEMPORARY, auto-expiring lock, with the per-IP limiter (6 / 15 min) plus
+// bcrypt's cost making it expensive to sustain. The lock clears on the next
+// successful login (resetStaffFailedLogin) or when it expires.
 const staffLoginLimiter = rateLimit({ bucket: 'staff-login', max: 6, windowMs: 15 * 60 * 1000 });
 app.post('/staff/login', staffLoginLimiter, async (req, res) => {
   try {
@@ -647,6 +647,7 @@ app.post('/staff/login', staffLoginLimiter, async (req, res) => {
       }
     }
     if (!ok) {
+      await db.bumpStaffFailedLogin(candidate.shop_id, candidate.id);
       return res.status(401).json({ error: 'Invalid credentials.' });
     }
 
