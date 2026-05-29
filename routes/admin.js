@@ -110,8 +110,11 @@ router.put('/config', requireAdmin, async (req, res) => {
       // values never persist. See HTML_CONFIG_FIELDS below for which get
       // HTML-stripped vs stored as-is.
       'eyebrow','heroHeadline','tagline','ctaLabel','ctaButton','ctaMeta','ogDescription',
-      // Layer-2 visual branding.
-      'logoUrl','brandColor',
+      // Layer-2 visual branding. brandColor drives the primary palette
+      // (buttons, links, hover, focus rings); accentColor drives the
+      // secondary "highlight" palette (--goldHi, --gold) used for callouts
+      // and gradient stops. Both validated as 6-char hex below.
+      'logoUrl','brandColor','accentColor',
       // Legacy keys kept for back-compat with older admin forms / migrations.
       'heroSubline','heroNote','brandOgEn','brandOgDe',
       'smtpHost','smtpPort','smtpUser','resendFrom','bookingNotifyEmail',
@@ -153,17 +156,17 @@ router.put('/config', requireAdmin, async (req, res) => {
             return res.status(400).json({ error: 'appUrl is not a valid URL.' });
           }
         }
-      } else if (key === 'brandColor') {
+      } else if (key === 'brandColor' || key === 'accentColor') {
         // Reject anything that isn't a 6-char hex (`#aabbcc`) — `/api/brand.css`
         // re-validates on read, but rejecting on write means the bad value
         // never even reaches the DB and bad input gets a clear 400.
-        const raw = (incoming.brandColor == null) ? '' : String(incoming.brandColor).trim();
+        const raw = (incoming[key] == null) ? '' : String(incoming[key]).trim();
         if (raw === '') {
-          sanitized.brandColor = null;
+          sanitized[key] = null;
         } else if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
-          sanitized.brandColor = raw.toLowerCase();
+          sanitized[key] = raw.toLowerCase();
         } else {
-          return res.status(400).json({ error: 'brandColor must be a 6-char hex like #3a1bb1.' });
+          return res.status(400).json({ error: `${key} must be a 6-char hex like #3a1bb1.` });
         }
       } else if (key === 'logoUrl') {
         // Logo is loaded into <img src=…> on every page — reject anything that

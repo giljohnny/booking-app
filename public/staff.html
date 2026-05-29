@@ -22,6 +22,8 @@
 <script src="/js/theme.js"></script>
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/staff.css">
+<!-- Per-shop colour overrides — loaded last so its :root vars win over app.css/staff.css defaults. -->
+<link rel="stylesheet" href="/api/brand.css">
 </head>
 <body>
 
@@ -530,7 +532,7 @@
         </div>
 
         <div class="field">
-          <label data-en="Brand colour" data-el="Χρώμα επωνυμίας">Brand colour</label>
+          <label data-en="Primary colour" data-el="Κύριο χρώμα">Primary colour</label>
           <div style="display:flex;gap:0.5rem;align-items:center">
             <input type="color" id="cfg_brand_color_picker" style="width:48px;height:38px;padding:2px;border-radius:6px;cursor:pointer">
             <input type="text" id="cfg_brand_color" placeholder="#2D8F8F" pattern="^#[0-9a-fA-F]{6}$" style="flex:1;font-family:var(--mono),monospace">
@@ -538,9 +540,23 @@
                     data-en="Reset" data-el="Επαναφορά">Reset</button>
           </div>
           <p class="muted" style="font-size:0.72rem;margin-top:0.3rem"
-             data-en="Pick one colour. Lighter and darker shades are derived automatically. Leave blank to use the default deep purple."
-             data-el="Επιλέξτε ένα χρώμα. Οι ανοιχτότερες και σκουρότερες αποχρώσεις υπολογίζονται αυτόματα. Αφήστε κενό για το προεπιλεγμένο.">
-            Pick one colour. Variants are derived automatically.</p>
+             data-en="Buttons, links, hover and focus rings. Lighter/darker shades are derived automatically."
+             data-el="Κουμπιά, σύνδεσμοι, hover και focus. Οι αποχρώσεις υπολογίζονται αυτόματα.">
+            Buttons, links, hover and focus rings. Variants derived automatically.</p>
+        </div>
+
+        <div class="field">
+          <label data-en="Accent colour" data-el="Δευτερεύον χρώμα">Accent colour</label>
+          <div style="display:flex;gap:0.5rem;align-items:center">
+            <input type="color" id="cfg_accent_color_picker" style="width:48px;height:38px;padding:2px;border-radius:6px;cursor:pointer">
+            <input type="text" id="cfg_accent_color" placeholder="#7CD4D4" pattern="^#[0-9a-fA-F]{6}$" style="flex:1;font-family:var(--mono),monospace">
+            <button type="button" id="cfg_accent_color_clear" class="btn-link" style="color:var(--mu);font-size:0.78rem"
+                    data-en="Reset" data-el="Επαναφορά">Reset</button>
+          </div>
+          <p class="muted" style="font-size:0.72rem;margin-top:0.3rem"
+             data-en="Highlights and callouts (gradient stops, badges, lifted areas). Leave blank to auto-derive from primary."
+             data-el="Επισημάνσεις και callouts. Αφήστε κενό για αυτόματη παραγωγή από το κύριο χρώμα.">
+            Highlights and callouts. Leave blank to auto-derive from primary.</p>
         </div>
       </details>
 

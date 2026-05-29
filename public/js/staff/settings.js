@@ -31,9 +31,11 @@ export async function loadSettings() {
   loadBilingual('cfg_brand_og',         c.ogDescription);
 
   // Layer 2: logo URL + brand colour.
-  document.getElementById('cfg_brand_logo').value  = c.logoUrl    || '';
-  document.getElementById('cfg_brand_color').value = c.brandColor || '';
-  if (c.brandColor) document.getElementById('cfg_brand_color_picker').value = c.brandColor;
+  document.getElementById('cfg_brand_logo').value  = c.logoUrl     || '';
+  document.getElementById('cfg_brand_color').value = c.brandColor  || '';
+  document.getElementById('cfg_accent_color').value = c.accentColor || '';
+  if (c.brandColor)  document.getElementById('cfg_brand_color_picker').value  = c.brandColor;
+  if (c.accentColor) document.getElementById('cfg_accent_color_picker').value = c.accentColor;
   refreshLogoPreview();
   bindBrandColorControls();
   // Bind save button (idempotent).
@@ -114,17 +116,14 @@ function refreshLogoPreview() {
   imgEl.src = url;
 }
 
-function bindBrandColorControls() {
-  // Idempotent guard — Settings can be opened multiple times in one session.
-  const root = document.getElementById('cfg_brand_color');
-  if (!root || root._bound) return;
-  root._bound = true;
-
-  // Keep text input and colour picker in sync, both directions.
-  const picker = document.getElementById('cfg_brand_color_picker');
-  const text   = document.getElementById('cfg_brand_color');
-  const clear  = document.getElementById('cfg_brand_color_clear');
-
+// Shared helper — both Primary and Accent colour pickers use the same
+// two-input pattern (native colour picker + text hex + Reset).
+function bindColorPair(textId, pickerId, clearId, resetHex) {
+  const text = document.getElementById(textId);
+  if (!text || text._bound) return;
+  text._bound = true;
+  const picker = document.getElementById(pickerId);
+  const clear  = document.getElementById(clearId);
   picker.addEventListener('input', () => { text.value = picker.value; });
   text.addEventListener('input', () => {
     const v = text.value.trim();
@@ -132,18 +131,25 @@ function bindBrandColorControls() {
   });
   clear.addEventListener('click', () => {
     text.value = '';
-    // Reset picker visually to the default deep purple.
-    picker.value = '#2D8F8F';
+    picker.value = resetHex;
   });
+}
+
+function bindBrandColorControls() {
+  bindColorPair('cfg_brand_color',  'cfg_brand_color_picker',  'cfg_brand_color_clear',  '#2D8F8F');
+  bindColorPair('cfg_accent_color', 'cfg_accent_color_picker', 'cfg_accent_color_clear', '#7CD4D4');
 
   // Logo preview + remove.
   const logoInput  = document.getElementById('cfg_brand_logo');
   const logoRemove = document.getElementById('cfg_logo_remove');
-  logoInput.addEventListener('input', refreshLogoPreview);
-  logoRemove.addEventListener('click', () => {
-    logoInput.value = '';
-    refreshLogoPreview();
-  });
+  if (logoInput && !logoInput._bound) {
+    logoInput._bound = true;
+    logoInput.addEventListener('input', refreshLogoPreview);
+    logoRemove.addEventListener('click', () => {
+      logoInput.value = '';
+      refreshLogoPreview();
+    });
+  }
 }
 
 async function saveConfig() {
@@ -170,8 +176,9 @@ async function saveConfig() {
     ctaMeta:       readBilingual('cfg_brand_cta_meta'),
     ogDescription: readBilingual('cfg_brand_og'),
     // Layer 2: visual branding.
-    logoUrl:    document.getElementById('cfg_brand_logo').value.trim()  || null,
-    brandColor: document.getElementById('cfg_brand_color').value.trim() || null,
+    logoUrl:     document.getElementById('cfg_brand_logo').value.trim()   || null,
+    brandColor:  document.getElementById('cfg_brand_color').value.trim()  || null,
+    accentColor: document.getElementById('cfg_accent_color').value.trim() || null,
   };
   const latRaw = document.getElementById('cfg_lat').value.trim();
   const lngRaw = document.getElementById('cfg_lng').value.trim();

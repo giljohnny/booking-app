@@ -286,51 +286,75 @@ app.get('/api/brand.css', async (req, res) => {
     const cfg = await req.getConfigCached();
     res.type('css');
     res.set('Cache-Control', 'public, max-age=60');
-    const hex = cfg.brandColor;
+    const primary = cfg.brandColor;
+    const accent  = cfg.accentColor;
     // Strict hex validation — server already sanitises on save, but defend
     // in depth in case the DB row was tampered with.
-    if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) {
-      return res.send('/* No brand colour set — using defaults from app.css */');
+    const validHex = h => h && /^#[0-9a-fA-F]{6}$/.test(h);
+    if (!validHex(primary) && !validHex(accent)) {
+      return res.send('/* No brand colours set — using defaults from app.css */');
     }
-    const palette = derivePalette(hex);
-    res.send(
-      ':root{' +
-      `--purple:${palette.primary};` +
-      `--purpleSoft:${palette.soft};` +
-      `--purpleDk:${palette.dark};` +
-      `--purpleDp:${palette.deep};` +
-      `--goldHi:${palette.lift};` +
-      // Legacy aliases — see app.css for the full list. These three see
-      // the most use in inline styles, so override them too for safety.
-      `--blue:${palette.primary};` +
-      `--bd:${palette.dark};` +
-      `--gold:${palette.primary};` +
-      '}'
+    const palette = derivePalette(
+      validHex(primary) ? primary : null,
+      validHex(accent)  ? accent  : null
     );
+    // Only emit declarations for the colours actually configured. If primary
+    // is unset but accent is set (or vice versa), the other half keeps its
+    // app.css default — nothing is forced to black.
+    const decls = [];
+    if (palette.primary) {
+      decls.push(`--purple:${palette.primary}`);
+      decls.push(`--purpleSoft:${palette.soft}`);
+      decls.push(`--purpleDk:${palette.dark}`);
+      decls.push(`--purpleDp:${palette.deep}`);
+      // Legacy aliases used heavily in inline styles.
+      decls.push(`--blue:${palette.primary}`);
+      decls.push(`--bd:${palette.dark}`);
+    }
+    if (palette.accent) {
+      // Accent drives the "highlight" / secondary palette. --goldHi and --gold
+      // are the two app-wide vars; staff.css inherits them via --sp-aegean-* etc.
+      decls.push(`--goldHi:${palette.accent}`);
+      decls.push(`--gold:${palette.accent}`);
+      decls.push(`--goldSoft:${palette.accentSoft}`);
+    }
+    res.send(':root{' + decls.join(';') + ';}');
   } catch (e) {
     console.error('brand.css error:', e);
     res.type('css').status(200).send('/* error generating brand.css */');
   }
 });
 
-// Convert hex → HSL → derive a 5-stop palette: a soft 8%-alpha tint, the
-// primary, a "lift" (lighter for highlights), a dark, and a deep. Keeps
-// the After Dark theme's existing relationships intact regardless of what
-// hue the admin picks.
-function derivePalette(hex) {
-  const { h, s, l } = hexToHsl(hex);
-  const primary = hex.toLowerCase();
-  // Soft = same hue at 8% alpha. We render it as rgba() since CSS vars
-  // for background/border tints in app.css use the alpha channel.
-  const { r, g, b } = hexToRgb(hex);
-  const soft = `rgba(${r},${g},${b},0.08)`;
-  // Lift: brighter, slightly desaturated — for "highlight" needs.
-  const lift = hslToHex(h, Math.max(35, s - 10), Math.min(75, l + 22));
-  // Dark: deeper, more saturated. Used for headers / hover states.
-  const dark = hslToHex(h, Math.min(95, s + 5), Math.max(15, l - 18));
-  // Deep: deepest accent — used for some borders.
-  const deep = hslToHex(h, Math.min(98, s + 8), Math.max(8, l - 28));
-  return { primary, soft, lift, dark, deep };
+// Derive the CSS-variable palette from up to two admin-chosen hexes:
+//   primaryHex → the main accent (buttons, links, focus, headers)
+//   accentHex  → the "highlight" colour (--goldHi, --gold) used for callouts
+// Either may be null; the returned object only has fields for what was
+// supplied, so brand.css can leave the rest at app.css defaults.
+function derivePalette(primaryHex, accentHex) {
+  const out = { primary: null, soft: null, dark: null, deep: null, accent: null, accentSoft: null };
+  if (primaryHex) {
+    const { h, s, l } = hexToHsl(primaryHex);
+    const { r, g, b } = hexToRgb(primaryHex);
+    out.primary = primaryHex.toLowerCase();
+    // Soft = same hue at 8% alpha (used for background/border tints).
+    out.soft = `rgba(${r},${g},${b},0.08)`;
+    // Dark: deeper, more saturated. Used for headers / hover states.
+    out.dark = hslToHex(h, Math.min(95, s + 5), Math.max(15, l - 18));
+    // Deep: deepest accent — used for some borders.
+    out.deep = hslToHex(h, Math.min(98, s + 8), Math.max(8, l - 28));
+    // If no accent was provided, fall back to a derived "lift" of primary so
+    // the highlight vars don't collapse to the primary itself.
+    if (!accentHex) {
+      out.accent = hslToHex(h, Math.max(35, s - 10), Math.min(75, l + 22));
+      out.accentSoft = out.soft;
+    }
+  }
+  if (accentHex) {
+    const { r, g, b } = hexToRgb(accentHex);
+    out.accent = accentHex.toLowerCase();
+    out.accentSoft = `rgba(${r},${g},${b},0.08)`;
+  }
+  return out;
 }
 
 function hexToRgb(hex) {
@@ -396,8 +420,9 @@ app.get('/api/config/public', publicApiLimiter, async (req, res) => {
       ctaMeta:       cfg.ctaMeta       || null,
       ogDescription: cfg.ogDescription || null,
       // Layer 2: visual branding.
-      logoUrl:    cfg.logoUrl    || null,
-      brandColor: cfg.brandColor || null, // hex like "#3a1bb1"
+      logoUrl:     cfg.logoUrl     || null,
+      brandColor:  cfg.brandColor  || null, // hex like "#3a1bb1"
+      accentColor: cfg.accentColor || null, // hex like "#7cd4d4"
     });
   } catch (e) {
     console.error('Public config error:', e);
