@@ -153,7 +153,14 @@ app.use((req, res, next) => {
   try { canonicalHost = new URL(appUrl).host; } catch { return next(); }
   const currentHost = req.get('host');
   if (currentHost && currentHost !== canonicalHost) {
-    return res.redirect(301, appUrl.replace(/\/+$/, '') + req.originalUrl);
+    // Use 302 (temporary) and forbid caching. A 301 here is dangerous: browsers
+    // cache permanent redirects and stop contacting the server, so any APP_URL
+    // misconfiguration (or a later domain change) gets baked into every visitor's
+    // browser and strands them on a stale/dead target until they clear cache.
+    // A no-store 302 is re-evaluated on every visit, so it self-heals the moment
+    // APP_URL is corrected.
+    res.set('Cache-Control', 'no-store');
+    return res.redirect(302, appUrl.replace(/\/+$/, '') + req.originalUrl);
   }
   next();
 });
