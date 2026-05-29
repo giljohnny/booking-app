@@ -789,7 +789,32 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
    These use `background: var(--ink)` in light mode (the "After Dark"
    aesthetic). In dark mode --ink flips to near-white, which would turn
    the hero white and hide the white notification bell. Pin them to an
-   elevated dark surface so the brand identity stays consistent. */
+   elevated dark surface so the brand identity stays consistent.
+   --------------------------------------------------------------------
+   IMPORTANT: text inside these panels must be LIGHT in BOTH themes,
+   because the background is dark in both. Tokens like --mu, --inkSoft,
+   --ink are designed for light page surfaces — in light mode they are
+   DARK and become invisible on the dark hero. The light-mode block
+   below pins those text colours; the dark-mode block further down keeps
+   them light (and adds background overrides). */
+.hero .eyebrow,
+.topbar .eyebrow,
+.auth-top .eyebrow,
+.auth-wrap .eyebrow,
+.hero .muted,
+.topbar .muted,
+.auth-top .muted {
+  color: rgba(255,255,255,0.55);
+}
+/* Some helper text inside the hero inherits via .h1 / .h2 / paragraph
+   defaults. Force any direct child paragraph or small to a readable
+   light tone too, in case future templates add unstyled copy. */
+.hero p:not([class]),
+.topbar p:not([class]),
+.auth-top p:not([class]),
+.auth-wrap p:not([class]) {
+  color: rgba(255,255,255,0.78);
+}
 :root[data-theme="dark"] .hero,
 :root[data-theme="dark"] .topbar,
 :root[data-theme="dark"] .auth-wrap,
