@@ -584,10 +584,14 @@ app.delete('/api/me', require('./middleware/auth').requireUser, async (req, res)
 });
 
 // Staff login (public)
-// Per-staff lockout via bumpStaffFailedLogin is intentionally NOT used here:
-// the key is checked against every staff row, so we can't attribute a failure
-// to one staff member. Brute-force defence comes from the IP-based rate
-// limiter below (6 attempts / 15 min / IP) combined with bcrypt's cost.
+// Auto-lockout on failed staff logins is intentionally NOT implemented: login
+// matches a typed username to one staff row, so locking that row after N bad
+// keys would let an attacker lock a staff member out by spamming their
+// username (a denial-of-service vector). Brute-force defence instead comes
+// from the IP-based rate limiter below (6 attempts / 15 min / IP) plus
+// bcrypt's cost. The locked_until check below is kept so an out-of-band lock
+// (e.g. a manual admin/DBA action) is still honoured — nothing in this path
+// sets it.
 const staffLoginLimiter = rateLimit({ bucket: 'staff-login', max: 6, windowMs: 15 * 60 * 1000 });
 app.post('/staff/login', staffLoginLimiter, async (req, res) => {
   try {
