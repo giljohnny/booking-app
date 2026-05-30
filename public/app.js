@@ -643,21 +643,20 @@ window.renderTabnav = function (active) {
     });
   }
 
+  var _authRelease = null;
   function openModal() {
     buildModal();
     var bg = document.getElementById('authModalBg');
     bg.classList.add('on');
     // Re-run language sync so freshly-injected labels show the right language.
     if (typeof window.setLang === 'function') window.setLang(LANG);
-    setTimeout(function () {
-      var first = document.getElementById('amLoginEmail');
-      if (first) first.focus();
-    }, 60);
+    if (window.openModalA11y) _authRelease = window.openModalA11y(bg, { onEscape: closeModal });
   }
 
   function closeModal() {
     var bg = document.getElementById('authModalBg');
     if (bg) bg.classList.remove('on');
+    if (_authRelease) { _authRelease(); _authRelease = null; }
   }
 
   // Delegate clicks at the document level so we catch the tabnav link, the
@@ -698,9 +697,11 @@ window.renderTabnav = function (active) {
     if (!modalEl) return function () {};
     opts = opts || {};
     var prevFocus = document.activeElement;
+    // We deliberately do NOT filter by offsetParent — a `position: fixed`
+    // modal-bg has `offsetParent === null` even when visible, which made the
+    // earlier filter return [] and let Tab escape to the browser chrome.
     function getNodes() {
-      return Array.prototype.slice.call(modalEl.querySelectorAll(FOCUSABLE))
-        .filter(function (n) { return n.offsetParent !== null; });
+      return Array.prototype.slice.call(modalEl.querySelectorAll(FOCUSABLE));
     }
     function onKey(e) {
       if (e.key === 'Escape' && opts.onEscape) {
@@ -712,16 +713,33 @@ window.renderTabnav = function (active) {
       var nodes = getNodes();
       if (!nodes.length) { e.preventDefault(); return; }
       var first = nodes[0], last = nodes[nodes.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      var active = document.activeElement;
+      var inside = modalEl.contains(active);
+      // If focus is currently outside the modal (could happen if focus drifted
+      // to the body before the initial-focus setTimeout, or browser chrome
+      // moved it), pull it back to the boundary instead of letting Tab roam.
+      if (!inside) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+      }
+      if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
     }
     document.addEventListener('keydown', onKey, true);
-    // Focus the first focusable element on open
-    setTimeout(function () {
-      var nodes = getNodes();
-      if (nodes.length) nodes[0].focus();
-      else modalEl.focus();
-    }, 0);
+    // Focus the first focusable element on open. Two rAFs ensure the modal
+    // has finished its open animation/transition and is actually in the
+    // accessibility tree before we try to focus.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var nodes = getNodes();
+        if (nodes.length) {
+          try { nodes[0].focus({ preventScroll: false }); } catch (e) {}
+        } else if (typeof modalEl.focus === 'function') {
+          try { modalEl.focus(); } catch (e) {}
+        }
+      });
+    });
     return function release() {
       document.removeEventListener('keydown', onKey, true);
       if (prevFocus && typeof prevFocus.focus === 'function') {

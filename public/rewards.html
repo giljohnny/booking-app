@@ -427,18 +427,28 @@
   }
 
   // ── Confirm modal ─────────────────────────────────────────────
+  var _confirmRelease = null;
+  var _successRelease = null;
+  function closeConfirm() {
+    document.getElementById('confirmBg').classList.remove('on');
+    if (_confirmRelease) { _confirmRelease(); _confirmRelease = null; }
+  }
+  function closeSuccess() {
+    document.getElementById('successBg').classList.remove('on');
+    if (_successRelease) { _successRelease(); _successRelease = null; }
+  }
   function openConfirm(btn) {
     state.pending = { id: btn.dataset.id, name: btn.dataset.name, desc: btn.dataset.desc, cost: btn.dataset.cost };
     document.getElementById('confirmTitle').textContent = t('Redeem reward?', 'Εξαργύρωση επαθλου;');
     document.getElementById('confirmDesc').textContent = state.pending.name + ' — ' + state.pending.desc;
     document.getElementById('confirmCost').textContent = state.pending.cost + ' ' + state.pointsName + ' ' + t('will be deducted.', 'θα αφαιρεθούν.');
     document.getElementById('confirmErr').style.display = 'none';
-    document.getElementById('confirmBg').classList.add('on');
+    var bg = document.getElementById('confirmBg');
+    bg.classList.add('on');
+    if (window.openModalA11y) _confirmRelease = window.openModalA11y(bg, { onEscape: closeConfirm });
   }
 
-  document.getElementById('confirmCancel').addEventListener('click', function () {
-    document.getElementById('confirmBg').classList.remove('on');
-  });
+  document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
 
   document.getElementById('confirmOk').addEventListener('click', function () {
     var btn = this;
@@ -451,9 +461,11 @@
         document.getElementById('confirmErr').style.display = 'flex';
         return;
       }
-      document.getElementById('confirmBg').classList.remove('on');
+      closeConfirm();
       document.getElementById('successCode').textContent = r.data.couponCode;
-      document.getElementById('successBg').classList.add('on');
+      var sBg = document.getElementById('successBg');
+      sBg.classList.add('on');
+      if (window.openModalA11y) _successRelease = window.openModalA11y(sBg, { onEscape: closeSuccess });
       // Refresh data
       loadAccount(); loadRewards(); loadCoupons();
     });
@@ -464,9 +476,7 @@
     this.textContent = t('Copied!', 'Αντεγράφη!');
     setTimeout(function () { document.getElementById('successCopy').textContent = t('Copy code', 'Αντιγραφή'); }, 1800);
   });
-  document.getElementById('successClose').addEventListener('click', function () {
-    document.getElementById('successBg').classList.remove('on');
-  });
+  document.getElementById('successClose').addEventListener('click', closeSuccess);
 
   // ── Tab switching ─────────────────────────────────────────────
   var tabs = [

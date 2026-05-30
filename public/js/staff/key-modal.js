@@ -12,13 +12,17 @@
   var errBox  = document.getElementById('ck_err');
   var okBox   = document.getElementById('ck_ok');
 
+  var _release = null;
   function open() {
     curInp.value = ''; newInp.value = ''; conInp.value = '';
     errBox.style.display = 'none'; okBox.style.display = 'none';
     bg.classList.add('on');
-    setTimeout(function () { curInp.focus(); }, 50);
+    if (window.openModalA11y) _release = window.openModalA11y(bg, { onEscape: close });
   }
-  function close() { bg.classList.remove('on'); }
+  function close() {
+    bg.classList.remove('on');
+    if (_release) { _release(); _release = null; }
+  }
   function showErr(en, el) {
     errBox.textContent = (window.LANG === 'el' ? el : en);
     errBox.style.display = 'flex'; okBox.style.display = 'none';

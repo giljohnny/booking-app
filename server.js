@@ -141,29 +141,10 @@ app.use(cors({
   credentials: true,
 }));
 
-// Canonical host redirect — if someone hits the platform URL (e.g. the
-// *.onrender.com hostname) directly, bounce them to APP_URL so the
-// underlying host never appears in the browser bar. No-op if APP_URL
-// isn't set, or in dev.
-app.use((req, res, next) => {
-  if (!IS_PROD) return next();
-  const appUrl = process.env.APP_URL;
-  if (!appUrl) return next();
-  let canonicalHost;
-  try { canonicalHost = new URL(appUrl).host; } catch { return next(); }
-  const currentHost = req.get('host');
-  if (currentHost && currentHost !== canonicalHost) {
-    // Use 302 (temporary) and forbid caching. A 301 here is dangerous: browsers
-    // cache permanent redirects and stop contacting the server, so any APP_URL
-    // misconfiguration (or a later domain change) gets baked into every visitor's
-    // browser and strands them on a stale/dead target until they clear cache.
-    // A no-store 302 is re-evaluated on every visit, so it self-heals the moment
-    // APP_URL is corrected.
-    res.set('Cache-Control', 'no-store');
-    return res.redirect(302, appUrl.replace(/\/+$/, '') + req.originalUrl);
-  }
-  next();
-});
+// Canonical host redirect — moved below shopIdMiddleware + attachReqCache so
+// we can read the *per-shop* cfg.appUrl instead of a single env var. Using env
+// APP_URL here was a multi-tenant bug: every shop's traffic got pushed onto
+// the same canonical host (e.g. tmaris.onrender.com → gtrec.de).
 
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
@@ -242,6 +223,32 @@ if (passport) {
 // can honour the shop pinned to a staff session).
 app.use(shopIdMiddleware);
 app.use(attachReqCache);
+
+// Per-shop canonical host redirect. If a shop has cfg.appUrl set in admin
+// and the visitor is on a different host, bounce them to that URL. No-op
+// for shops without a configured appUrl, in dev, or for non-document
+// requests (API, static assets) so a misconfigured appUrl can't break
+// the JSON layer. No-store 302 so it self-heals on appUrl correction.
+app.use(async (req, res, next) => {
+  if (!IS_PROD) return next();
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (req.path.startsWith('/api') || req.path.startsWith('/staff/api') || req.path.startsWith('/auth')) return next();
+  // Don't canonicalize requests for files (CSS/JS/images served by static).
+  if (req.path.includes('.') && !req.path.endsWith('.html')) return next();
+  try {
+    const cfg = await req.getConfigCached();
+    const shopAppUrl = cfg && cfg.appUrl;
+    if (!shopAppUrl) return next();
+    let canonicalHost;
+    try { canonicalHost = new URL(shopAppUrl).host; } catch { return next(); }
+    const currentHost = req.get('host');
+    if (currentHost && currentHost !== canonicalHost) {
+      res.set('Cache-Control', 'no-store');
+      return res.redirect(302, shopAppUrl.replace(/\/+$/, '') + req.originalUrl);
+    }
+  } catch (_e) { /* fall through — never block traffic on a redirect helper */ }
+  next();
+});
 
 // CSRF middleware (cookie parser, token issuer, validator)
 app.use(parseCookies);
@@ -472,8 +479,11 @@ function recordError(type, err) {
 app.locals.recordError = recordError;
 
 // Liveness check — does the process answer? Used by Render's healthcheck.
+// Intentionally minimal: leaking which secrets are configured (even as
+// booleans) gives scanners a free recon signal. Env-presence diagnostics
+// were moved to the token-gated /api/metrics endpoint.
 app.get('/api/health', async (req, res) => {
-  res.json({ ok: true, uptime: Math.round(process.uptime()), env: { SHOP_ID: !!process.env.SHOP_ID, SUPABASE_URL: !!process.env.SUPABASE_URL, SUPABASE_SERVICE_KEY: !!process.env.SUPABASE_SERVICE_KEY, SESSION_SECRET: !!process.env.SESSION_SECRET, DATABASE_URL: !!process.env.DATABASE_URL, APP_URL: !!process.env.APP_URL} });
+  res.json({ ok: true, uptime: Math.round(process.uptime()) });
 });
 
 // Readiness check — does the DB respond? Use this for deeper monitors

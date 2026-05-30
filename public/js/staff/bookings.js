@@ -466,6 +466,8 @@ function renderMonthGrid(gridStart, activeMonth, byDate) {
 // The booking currently shown in the calendar modal. Captured so the
 // Reschedule button (which is outside openCalModal's scope) can pick it up.
 let _currentModalBooking = null;
+let _calRelease = null;
+let _rsRelease  = null;
 
 function openCalModal(booking) {
   _currentModalBooking = booking;
@@ -507,6 +509,7 @@ function openCalModal(booking) {
   const rsBtn = document.getElementById('calModalReschedule');
   if (rsBtn) rsBtn.style.display = (booking.status === 'confirmed') ? '' : 'none';
   bg.classList.add('on');
+  if (window.openModalA11y) _calRelease = window.openModalA11y(bg, { onEscape: closeCalModal });
 }
 
 // ── Reschedule sub-modal ─────────────────────────────────────────────────────
@@ -573,6 +576,7 @@ async function openRescheduleModal(booking) {
   dateInp.onchange  = loadRescheduleSlots;
 
   bg.classList.add('on');
+  if (window.openModalA11y) _rsRelease = window.openModalA11y(bg, { onEscape: closeRescheduleModal });
 }
 
 let _rsSelectedTime = null;
@@ -624,6 +628,7 @@ async function loadRescheduleSlots() {
 function closeRescheduleModal() {
   const bg = document.getElementById('rsModalBg');
   if (bg) bg.classList.remove('on');
+  if (_rsRelease) { _rsRelease(); _rsRelease = null; }
   _rsBooking = null;
   _rsSelectedTime = null;
 }
@@ -740,6 +745,7 @@ export function initBookingsTab() {
 export function closeCalModal() {
   const bg = document.getElementById('calModalBg');
   if (bg) bg.classList.remove('on');
+  if (_calRelease) { _calRelease(); _calRelease = null; }
 }
 
 export function shiftDay(delta) {
