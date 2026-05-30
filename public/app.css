@@ -356,7 +356,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 .banner-ok   { background: rgba(29,127,62,0.06); color: var(--ok); border-color: rgba(29,127,62,0.28); }
 .banner-err  { background: rgba(179,38,30,0.06); color: var(--er); border-color: rgba(179,38,30,0.3); }
 .banner-info { background: var(--purpleSoft);     color: var(--purple); border-color: rgba(45,143,143,0.25); }
-.banner-warn { background: var(--paperDp);        color: var(--mu); border-color: var(--line); }
+.banner-warn { background: rgba(184,137,61,0.08); color: #8a6f2b;   border-color: rgba(184,137,61,0.35); }
 
 /* ── Bottom tab nav ────────────────────────────────────────────────────── */
 .tabnav {
@@ -884,6 +884,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 :root[data-theme="dark"] .banner-ok   { background: rgba(74,222,128,0.10); color: var(--ok); border-color: rgba(74,222,128,0.32); }
 :root[data-theme="dark"] .banner-err  { background: rgba(255,107,107,0.10); color: var(--er); border-color: rgba(255,107,107,0.32); }
 :root[data-theme="dark"] .banner-info { background: var(--purpleSoft); color: var(--purple); border-color: rgba(124,212,212,0.30); }
+:root[data-theme="dark"] .banner-warn { background: rgba(242,194,101,0.10); color: #f2c265; border-color: rgba(242,194,101,0.32); }
 
 /* Desktop wrap — flatten the body bg so it doesn't sit darker than the .screen card */
 @media (min-width: 720px) {

@@ -506,8 +506,14 @@ router.put('/staff-schedules', requireStaff, async (req, res) => {
       const staffId = req.currentStaff.id;
       const newSchedule = req.body && req.body[staffId];
       if (!newSchedule) return res.status(400).json({ error: 'Invalid schedule data' });
-      // Only the caller's own row is touched — no chance of overwriting
-      // another staff member's concurrent edit.
+      // Reject requests that include any staff id other than the caller's own —
+      // currently silently dropped, but make the rejection explicit so future
+      // refactors don't accidentally widen the surface.
+      const keys = Object.keys(req.body);
+      if (keys.some(k => k !== staffId)) {
+        return res.status(403).json({ error: 'Non-admin staff may only update their own schedule.' });
+      }
+      // Only the caller's own row is touched.
       await db.saveStaffSchedules(req.shopId, { [staffId]: newSchedule });
     }
     res.json({ ok: true });
@@ -606,7 +612,11 @@ router.get('/notifications/unread-count', requireStaff, async (req, res) => {
 // once a key is exposed it's exposed forever.
 // ──────────────────────────────────────────────────────────────
 const bcrypt = require('bcryptjs');
-router.post('/rotate-key', requireStaff, async (req, res) => {
+const { rateLimit } = require('../middleware/rateLimit');
+// Bcrypt.compare on every call — without a limiter a staff session could be used
+// to brute-force another staff member's key by hammering the endpoint.
+const rotateKeyLimiter = rateLimit({ bucket: 'rotate-key', max: 5, windowMs: 15 * 60 * 1000 });
+router.post('/rotate-key', requireStaff, rotateKeyLimiter, async (req, res) => {
   try {
     const { currentKey, newKey } = req.body || {};
     if (!currentKey || !newKey) return res.status(400).json({ error: 'currentKey and newKey are required.' });

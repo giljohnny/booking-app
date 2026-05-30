@@ -5,13 +5,15 @@ const db = require('../lib/db');
 const email = require('../lib/email');
 const { requireAdmin } = require('../middleware/auth');
 
-// Strip HTML except the small set of tags allowed in hero/branding text fields.
-// Prevents stored XSS: an admin saving <script> in heroHeadline would otherwise
-// execute in every customer's browser when the config is rendered via innerHTML.
-const SAFE_TAGS_RE = /<(?!\/?(?:em|strong|br)\b)[^>]*>/gi;
+// Strip HTML except a tiny safelist of bare tags (em, strong, br) — no
+// attributes allowed. Prevents stored XSS via either disallowed tags
+// (<script>) or event handlers on safelisted tags (<em onclick=...>).
 function stripUnsafeHtml(v) {
   if (!v || typeof v !== 'string') return v;
-  return v.replace(SAFE_TAGS_RE, '').slice(0, 500);
+  return v
+    .replace(/<\s*(\/?)\s*(em|strong|br)\s*\/?\s*>/gi, '<$1$2>')
+    .replace(/<(?!\/?(?:em|strong|br)>)[^>]*>/gi, '')
+    .slice(0, 500);
 }
 // Every bilingual branding field gets HTML-stripped on the way in. heroHeadline
 // is intentionally rendered as innerHTML (allows <em>/<strong>/<br>); the

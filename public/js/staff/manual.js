@@ -123,10 +123,18 @@ async function reloadManualOptions() {
   const dateEl = document.getElementById('mb_date');
   if (dateEl && !dateEl.value) dateEl.value = todayIso();
   loadManualSlots();
-  // Load customer list for autocomplete.
-  const custRes = await api('GET', '/staff/api/customers/search');
-  if (custRes.ok) _mbCustomers = custRes.data || [];
+  // Load customer list for autocomplete — cached for 60s so rapid tab switching
+  // doesn't hammer the endpoint on busy shops.
+  const now = Date.now();
+  if (!_mbCustomers.length || !_mbCustomersAt || (now - _mbCustomersAt) > 60_000) {
+    const custRes = await api('GET', '/staff/api/customers/search');
+    if (custRes.ok) {
+      _mbCustomers = custRes.data || [];
+      _mbCustomersAt = now;
+    }
+  }
 }
+let _mbCustomersAt = 0;
 
 async function loadManualSlots() {
   const date    = document.getElementById('mb_date').value;

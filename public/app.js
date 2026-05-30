@@ -439,6 +439,15 @@ window.renderTabnav = function (active) {
   // object = the user row.
   var _meCache = null;
   var _meInflight = null;
+  // Invalidate the session cache whenever the tab regains focus or visibility
+  // changes — prevents a stale "logged in" cache from letting a user through
+  // protected flows after they signed out in another tab.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') _meCache = null;
+  });
+  window.addEventListener('focus', function () { _meCache = null; });
+  // Expose an invalidator so other modules can clear it explicitly (logout, etc).
+  window.invalidateMeCache = function () { _meCache = null; };
 
   function checkMe() {
     if (_meCache !== null) return Promise.resolve(_meCache);
@@ -677,4 +686,47 @@ window.renderTabnav = function (active) {
 
   // Expose for pages that want to trigger it programmatically.
   window.openAuthModal = openModal;
+})();
+
+// ── Modal a11y helper ────────────────────────────────────────────────────────
+// Traps Tab focus inside the modal and restores focus to the trigger on close.
+// Page code is responsible for show/hide; this only manages focus + Esc.
+// Returns a release() function. Call openModalA11y on show, then release() on hide.
+(function () {
+  var FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  window.openModalA11y = function (modalEl, opts) {
+    if (!modalEl) return function () {};
+    opts = opts || {};
+    var prevFocus = document.activeElement;
+    function getNodes() {
+      return Array.prototype.slice.call(modalEl.querySelectorAll(FOCUSABLE))
+        .filter(function (n) { return n.offsetParent !== null; });
+    }
+    function onKey(e) {
+      if (e.key === 'Escape' && opts.onEscape) {
+        e.preventDefault();
+        opts.onEscape();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var nodes = getNodes();
+      if (!nodes.length) { e.preventDefault(); return; }
+      var first = nodes[0], last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    document.addEventListener('keydown', onKey, true);
+    // Focus the first focusable element on open
+    setTimeout(function () {
+      var nodes = getNodes();
+      if (nodes.length) nodes[0].focus();
+      else modalEl.focus();
+    }, 0);
+    return function release() {
+      document.removeEventListener('keydown', onKey, true);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        try { prevFocus.focus(); } catch (e) {}
+      }
+    };
+  };
 })();

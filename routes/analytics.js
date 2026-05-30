@@ -140,12 +140,15 @@ router.get('/analytics', requireStaff, async (req, res) => {
     }
 
     // Compute customer list (top customers by visit count) — for non-admins
-    // this is essentially "my regulars". Capped at 20.
+    // this is essentially "my regulars". Capped at 20. We deliberately do NOT
+    // expose userId to the client (it'd allow enumeration / leak the global
+    // user identity that's shared across shops); the name is sufficient for
+    // the "top customers" UI.
     const custMap = new Map();
     for (const b of bookings) {
       if (b.status === 'cancelled') continue;
       const k = b.userId;
-      const cur = custMap.get(k) || { id: k, name: b.userName, visits: 0, revenue: 0 };
+      const cur = custMap.get(k) || { name: b.userName, visits: 0, revenue: 0 };
       cur.visits++;
       cur.revenue += Number(b.servicePrice) || 0;
       custMap.set(k, cur);

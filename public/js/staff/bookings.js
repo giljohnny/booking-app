@@ -149,6 +149,28 @@ function handleStatusChange(id, newStatus, prevStatus, cb) {
   });
 }
 
+function askDragRescheduleConfirm(booking, newDate, newTime, cb) {
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg on';
+  bg.setAttribute('role', 'dialog');
+  bg.setAttribute('aria-modal', 'true');
+  bg.style.alignItems = 'center';
+  const who = escapeHtml(booking.userName || '');
+  const whenNew = escapeHtml(newDate + ' ' + newTime);
+  bg.innerHTML = `<div class="modal" style="max-width:420px;border-radius:14px;animation:none" tabindex="-1">
+    <div class="modal-title">${lang() === 'el' ? 'Επιβεβαίωση αλλαγής ώρας' : 'Confirm reschedule'}</div>
+    <p class="muted" style="margin-bottom:1.2rem">${lang() === 'el' ? `Αλλαγή του ραντεβού του ${who} σε ${whenNew};` : `Reschedule ${who} to ${whenNew}?`}</p>
+    <button class="btn" id="drYes" style="margin-bottom:.5rem">${lang() === 'el' ? 'Ναι, αλλαγή' : 'Yes, reschedule'}</button>
+    <button class="btn btn-ghost" id="drNo" style="border-color:transparent;color:var(--mu)">${lang() === 'el' ? 'Άκυρο' : 'Cancel'}</button>
+  </div>`;
+  document.body.appendChild(bg);
+  const release = (window.openModalA11y && window.openModalA11y(bg, { onEscape: () => { bg.remove(); cb(false); } })) || null;
+  const finish = (ok) => { if (release) release(); bg.remove(); cb(ok); };
+  document.getElementById('drYes').addEventListener('click', () => finish(true));
+  document.getElementById('drNo').addEventListener('click',  () => finish(false));
+  bg.addEventListener('click', e => { if (e.target === bg) finish(false); });
+}
+
 function askReviewConfirm(cb) {
   let bg = document.createElement('div');
   bg.className = 'modal-bg on';
@@ -347,22 +369,20 @@ async function renderWeekCalendar(bks, weekStart) {
       const newTime = hh + ':' + mm;
       const newDate = col.getAttribute('data-day-iso');
       if (newDate === booking.date && newTime === booking.time) return; // unchanged
-      // Confirm before firing the PATCH — drag-and-drop should never silently
-      // reschedule, since the consequence (customer email, waitlist trigger)
-      // is real and visible.
-      const msg = lang() === 'el'
-        ? `Επαναπρογραμματισμός ${escapeHtml(booking.userName)} σε ${newDate} ${newTime};`
-        : `Reschedule ${booking.userName} to ${newDate} ${newTime}?`;
-      if (!window.confirm(msg)) return;
-      api('PATCH', `/staff/api/bookings/${encodeURIComponent(booking.id)}/reschedule`, {
-        date: newDate, time: newTime,
-      }).then(r => {
-        if (r.ok) {
-          toast(lang() === 'el' ? 'Επαναπρογραμματίστηκε ✓' : 'Rescheduled ✓', 'ok');
-          loadWeekBookings();
-        } else {
-          toast((r.data && r.data.error) || 'Reschedule failed', 'err');
-        }
+      // Inline confirm instead of window.confirm — native confirm blocks the
+      // thread mid-drag on mobile, leaving the dragging visual state stuck.
+      askDragRescheduleConfirm(booking, newDate, newTime, ok => {
+        if (!ok) return;
+        api('PATCH', `/staff/api/bookings/${encodeURIComponent(booking.id)}/reschedule`, {
+          date: newDate, time: newTime,
+        }).then(r => {
+          if (r.ok) {
+            toast(lang() === 'el' ? 'Επαναπρογραμματίστηκε ✓' : 'Rescheduled ✓', 'ok');
+            loadWeekBookings();
+          } else {
+            toast((r.data && r.data.error) || 'Reschedule failed', 'err');
+          }
+        });
       });
     });
   });

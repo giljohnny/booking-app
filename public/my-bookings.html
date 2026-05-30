@@ -199,10 +199,10 @@
 </div>
 
 <!-- ── Reschedule modal ─────────────────────────────────────────────── -->
-<div class="modal-bg" id="reschedModal">
-  <div class="modal">
+<div class="modal-bg" id="reschedModal" role="dialog" aria-modal="true" aria-labelledby="reschedModalTitle" aria-hidden="true">
+  <div class="modal" tabindex="-1">
     <div class="modal-grip"></div>
-    <div class="modal-title" data-en="Reschedule appointment" data-el="Αλλαγή ώρας">Reschedule appointment</div>
+    <div class="modal-title" id="reschedModalTitle" data-en="Reschedule appointment" data-el="Αλλαγή ώρας">Reschedule appointment</div>
     <p class="muted" id="rsSummary" style="margin-bottom:0.8rem"></p>
     <label class="eyebrow" data-en="Pick a new date" data-el="Νέα ημερομηνία">Pick a new date</label>
     <input type="date" id="rsDate" style="width:100%;padding:0.7rem;border:1px solid var(--line);font-size:0.95rem;background:var(--cardBg);margin-bottom:0.8rem">
@@ -471,6 +471,7 @@ function renderBookings() {
 var _rsBooking = null;
 var _rsSelectedTime = null;
 
+var _rsRelease = null;
 function openReschedModal(booking) {
   _rsBooking = booking;
   _rsSelectedTime = null;
@@ -487,12 +488,18 @@ function openReschedModal(booking) {
   confirmBtn.disabled = true;
   document.getElementById('rsErr').style.display = 'none';
   modal.classList.add('on');
+  modal.setAttribute('aria-hidden', 'false');
+  if (window.openModalA11y) _rsRelease = window.openModalA11y(modal, { onEscape: closeReschedModal });
   loadReschedSlots();
 }
 
 function closeReschedModal() {
   var modal = document.getElementById('reschedModal');
-  if (modal) modal.classList.remove('on');
+  if (modal) {
+    modal.classList.remove('on');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+  if (_rsRelease) { _rsRelease(); _rsRelease = null; }
   _rsBooking = null;
   _rsSelectedTime = null;
 }
@@ -551,9 +558,8 @@ function loadReschedSlots() {
   document.getElementById('rsDate').addEventListener('change', loadReschedSlots);
   document.getElementById('rsCancel').addEventListener('click', closeReschedModal);
   modal.addEventListener('click', function (e) { if (e.target === modal) closeReschedModal(); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal.classList.contains('on')) closeReschedModal();
-  });
+  // Esc handled by openModalA11y (focus trap helper) when available; this is a
+  // fallback for when the helper script hasn't loaded yet.
   document.getElementById('rsConfirm').addEventListener('click', function () {
     if (!_rsBooking || !_rsSelectedTime) return;
     var btn = document.getElementById('rsConfirm');

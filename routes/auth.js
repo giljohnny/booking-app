@@ -80,14 +80,18 @@ router.post('/login', authLimiter, async (req, res) => {
     }
 
     await db.resetUserFailedLogin(email_lc);
+    // Capture authRedirect BEFORE regenerate — regenerate destroys the old
+    // session, so reading it inside the callback always returns undefined.
+    const preserved = req.session.authRedirect;
+    const safeRedirect = (typeof preserved === 'string' && preserved.startsWith('/') && !preserved.startsWith('//'))
+      ? preserved
+      : '/book';
     // Regenerate session to prevent fixation
     req.session.regenerate(err => {
       if (err) return res.status(500).json({ error: 'Login failed' });
       const { password: _pw, ...userForSession } = user;
       req.session.user = userForSession;
-      const redirect = req.session.authRedirect || '/book';
-      delete req.session.authRedirect;
-      res.json({ ok: true, redirect });
+      res.json({ ok: true, redirect: safeRedirect });
     });
   } catch (e) {
     console.error('Login error:', e);

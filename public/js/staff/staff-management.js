@@ -182,7 +182,10 @@ function renderStaffPane() {
           if (!state.STAFF_SCHEDULES[s.id].workingHours) state.STAFF_SCHEDULES[s.id].workingHours = {};
           state.STAFF_SCHEDULES[s.id].workingHours.start = startEl.value;
           state.STAFF_SCHEDULES[s.id].workingHours.end   = endEl.value;
-          if (!state.STAFF_SCHEDULES[s.id].workingDays) state.STAFF_SCHEDULES[s.id].workingDays = [...shopDays];
+          // Don't synthesise workingDays from shop defaults — let the backend
+          // preserve whatever's already saved for this staff member. Writing
+          // shopDays here silently overwrites a custom day-of-week schedule
+          // when staff only meant to edit their working hours.
         }
       });
       const [assignRes, schedRes] = await Promise.all([

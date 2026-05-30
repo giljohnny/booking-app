@@ -64,7 +64,7 @@ async function runReviewEmailJob() {
             .eq('shop_id', shopId).eq('booking_id', booking.id).maybeSingle();
           const token = reviewRow.data ? reviewRow.data.token : null;
           if (!token) {
-            await db.updateBooking(shopId, { ...booking, reviewEmailSentAt: new Date().toISOString() });
+            console.warn('[review-job] No review token row for booking', booking.id, '— skipping (will retry next cycle once token is created)');
             continue;
           }
           if (reviewRow.data && reviewRow.data.submitted_at) {
