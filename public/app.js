@@ -692,14 +692,39 @@ window.renderTabnav = function (active) {
 // Page code is responsible for show/hide; this only manages focus + Esc.
 // Returns a release() function. Call openModalA11y on show, then release() on hide.
 (function () {
+  // Version marker — lets us verify in the live browser console that the
+  // newest app.js is loaded. Hard-refresh + check `window.__modalA11yVersion`.
+  window.__modalA11yVersion = '2026-05-30-v3';
+  console.log('[a11y] openModalA11y ready —', window.__modalA11yVersion);
+
   var FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+  // Mark every body sibling outside the modal as `inert` — browser stops
+  // tabbing into them entirely. This is the bulletproof layer; the keydown
+  // handler below is just belt-and-suspenders for older browsers.
+  function applyInert(modalEl) {
+    var prev = [];
+    var kids = document.body.children;
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (el === modalEl || el.contains(modalEl) || modalEl.contains(el)) continue;
+      prev.push({ el: el, wasInert: el.hasAttribute('inert') });
+      try { el.inert = true; } catch (e) { el.setAttribute('inert', ''); }
+    }
+    return function restore() {
+      prev.forEach(function (p) {
+        if (p.wasInert) return;
+        try { p.el.inert = false; } catch (e) { p.el.removeAttribute('inert'); }
+      });
+    };
+  }
+
   window.openModalA11y = function (modalEl, opts) {
     if (!modalEl) return function () {};
     opts = opts || {};
     var prevFocus = document.activeElement;
-    // We deliberately do NOT filter by offsetParent — a `position: fixed`
-    // modal-bg has `offsetParent === null` even when visible, which made the
-    // earlier filter return [] and let Tab escape to the browser chrome.
+    var releaseInert = applyInert(modalEl);
+
     function getNodes() {
       return Array.prototype.slice.call(modalEl.querySelectorAll(FOCUSABLE));
     }
@@ -716,8 +741,8 @@ window.renderTabnav = function (active) {
       var active = document.activeElement;
       var inside = modalEl.contains(active);
       // If focus is currently outside the modal (could happen if focus drifted
-      // to the body before the initial-focus setTimeout, or browser chrome
-      // moved it), pull it back to the boundary instead of letting Tab roam.
+      // to the body before the initial-focus rAF, or browser chrome moved it),
+      // pull it back to the boundary instead of letting Tab roam.
       if (!inside) {
         e.preventDefault();
         (e.shiftKey ? last : first).focus();
@@ -742,6 +767,7 @@ window.renderTabnav = function (active) {
     });
     return function release() {
       document.removeEventListener('keydown', onKey, true);
+      releaseInert();
       if (prevFocus && typeof prevFocus.focus === 'function') {
         try { prevFocus.focus(); } catch (e) {}
       }
