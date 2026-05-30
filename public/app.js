@@ -694,27 +694,43 @@ window.renderTabnav = function (active) {
 (function () {
   // Version marker — lets us verify in the live browser console that the
   // newest app.js is loaded. Hard-refresh + check `window.__modalA11yVersion`.
-  window.__modalA11yVersion = '2026-05-30-v3';
+  window.__modalA11yVersion = '2026-05-30-v4-tabindex-sweep';
   console.log('[a11y] openModalA11y ready —', window.__modalA11yVersion);
 
   var FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-  // Mark every body sibling outside the modal as `inert` — browser stops
-  // tabbing into them entirely. This is the bulletproof layer; the keydown
-  // handler below is just belt-and-suspenders for older browsers.
-  function applyInert(modalEl) {
-    var prev = [];
+  // Bulletproof outer protection: mark all body siblings as `inert` AND
+  // strip every focusable outside the modal from the tab order by setting
+  // tabindex="-1". inert covers modern browsers; the tabindex sweep covers
+  // anything older, weird custom elements, and any inert-not-respected case.
+  function lockOutsideTab(modalEl) {
+    var prevInert = [];
+    var prevTabIdx = [];
     var kids = document.body.children;
     for (var i = 0; i < kids.length; i++) {
       var el = kids[i];
       if (el === modalEl || el.contains(modalEl) || modalEl.contains(el)) continue;
-      prev.push({ el: el, wasInert: el.hasAttribute('inert') });
+      prevInert.push({ el: el, wasInert: el.hasAttribute('inert') });
       try { el.inert = true; } catch (e) { el.setAttribute('inert', ''); }
     }
+    // Sweep every focusable in the document and yank it out of the tab order
+    // unless it lives inside the modal. Captures the previous tabindex so we
+    // can restore exactly on close.
+    var outside = document.querySelectorAll(FOCUSABLE);
+    for (var j = 0; j < outside.length; j++) {
+      var node = outside[j];
+      if (modalEl.contains(node)) continue;
+      prevTabIdx.push({ el: node, prev: node.getAttribute('tabindex') });
+      node.setAttribute('tabindex', '-1');
+    }
     return function restore() {
-      prev.forEach(function (p) {
+      prevInert.forEach(function (p) {
         if (p.wasInert) return;
         try { p.el.inert = false; } catch (e) { p.el.removeAttribute('inert'); }
+      });
+      prevTabIdx.forEach(function (p) {
+        if (p.prev === null) p.el.removeAttribute('tabindex');
+        else p.el.setAttribute('tabindex', p.prev);
       });
     };
   }
@@ -723,7 +739,7 @@ window.renderTabnav = function (active) {
     if (!modalEl) return function () {};
     opts = opts || {};
     var prevFocus = document.activeElement;
-    var releaseInert = applyInert(modalEl);
+    var releaseInert = lockOutsideTab(modalEl);
 
     function getNodes() {
       return Array.prototype.slice.call(modalEl.querySelectorAll(FOCUSABLE));
