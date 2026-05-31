@@ -37,6 +37,10 @@ router.post('/register', authLimiter, async (req, res) => {
       createdAt: new Date().toISOString(),
     };
     await db.saveUser(user);
+    // Consent is per-shop: record it against the shop the customer signed up at
+    // rather than the global identity, so it never leaks across tenants.
+    try { await db.setMarketingConsent(req.shopId, user.id, !!marketingConsent); }
+    catch (e) { console.error('[register] setMarketingConsent failed:', e.message); }
     // Don't keep the bcrypt hash in session memory — it doesn't need to be
     // there and reduces blast radius if the session store is ever inspected.
     const { password: _pw, ...userForSession } = user;
