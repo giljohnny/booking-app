@@ -140,19 +140,21 @@ async function reloadManualOptions() {
 let _mbCustomersAt = 0;
 
 // Populate the service <select> with only the services the currently-selected
-// stylist performs. Mirrors the server-side rule in routes/staff.js: a stylist
-// with a non-empty assignment list is restricted to it; an empty/absent list
-// means "unconfigured", so we fall back to showing every service.
+// stylist performs. Mirrors the server-side rule (db.staffPerformsService):
+// if the shop uses assignments at all, a stylist is restricted to their own
+// list (an empty list shows no services); only when NO stylist has any
+// assignment do we fall back to showing every service.
 // `preferServiceId` keeps a desired selection (e.g. from prefill) when valid.
 function populateServiceOptions(preferServiceId) {
   const sel = document.getElementById('mb_svc');
   if (!sel) return;
   const staffId = document.getElementById('mb_stf').value;
   const prev = preferServiceId || sel.value;
+  const inUse = Object.values(_mbAssign).some(a => Array.isArray(a) && a.length > 0);
   const assigned = _mbAssign[staffId];
-  const list = (Array.isArray(assigned) && assigned.length)
-    ? _mbServices.filter(s => assigned.includes(s.id))
-    : _mbServices;
+  const list = !inUse
+    ? _mbServices
+    : _mbServices.filter(s => Array.isArray(assigned) && assigned.includes(s.id));
   sel.innerHTML = list.map(s => {
     const name = lang() === 'el' && s.name_el ? s.name_el : s.name_en;
     return `<option value="${s.id}">${escapeHtml(name)} · ${s.duration}min · €${s.price}</option>`;

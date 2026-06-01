@@ -143,6 +143,21 @@ test('db: isPlaceholderEmail recognises walk-in placeholders', () => {
   assert.equal(isPlaceholderEmail('real@example.com'),              false);
 });
 
+test('db: staffPerformsService enforces per-staff assignments like the public flow', () => {
+  const { staffPerformsService } = require('../lib/db');
+  // Shop using assignments: Anna does haircut+color, Bob does only haircut.
+  const assign = { anna: ['haircut', 'color'], bob: ['haircut'] };
+  assert.equal(staffPerformsService(assign, 'anna', 'color'),   true);  // assigned
+  assert.equal(staffPerformsService(assign, 'bob',  'color'),   false); // NOT assigned — the bug
+  assert.equal(staffPerformsService(assign, 'bob',  'haircut'), true);  // assigned
+  // Stylist with an empty / absent list in a configured shop performs nothing.
+  assert.equal(staffPerformsService({ anna: ['haircut'], carol: [] }, 'carol', 'haircut'), false);
+  assert.equal(staffPerformsService({ anna: ['haircut'] }, 'dave', 'haircut'), false); // absent key
+  // Feature entirely unconfigured (no stylist has any assignment) → allow all.
+  assert.equal(staffPerformsService({}, 'anna', 'haircut'), true);
+  assert.equal(staffPerformsService({ anna: [], bob: [] }, 'anna', 'haircut'), true);
+});
+
 // ── Input validators ───────────────────────────────────────────────────────
 test('validators: isValidTime accepts well-formed 24h times', () => {
   const { isValidTime } = require('../lib/validators');

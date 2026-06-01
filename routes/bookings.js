@@ -25,10 +25,8 @@ async function createBookingForUser({ shopId, user, serviceId, staffId, date, ti
   // Enforce per-staff service assignment server-side. The customer UI only
   // offers assigned staff for a chosen service (GET /staff?serviceId), but a
   // crafted request could still post an unassigned stylist+service pair — so
-  // we re-check here. Enforced only when the stylist has a non-empty list; an
-  // empty/absent list means "unconfigured" and stays unrestricted.
-  const assigned = assignments[staffId];
-  if (Array.isArray(assigned) && assigned.length && !assigned.includes(serviceId)) {
+  // we re-check here. See db.staffPerformsService for the exact rule.
+  if (!db.staffPerformsService(assignments, staffId, serviceId)) {
     const e = new Error(`${stf.name} does not perform ${svc.name_en}.`);
     e.code = 'STAFF_SERVICE_MISMATCH';
     throw e;
