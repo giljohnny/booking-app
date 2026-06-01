@@ -529,7 +529,9 @@ app.get('/api/me', async (req, res) => {
     const fresh = await db.getUserById(u.id);
     if (fresh) {
       req.session.user = safeSessionUser(fresh);
-      return res.json({ id: fresh.id, name: fresh.name, email: fresh.email, phone: fresh.phone, avatar: fresh.avatar, provider: fresh.provider, marketingConsent: fresh.marketingConsent || false });
+      // Consent is per-shop, not global — read it for the current shop.
+      const marketingConsent = await db.getMarketingConsent(req.shopId, fresh.id);
+      return res.json({ id: fresh.id, name: fresh.name, email: fresh.email, phone: fresh.phone, avatar: fresh.avatar, provider: fresh.provider, marketingConsent });
     }
   } catch (e) { console.error('/api/me fetch error:', e); }
   res.json({ id: u.id, name: u.name, email: u.email, phone: u.phone || null, avatar: u.avatar, provider: u.provider });
@@ -549,8 +551,12 @@ app.put('/api/me', require('./middleware/auth').requireUser, async (req, res) =>
       if (trimmed.length > 30) return res.status(400).json({ error: 'Phone too long.' });
       update.phone = trimmed || null;
     }
-    if (typeof marketingConsent === 'boolean') update.marketingConsent = marketingConsent;
     await db.updateUserFields(req.currentUser.id, update);
+    // Consent is stored per-shop, so route it through setMarketingConsent rather
+    // than the global users row.
+    if (typeof marketingConsent === 'boolean') {
+      await db.setMarketingConsent(req.shopId, req.currentUser.id, marketingConsent);
+    }
     const fresh = await db.getUserById(req.currentUser.id);
     if (fresh) req.session.user = safeSessionUser(fresh);
     res.json({ ok: true });
@@ -570,7 +576,8 @@ app.get('/api/me/export', require('./middleware/auth').requireUser, async (req, 
       db.getWaitlistByUser(req.shopId, userId),
       db.getReviewsByUser(req.shopId, userId),
     ]);
-    const safeUser = user ? { id: user.id, name: user.name, email: user.email, phone: user.phone, provider: user.provider, marketingConsent: user.marketingConsent, createdAt: user.createdAt } : null;
+    const marketingConsent = await db.getMarketingConsent(req.shopId, userId);
+    const safeUser = user ? { id: user.id, name: user.name, email: user.email, phone: user.phone, provider: user.provider, marketingConsent, createdAt: user.createdAt } : null;
     res.setHeader('Content-Disposition', 'attachment; filename="my-data.json"');
     res.json({ exportedAt: new Date().toISOString(), user: safeUser, bookings, waitlist, reviews });
   } catch (e) {

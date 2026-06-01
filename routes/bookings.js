@@ -12,14 +12,27 @@ const { isValidDate, isValidTime } = require('../lib/validators');
 const bookingLimiter = rateLimit({ bucket: 'booking', max: 20, windowMs: 5 * 60 * 1000 });
 
 async function createBookingForUser({ shopId, user, serviceId, staffId, date, time, notes, source, bookedBy }) {
-  const [svcList, staffList] = await Promise.all([
+  const [svcList, staffList, assignments] = await Promise.all([
     db.getServices(shopId),
     db.getStaffList(shopId),
+    db.getStaffServices(shopId),
   ]);
   const svc = svcList.find(s => s.id === serviceId);
   const stf = staffList.find(s => s.id === staffId);
   if (!svc) { const e = new Error('Service not found.'); e.code = 'NOT_FOUND'; throw e; }
   if (!stf) { const e = new Error('Staff not found.');   e.code = 'NOT_FOUND'; throw e; }
+
+  // Enforce per-staff service assignment server-side. The customer UI only
+  // offers assigned staff for a chosen service (GET /staff?serviceId), but a
+  // crafted request could still post an unassigned stylist+service pair — so
+  // we re-check here. Enforced only when the stylist has a non-empty list; an
+  // empty/absent list means "unconfigured" and stays unrestricted.
+  const assigned = assignments[staffId];
+  if (Array.isArray(assigned) && assigned.length && !assigned.includes(serviceId)) {
+    const e = new Error(`${stf.name} does not perform ${svc.name_en}.`);
+    e.code = 'STAFF_SERVICE_MISMATCH';
+    throw e;
+  }
 
   // Conflict check is best-effort: there's a small window between this read
   // and the insert below where two concurrent requests can both pass.
@@ -130,6 +143,7 @@ router.post('/', requireUser, bookingLimiter, async (req, res) => {
   } catch (e) {
     if (e.code === 'SLOT_TAKEN') return res.status(409).json({ error: e.message });
     if (e.code === 'NOT_FOUND')  return res.status(404).json({ error: e.message });
+    if (e.code === 'STAFF_SERVICE_MISMATCH') return res.status(400).json({ error: e.message, code: e.code });
     console.error('Create booking error:', e);
     res.status(500).json({ error: 'Booking failed. Please try again.' });
   }

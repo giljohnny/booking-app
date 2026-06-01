@@ -5,6 +5,8 @@ let mbInited = false;
 let _mbCustomers = [];
 let _mbSuggestDebounce = null;
 let _mbPrefill = null;
+let _mbServices = [];          // full service list (unfiltered)
+let _mbAssign = {};            // { staffId: [serviceId, …] } per-staff assignments
 
 export function openManualBookingFor(opts) {
   _mbPrefill = opts || {};
@@ -60,11 +62,15 @@ export function initManualTab() {
     const mbBtn = document.getElementById('mb_btn');
     if (mbBtn) mbBtn.addEventListener('click', () => submitManualBooking());
 
-    // Reload slots when the date / staff / service inputs change.
-    ['mb_date', 'mb_stf', 'mb_svc'].forEach(id => {
+    // Reload slots when the date / service inputs change.
+    ['mb_date', 'mb_svc'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', loadManualSlots);
     });
+    // Changing the stylist re-filters the service list to what that stylist
+    // actually performs, then reloads slots for the (possibly new) service.
+    const stfEl = document.getElementById('mb_stf');
+    if (stfEl) stfEl.addEventListener('change', () => { populateServiceOptions(); loadManualSlots(); });
   }
   // Always reload options and apply prefill when tab opens.
   reloadManualOptions();
@@ -74,17 +80,13 @@ async function reloadManualOptions() {
   // Wait for ME to be ready (auth response).
   let tries = 0;
   while (!state.ME && tries < 40) { await new Promise(r => setTimeout(r, 100)); tries++; }
-  const [svcRes, stfRes] = await Promise.all([
+  const [svcRes, stfRes, assignRes] = await Promise.all([
     api('GET', '/staff/api/services'),
     api('GET', '/staff/api/staff-list'),
+    api('GET', '/staff/api/staff-services'),
   ]);
-  if (svcRes.ok) {
-    const sel = document.getElementById('mb_svc');
-    sel.innerHTML = svcRes.data.map(s => {
-      const name = lang() === 'el' && s.name_el ? s.name_el : s.name_en;
-      return `<option value="${s.id}">${escapeHtml(name)} · ${s.duration}min · €${s.price}</option>`;
-    }).join('');
-  }
+  if (svcRes.ok) _mbServices = svcRes.data || [];
+  _mbAssign = (assignRes.ok && assignRes.data) ? assignRes.data : {};
   if (stfRes.ok) {
     // Every staff member can now create manual bookings for ANY stylist —
     // covers the walk-in case where a customer arrives asking for Stylist X
@@ -107,18 +109,19 @@ async function reloadManualOptions() {
       sel.value = state.ME.id;
     }
   }
-  // Apply prefill (if any) — set fields before slots load.
-  if (_mbPrefill) {
-    const p = _mbPrefill;
-    if (p.date)          document.getElementById('mb_date').value  = p.date;
-    if (p.staffId)       document.getElementById('mb_stf').value   = p.staffId;
-    if (p.serviceId)     document.getElementById('mb_svc').value   = p.serviceId;
-    if (p.customerName)  document.getElementById('mb_name').value  = p.customerName;
-    if (p.customerEmail) document.getElementById('mb_email').value = p.customerEmail;
-    if (p.customerPhone) document.getElementById('mb_phone').value = p.customerPhone;
-    if (p.time)          document.getElementById('mb_time').setAttribute('data-prefill-time', p.time);
-    _mbPrefill = null;
-  }
+  // Apply prefill (if any) — set fields before slots load. Staff must be set
+  // before we build the service list, since the list is filtered per stylist.
+  const p = _mbPrefill || {};
+  if (p.date)          document.getElementById('mb_date').value  = p.date;
+  if (p.staffId)       document.getElementById('mb_stf').value   = p.staffId;
+  if (p.customerName)  document.getElementById('mb_name').value  = p.customerName;
+  if (p.customerEmail) document.getElementById('mb_email').value = p.customerEmail;
+  if (p.customerPhone) document.getElementById('mb_phone').value = p.customerPhone;
+  if (p.time)          document.getElementById('mb_time').setAttribute('data-prefill-time', p.time);
+  // Build the service options for the chosen stylist, preferring the prefill
+  // service if that stylist actually performs it.
+  populateServiceOptions(p.serviceId);
+  _mbPrefill = null;
   // Ensure mb_date has a value before requesting slots.
   const dateEl = document.getElementById('mb_date');
   if (dateEl && !dateEl.value) dateEl.value = todayIso();
@@ -135,6 +138,29 @@ async function reloadManualOptions() {
   }
 }
 let _mbCustomersAt = 0;
+
+// Populate the service <select> with only the services the currently-selected
+// stylist performs. Mirrors the server-side rule in routes/staff.js: a stylist
+// with a non-empty assignment list is restricted to it; an empty/absent list
+// means "unconfigured", so we fall back to showing every service.
+// `preferServiceId` keeps a desired selection (e.g. from prefill) when valid.
+function populateServiceOptions(preferServiceId) {
+  const sel = document.getElementById('mb_svc');
+  if (!sel) return;
+  const staffId = document.getElementById('mb_stf').value;
+  const prev = preferServiceId || sel.value;
+  const assigned = _mbAssign[staffId];
+  const list = (Array.isArray(assigned) && assigned.length)
+    ? _mbServices.filter(s => assigned.includes(s.id))
+    : _mbServices;
+  sel.innerHTML = list.map(s => {
+    const name = lang() === 'el' && s.name_el ? s.name_el : s.name_en;
+    return `<option value="${s.id}">${escapeHtml(name)} · ${s.duration}min · €${s.price}</option>`;
+  }).join('');
+  // Restore the previous/preferred selection if the stylist still offers it;
+  // otherwise the browser defaults to the first option.
+  if (prev && list.some(s => s.id === prev)) sel.value = prev;
+}
 
 async function loadManualSlots() {
   const date    = document.getElementById('mb_date').value;
