@@ -138,6 +138,40 @@
         </div>
       </div>
     </div>
+
+    <!-- Booking QR — print-ready sign customers scan to open this shop's
+         /book flow. URL is derived from the shop's saved appUrl when set,
+         else the current origin. -->
+    <div class="ov-card" style="margin-top:1rem">
+      <div class="ov-card-head">
+        <h4 data-en="Booking QR" data-el="QR κράτησης">Booking QR</h4>
+        <div style="display:flex;gap:0.5rem">
+          <button class="btn btn-sm btn-ghost" id="qr_print_btn"
+                  data-en="Print" data-el="Εκτύπωση">Print</button>
+          <button class="btn btn-sm btn-ghost" id="qr_download_btn"
+                  data-en="Download PNG" data-el="Λήψη PNG">Download PNG</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;padding:0.6rem 0">
+        <div id="qr_canvas"
+             style="width:160px;height:160px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px">
+          <span class="muted" style="font-size:0.78rem"
+                data-en="Loading…" data-el="Φόρτωση…">Loading…</span>
+        </div>
+        <div style="flex:1;min-width:200px">
+          <p class="muted" style="font-size:0.78rem;margin-bottom:0.4rem"
+             data-en="Customers scan this to open the booking app for this shop."
+             data-el="Οι πελάτες το σαρώνουν για να ανοίξουν την εφαρμογή κρατήσεων του καταστήματος.">
+            Customers scan this to open the booking app for this shop.</p>
+          <code id="qr_url"
+                style="display:block;font-size:0.74rem;color:var(--mu);word-break:break-all;font-family:var(--mono),monospace"></code>
+          <p class="muted" style="font-size:0.7rem;margin-top:0.4rem"
+             data-en="Tip: set Public app URL in Settings to control the link target. Otherwise the current site address is used."
+             data-el="Συμβουλή: ορίστε το Δημόσιο URL εφαρμογής στις Ρυθμίσεις. Διαφορετικά χρησιμοποιείται η τρέχουσα διεύθυνση.">
+            Tip: set Public app URL in Settings to control the link target.</p>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ── BOOKINGS PANE ──────────────────────────────────────────────────── -->
