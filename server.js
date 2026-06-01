@@ -483,7 +483,15 @@ app.locals.recordError = recordError;
 // booleans) gives scanners a free recon signal. Env-presence diagnostics
 // were moved to the token-gated /api/metrics endpoint.
 app.get('/api/health', async (req, res) => {
-  res.json({ ok: true, uptime: Math.round(process.uptime()) });
+  // Expose the deployed commit/branch so we can verify what's actually live
+  // (Render injects RENDER_GIT_* at build time). Not sensitive — just the
+  // public SHA/branch. Falls back to 'dev' when run locally.
+  res.json({
+    ok: true,
+    uptime: Math.round(process.uptime()),
+    commit: (process.env.RENDER_GIT_COMMIT || 'dev').slice(0, 7),
+    branch: process.env.RENDER_GIT_BRANCH || 'dev',
+  });
 });
 
 // Readiness check — does the DB respond? Use this for deeper monitors
