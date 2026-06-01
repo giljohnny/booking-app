@@ -313,10 +313,29 @@ router.post('/bookings', requireStaff, async (req, res) => {
       throw e;
     }
 
-    const [svcList, staffList] = await Promise.all([db.getServices(req.shopId), db.getStaffList(req.shopId)]);
+    const [svcList, staffList, assignments] = await Promise.all([
+      db.getServices(req.shopId), db.getStaffList(req.shopId), db.getStaffServices(req.shopId),
+    ]);
     const svc = svcList.find(s => s.id === serviceId);
     const stf = staffList.find(s => s.id === staffId);
     if (!svc || !stf) return res.status(404).json({ error: 'Service or staff not found' });
+
+    // Enforce per-staff service assignment: a stylist may only be booked for a
+    // service they actually perform. The public flow already does this by only
+    // offering assigned staff for a chosen service (routes/bookings.js, the
+    // GET /staff?serviceId filter) — the manual desk form previously skipped
+    // the check, letting staff book a stylist for a service they don't do.
+    // We enforce ONLY when the stylist has a non-empty assignment list: an
+    // empty/absent list means the feature was never configured for them, and
+    // we stay permissive there so shops that never set up per-staff services
+    // keep booking exactly as before.
+    const assigned = assignments[staffId];
+    if (Array.isArray(assigned) && assigned.length && !assigned.includes(serviceId)) {
+      return res.status(400).json({
+        error: `${stf.name} does not perform ${svc.name_en}.`,
+        code: 'STAFF_SERVICE_MISMATCH',
+      });
+    }
 
     const existing = await db.getBookingsByDate(req.shopId, date);
     const [nh, nm] = time.split(':').map(Number);
