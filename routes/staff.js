@@ -226,9 +226,24 @@ router.patch('/bookings/:id/reschedule', requireStaff, async (req, res) => {
       return res.json({ ok: true, unchanged: true });
     }
 
-    const staffList = await db.getStaffList(req.shopId);
+    const [staffList, assignments] = await Promise.all([
+      db.getStaffList(req.shopId), db.getStaffServices(req.shopId),
+    ]);
     const newStaff = staffList.find(s => s.id === newStaffId);
     if (!newStaff) return res.status(404).json({ error: 'Stylist not found.' });
+
+    // When reassigning to a different stylist, that stylist must perform the
+    // booking's service. Same rule as manual create: enforced only when the
+    // stylist has a non-empty assignment list (empty/absent = unconfigured).
+    if (newStaffId !== booking.staffId) {
+      const assigned = assignments[newStaffId];
+      if (Array.isArray(assigned) && assigned.length && !assigned.includes(booking.serviceId)) {
+        return res.status(400).json({
+          error: `${newStaff.name} does not perform ${booking.serviceName}.`,
+          code: 'STAFF_SERVICE_MISMATCH',
+        });
+      }
+    }
 
     // Overlap check (best-effort; unique index is the real guarantee).
     const existing = await db.getBookingsByDate(req.shopId, date);
