@@ -333,8 +333,9 @@ router.get('/staff', async (req, res) => {
     const { serviceId } = req.query;
     let staffList = await db.getStaffWithLocations(req.shopId);
     if (serviceId) {
+      // Same rule as every other booking path — see db.staffPerformsService.
       const assignments = await db.getStaffServices(req.shopId);
-      staffList = staffList.filter(s => (assignments[s.id] || []).includes(serviceId));
+      staffList = staffList.filter(s => db.staffPerformsService(assignments, s.id, serviceId));
     }
     // Add nextAvailable, ratings, etc. (same as original)
     let nextAvailMap = {};
