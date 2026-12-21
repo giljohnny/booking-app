@@ -4,13 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Software Sales &amp; SAP Recruitment in DACH | GTREC</title>
-<meta name="description" content="Independent recruiting for SaaS Account Executives and SAP consultants across DACH, Czechia and the Balkans. Explore SAP roles or discuss a hire.">
+<meta name="description" content="GTREC recruits SaaS Account Executives and SAP consultants in Germany, Austria and Switzerland. Discuss a hire or explore remote roles in Germany.">
 <meta property="og:title" content="Software Sales &amp; SAP Recruitment in DACH | GTREC">
 <meta property="og:url" content="https://www.gtrec.de/">
+<link rel="alternate" hreflang="de" href="https://www.gtrec.de/de/">
+<link rel="alternate" hreflang="en" href="https://www.gtrec.de/">
+<link rel="alternate" hreflang="x-default" href="https://www.gtrec.de/">
 <link rel="canonical" href="https://www.gtrec.de/">
-<link rel="icon" href="assets/gtrec-monogram.png" sizes="any" />
-<link rel="icon" type="image/png" href="assets/gtrec-monogram.png" />
-<link rel="apple-touch-icon" href="assets/gtrec-monogram.png" />
+<link rel="icon" href="/assets/gtrec-monogram.png" sizes="any" />
+<link rel="icon" type="image/png" href="/assets/gtrec-monogram.png" />
+<link rel="apple-touch-icon" href="/assets/gtrec-monogram.png" />
 
 <!-- ── Performance: preconnect, preload critical assets ──────────── -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,325 +45,8 @@
   "knowsAbout":["SaaS Account Executive recruitment","SAP consultant recruitment"]
 }
 </script>
-<script defer src="enquiry.js"></script>
-<style>
-  :root{
-    /* Declare both schemes so browsers don't auto-darken form controls
-       inconsistently with the rest of the page. The @media block below
-       provides the actual dark variant. */
-    color-scheme: light dark;
-    /* aligned with brand sheet: Ink / Aegean / Deep Sea / Foam */
-    --paper:    #fafaf7;
-    --paperDp:  #ececea;
-    --cardBg:   #ffffff;
-    --ink:      #0a0a0d;
-    --ink-2:    #14141a;
-    --mu:       #6a6a76;
-    --line:     rgba(10,10,13,0.08);
-    /* --text-body is the lede/paragraph body colour. Defined as a token so
-       the dark-mode block can flip it in one place instead of overriding
-       every literal #3a3a44 across the file. */
-    --text-body: #3a3a44;
-    --nav-bg:    rgba(250,250,247,.85);
-    --pill-bg:   #fff;
-    --purple:   #2D8F8F;          /* product accent — kept as --purple so all existing rules cascade */
-    --purpleDk: #1F6A6A;
-    --purpleSoft: rgba(124,212,212,0.14);
-    --aegean:   #7CD4D4;
-    --deepSea:  #4FB3B3;
-    --foam:     #F5F5F2;
-    --ok:       #1d7f3e;
-    --er:       #b3261e;
-
-    --sans: 'Geist', 'Inter', system-ui, -apple-system, sans-serif;
-    --mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
-  }
-
-  /* ── Dark mode — follows OS preference ─────────────────────────────
-     The landing is one-page marketing, so a manual toggle adds friction
-     for no real win. Paired theming: every token retuned for AA contrast
-     on dark surfaces. */
-  @media (prefers-color-scheme: dark) {
-    :root{
-      --paper:     #0e0e12;
-      --paperDp:   #1a1a20;
-      --cardBg:    #16161c;
-      --ink:       #f2f2ee;
-      --ink-2:     #cfcfd6;
-      --mu:        #b8becc;
-      --line:      rgba(255,255,255,0.10);
-      --text-body: #cfcfd6;
-      --nav-bg:    rgba(14,14,18,.85);
-      --pill-bg:   #16161c;
-      --purple:    #7CD4D4;
-      --purpleDk:  #9CE5E5;
-      --purpleSoft:rgba(124,212,212,0.18);
-    }
-    /* Body gradient: dial down the orb colour density so the dark page
-       doesn't get washed out by teal haze. */
-    body{
-      background:
-        radial-gradient(1100px 520px at 88% -10%, rgba(124,212,212,0.06), transparent 60%),
-        radial-gradient(800px 420px at -10% 20%, rgba(79,179,179,0.04), transparent 65%),
-        var(--paper) !important;
-    }
-    /* The two "dark cards" become slightly elevated on a dark page so they
-       don't disappear. Same trick as the booking app's hero panels. */
-    .card.dark{ background:#1a1a22; }
-    /* Preview + contact gradient panels: lift them off the page bg so they
-       remain visually distinct from regular dark surfaces. */
-    .preview, .contact{ background:linear-gradient(180deg,#16161c 0%, #1a1a22 100%); }
-    .preview-cal, .device{ background:#0b0b0f; border-color:rgba(255,255,255,.10); }
-    /* FAQ item glow remains, slightly lifted */
-    .faq-item[open]{ box-shadow:0 10px 30px -22px rgba(124,212,212,0.5); }
-    /* Apply button — invert so it pops on dark */
-    .role .apply{ background:#f2f2ee; color:#0a0a0d; }
-    .role .apply:hover{ background:var(--purple); color:#0a0a0d; }
-  }
-
-  /* ── Focus baseline — keyboard accessibility ────────────────────── */
-  :focus-visible{ outline:2px solid var(--purple); outline-offset:2px; }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
-  body{
-    background:
-      radial-gradient(1100px 520px at 88% -10%, rgba(124,212,212,0.10), transparent 60%),
-      radial-gradient(800px 420px at -10% 20%, rgba(79,179,179,0.06), transparent 65%),
-      var(--paper);
-    min-height:100vh;
-  }
-  a{color:inherit;text-decoration:none}
-  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
-  .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
-  .mono{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
-
-  /* NAV */
-  header.nav{
-    position:sticky;top:0;z-index:30;
-    background:var(--nav-bg);
-    backdrop-filter:blur(10px);
-    border-bottom:1px solid var(--line);
-  }
-  .nav-inner{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:18px}
-  .brand{display:flex;align-items:baseline;gap:10px}
-  .brand-mark{font-weight:700;font-size:21px;letter-spacing:-.01em}
-  .brand-mark .dot{color:var(--purple)}
-  .brand-sub{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mu)}
-  nav.menu{display:flex;gap:24px;font-size:14px}
-  nav.menu a{opacity:.78}
-  nav.menu a:hover{opacity:1;color:var(--purple)}
-  .btn{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:10px 16px;border-radius:10px;border:1px solid var(--ink);
-    background:var(--ink);color:var(--paper);
-    font-weight:500;font-size:14px;
-    transition:transform .15s ease,background .2s,border-color .2s;
-  }
-  .btn:hover{background:var(--purpleDk);border-color:var(--purpleDk);transform:translateY(-1px)}
-  .btn .arr{display:inline-block;transition:transform .2s}
-  .btn:hover .arr{transform:translateX(3px)}
-  .btn-ghost{background:transparent;color:var(--ink)}
-  .btn-ghost:hover{background:var(--paperDp);color:var(--ink);border-color:var(--ink)}
-  .btn-light{background:var(--paper);color:var(--ink);border-color:var(--paper)}
-  .btn-light:hover{background:#fff;color:var(--purpleDk);border-color:#fff;transform:translateY(-1px)}
-  .btn-outline{background:transparent;color:var(--paper);border-color:rgba(255,255,255,.4)}
-  .btn-outline:hover{background:rgba(255,255,255,.08);color:var(--paper);border-color:rgba(255,255,255,.6);transform:translateY(-1px)}
-
-  @media (max-width:780px){ nav.menu{display:none} }
-
-  /* HERO */
-  .hero{padding:80px 0 60px;position:relative}
-  .hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:60px;align-items:end}
-  @media (max-width:980px){.hero-grid{grid-template-columns:1fr;gap:40px}}
-
-  .eyebrow{display:flex;align-items:center;gap:14px;margin-bottom:22px}
-  .pill{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:6px 12px;border:1px solid var(--line);border-radius:999px;
-    background:var(--pill-bg);
-  }
-  .pill .liveDot{width:6px;height:6px;border-radius:999px;background:var(--ok);box-shadow:0 0 0 3px rgba(29,127,62,.15)}
-
-  h1.title{
-    font-size:clamp(46px,7vw,92px);font-weight:600;letter-spacing:-.025em;line-height:.98;
-    margin:0 0 24px;
-  }
-  h1.title em{font-style:normal;color:var(--purple)}
-  .motto{
-    font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
-    color:var(--purple);margin-bottom:18px;
-  }
-  .lede{
-    font-size:clamp(17px,1.4vw,19px);
-    line-height:1.55;color:var(--text-body);max-width:560px;margin:0 0 28px;
-  }
-  .hero-ctas{display:flex;gap:10px;flex-wrap:wrap}
-  /* SECTIONS */
-  section{padding:90px 0;scroll-margin-top:70px}
-  .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:44px;flex-wrap:wrap}
-  .section-head h2{font-size:clamp(32px,4vw,50px);font-weight:600;letter-spacing:-.02em;margin-top:8px}
-  .section-head p{max-width:430px;margin:0;color:var(--text-body);font-size:16px;line-height:1.55}
-
-  /* SAP ROLES */
-  .sap-banner{
-    background:var(--purpleSoft);border:1px solid rgba(124,212,212,.22);
-    border-radius:14px;padding:14px 18px;margin-bottom:32px;
-    display:flex;gap:14px;align-items:center;flex-wrap:wrap;
-  }
-  .sap-banner .mono{color:var(--purple)}
-  .sap-banner b{font-weight:600}
-  .role{display:grid;grid-template-columns:30% 1fr auto;gap:24px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}
-  .role h3{font-size:18px;font-weight:600;letter-spacing:-.02em}
-  .role p{font-size:15px;line-height:1.55;color:var(--text-body)}
-  .role small{display:block;color:var(--mu);margin-top:5px}
-  @media(max-width:720px){
-    .role{grid-template-columns:1fr auto;gap:10px}
-    .role p{grid-column:1/-1}
-    .role button{grid-row:1;grid-column:2}
-  }
-  .role .apply{
-    margin-top:0;padding:11px 14px;border-radius:9px;
-    background:var(--ink);color:var(--paper);font-size:13px;font-weight:500;
-    border:none;font-family:inherit;cursor:pointer;min-height:44px;
-    display:inline-flex;align-items:center;justify-content:center;gap:6px;
-    transition:background .2s,transform .15s;
-  }
-  .role .apply:hover{background:var(--purple);transform:translateY(-1px)}
-
-  /* CV modal */
-  .cv-modal{
-    position:fixed;inset:0;background:rgba(10,10,13,.7);backdrop-filter:blur(6px);
-    display:none;align-items:center;justify-content:center;padding:20px;z-index:100;
-  }
-  .cv-modal.open{display:flex}
-  .cv-box{
-    background:var(--cardBg);border-radius:18px;max-width:520px;width:100%;
-    padding:32px 30px;position:relative;
-    box-shadow:0 30px 80px -30px rgba(10,10,13,.5);
-  }
-  .cv-close{
-    position:absolute;top:14px;right:14px;
-    width:32px;height:32px;border-radius:8px;
-    display:grid;place-items:center;color:var(--mu);font-size:18px;
-  }
-  .cv-close:hover{background:var(--paperDp);color:var(--ink)}
-  .cv-box h3{font-weight:600;font-size:22px;letter-spacing:-.01em;margin-bottom:6px}
-  .cv-box .cv-role{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--purple);text-transform:uppercase;margin-bottom:18px}
-  .cv-box p{font-size:14.5px;color:var(--text-body);line-height:1.55;margin-bottom:18px}
-  .cv-step{background:var(--paperDp);border-radius:10px;padding:14px 16px;margin-bottom:10px;font-size:14px;line-height:1.55}
-  .cv-step b{font-weight:600;color:var(--ink)}
-  .cv-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
-
-  /* ABOUT */
-  #about{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;scroll-margin-top:110px;border-top:1px solid var(--line);margin-top:40px;padding-top:26px}
-  .meta-row{display:grid;gap:6px}
-  .meta-row .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
-  .meta-row .v{font-size:15px}
-
-  /* PRIVACY */
-  .privacy{
-    background:var(--cardBg);border:1px solid var(--line);border-radius:20px;
-    padding:40px;display:grid;grid-template-columns:1fr 2fr;gap:40px;
-  }
-  @media (max-width:880px){.privacy{grid-template-columns:1fr;padding:28px}}
-  .privacy h2{font-weight:600;font-size:32px;margin-top:8px;letter-spacing:-.015em}
-  .privacy ul{list-style:none;display:grid;gap:14px}
-  .privacy li{display:grid;grid-template-columns:32px 1fr;gap:14px;align-items:start}
-  .privacy li .ico{
-    width:30px;height:30px;border-radius:8px;background:var(--purpleSoft);
-    display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--purple);font-weight:600;
-  }
-  .privacy li b{font-weight:600;font-size:15.5px;display:block;margin-bottom:3px}
-  .privacy li span{font-size:14px;color:var(--text-body);line-height:1.55}
-  .privacy-foot{
-    margin-top:24px;padding-top:20px;border-top:1px dashed var(--line);
-    font-size:13px;color:var(--mu);line-height:1.6;
-  }
-  .privacy-foot b{color:var(--ink);font-weight:600}
-
-
-  footer{padding:30px 0 50px;border-top:1px solid var(--line);margin-top:60px}
-  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--mu)}
-
-  /* ── Animation: page-load fades (hero only) ─────────────────────── */
-  .fade{opacity:0;transform:translateY(10px);animation:fade .9s ease forwards}
-  .fade.d1{animation-delay:.08s}
-  .fade.d2{animation-delay:.16s}
-  .fade.d3{animation-delay:.24s}
-  .fade.d4{animation-delay:.32s}
-  @keyframes fade{to{opacity:1;transform:none}}
-
-  /* ── Game modal ─────────────────────────────────────────────────── */
-  .game-wrap{
-    display:flex;flex-direction:column;align-items:center;gap:10px;
-    position:relative;
-  }
-  #snipCanvas{
-    border-radius:18px;
-    max-width:100%;
-    display:block;
-    cursor:pointer;
-    box-shadow:0 0 0 1px rgba(255,255,255,.06),0 32px 80px -20px rgba(10,10,13,.7);
-  }
-  .game-hint{
-    font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
-    color:rgba(255,255,255,.28);
-  }
-  #gameCloseBtn{
-    position:absolute;top:-40px;right:0;
-    color:rgba(255,255,255,.55);font-size:22px;
-    width:34px;height:34px;border-radius:8px;
-    display:grid;place-items:center;
-    transition:background .15s,color .15s;
-  }
-  #gameCloseBtn:hover{background:rgba(255,255,255,.08);color:#fff}
-
-
-.nav-inner{padding:16px 28px}
-.brand{align-items:center}
-.brand g{stroke:currentColor}
-.hero-grid{grid-template-columns:55% 45%;gap:0;align-items:center}
-.hero{padding:44px 0}
-h1.title{font-size:min(5.55vw,67px);letter-spacing:-.055em;line-height:1.04}
-.atlas{width:115%;margin-left:-9%;display:block}
-section+section{padding:64px 0;border-top:1px solid var(--line)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:4vw}
-.grid h2,.grid h3{font-size:clamp(24px,2.4vw,32px);letter-spacing:-.035em;font-weight:550;margin:12px 0}
-.grid p,#contact p{line-height:1.65;color:var(--text-body);margin-bottom:20px;max-width:54ch}
-.grid a,.grid button{font:600 15px var(--sans);color:var(--purpleDk)}
-.grid :is(a,button):hover{text-decoration:underline}
-
-#contact{padding:50px 0}
-#contact h2{font-size:clamp(32px,4vw,52px);letter-spacing:-.04em;margin-bottom:16px}
-#privacy{scroll-margin-top:115px}
-summary{cursor:pointer;font-size:18px;font-weight:500}
-details .privacy{margin-top:24px}
-footer{margin-top:0}
-@media(max-width:900px){.brand-sub{display:none}nav.menu{gap:14px}}
-@media(max-width:780px){
-.hero-grid,.grid{grid-template-columns:100%;gap:32px}
-h1.title{font-size:min(10vw,62px)}
-.atlas{width:100%;margin:-30px auto;max-width:440px}
-.wrap{padding-inline:18px}
-.hero{padding:42px 0}
-section+section{padding:42px 0}
-.btn{padding:11px 13px}
-.nav-inner{flex-wrap:wrap;gap:12px;padding-block:12px}
-nav.menu{display:flex;order:3;justify-content:space-between;width:100%;font-size:13px;gap:4px}
-section{scroll-margin-top:106px}
-}
-@media(prefers-reduced-motion:reduce){.fade{animation:none;opacity:1;transform:none}}
-
-#contact{display:grid;grid-template-columns:1fr 1fr;gap:40px}
-#brief label{display:block;font-weight:500;font-size:15px;margin-bottom:16px}
-#brief :is(input,textarea,select){display:block;width:100%;margin-top:7px;padding:12px;border:1px solid var(--mu);border-radius:8px;font:400 16px var(--sans);color:var(--ink);background:var(--cardBg)}
-#brief small{display:block;margin-bottom:14px}
-#brief a{text-decoration:underline}
-#brief [hidden]{display:none}
-#result{margin:12px 0 0}
-#brief button:disabled{opacity:.6}
-@media(max-width:780px){#contact{grid-template-columns:100%;gap:24px}}
-</style>
+<script defer src="/enquiry.js"></script>
+<link rel="stylesheet" href="/recruitment.css">
 </head>
 <body>
 
@@ -383,6 +69,7 @@ section{scroll-margin-top:106px}
       <a href="#services">For employers</a>
       <a href="#roles">For candidates</a>
       <a href="#projects">Projects</a>
+      <a href="/de/" hreflang="de" lang="de">Deutsch</a>
     </nav>
     <a class="btn" href="#contact">Get in touch <span>→</span></a>
   </div>
@@ -400,8 +87,8 @@ section{scroll-margin-top:106px}
    </div>
   </div>
   <svg class="atlas" viewBox="0 0 600 525" role="img" aria-label="DACH, Czechia and the Balkans, with Germany, Austria and Switzerland in dark teal">
-   <image href="assets/europe.png" width="600" height="525"/>
-   <image href="assets/regions.svg" width="600" height="525"/>
+   <image href="/assets/europe.png" width="600" height="525"/>
+   <image href="/assets/regions.svg" width="600" height="525"/>
   </svg>
  </div>
 </section>
@@ -464,7 +151,7 @@ section{scroll-margin-top:106px}
   </article>
  </div>
 </section>
-<section id="projects">
+<section id="projects" data-nosnippet>
  <div class="section-head"><div><div class="mono">Side projects</div><h2>Software experiments</h2></div>
  <p>I describe an idea to an AI tool, test the prototype and use what I learn to refine it.</p></div>
  <div class="grid">

@@ -1,4 +1,5 @@
 (() => {
+  const de = document.documentElement.lang === "de";
   const form = document.querySelector('#brief');
   const status = document.querySelector('#result');
   const draft = document.querySelector('#draft');
@@ -17,7 +18,7 @@
     const data = Object.fromEntries(new FormData(form));
     submit.disabled = true;
     draft.hidden = true;
-    status.textContent = 'Sending…';
+    status.textContent = de ? 'Wird gesendet …' : 'Sending…';
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
@@ -29,10 +30,10 @@
         body: JSON.stringify(data)
       });
       if (response.status !== 204) throw Error();
-      status.textContent = 'Thank you. Your enquiry was sent to GTREC.';
+      status.textContent = de ? 'Vielen Dank. Ihre Anfrage wurde an GTREC gesendet.' : 'Thank you. Your enquiry was sent to GTREC.';
       form.reset();
     } catch {
-      status.textContent = 'Sending could not be confirmed. Please email your details directly.';
+      status.textContent = de ? 'Der Versand konnte nicht bestätigt werden. Bitte senden Sie Ihre Anfrage direkt per E-Mail.' : 'Sending could not be confirmed. Please email your details directly.';
       draft.href = 'mailto:gt@gtrec.de?subject=' + encodeURIComponent(data.topic) +
         '&body=' + encodeURIComponent(data.message + '\n\nContact: ' + data.email);
       draft.hidden = false;
