@@ -177,6 +177,17 @@
   </label>
   <label>Your email<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
   <label>What should I know?<textarea name="message" rows="4" required maxlength="2000"></textarea></label>
+  <label>How did you find GTREC? (optional)
+   <select name="source">
+    <option value="">Prefer not to say</option>
+    <option value="Google">Google</option>
+    <option value="Bing">Bing</option>
+    <option value="LinkedIn">LinkedIn</option>
+    <option value="AI">AI assistant</option>
+    <option value="Referral">Referral</option>
+    <option value="Other">Other</option>
+   </select>
+  </label>
   <input hidden name="website" autocomplete="off" tabindex="-1" aria-hidden="true">
   <small>GTREC uses your details to respond to this enquiry. <a href="#privacy">Privacy notice</a></small>
   <button class="btn" type="submit">Send enquiry →</button>
@@ -210,7 +221,7 @@
           <li>
             <span class="ico">04</span>
             <div><b>How enquiries reach me</b>
-            <span>The contact form sends your email address and message to GTREC. Hosting and email providers process the information to deliver your enquiry. Please leave out identity documents and bank details.</span></div>
+            <span>The form sends your email, topic and message to GTREC. To see which channels generate enquiries, I record the form language, any linked guide and the source you optionally select. Hosting and email providers process the information to deliver your enquiry. Please leave out identity documents and bank details.</span></div>
           </li>
           <li>
             <span class="ico">05</span>

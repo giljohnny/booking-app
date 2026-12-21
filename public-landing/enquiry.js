@@ -5,6 +5,9 @@
   const draft = document.querySelector('#draft');
   const submit = form.querySelector('button');
   const topic = form.elements.topic;
+  const guide = new URLSearchParams(location.search).get('guide');
+  if (guide === 'sap') topic.value = 'SAP consulting';
+  if (guide === 'sales') topic.value = 'Software sales';
   document.querySelectorAll('[data-topic]').forEach(link => {
     link.addEventListener('click', () => {
       topic.value = link.dataset.topic;
@@ -16,6 +19,8 @@
     event.preventDefault();
     if (submit.disabled) return;
     const data = Object.fromEntries(new FormData(form));
+    data.language = de ? 'de' : 'en';
+    data.guide = guide;
     submit.disabled = true;
     draft.hidden = true;
     status.textContent = de ? 'Wird gesendet …' : 'Sending…';
