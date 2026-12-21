@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 let de=location.hash==='#de', step=1;
 const t=(en,ger)=>de?ger:en;
 const state={route:'',language:'',targetRole:'',notes:'',colour:'',layout:'',work:'both',currency:'EUR',email:''};
-const roles=()=> 'https://www.gtrec.de/'+(de?'de/':'')+'#roles';
+const roles=()=> de?'/de/jobs/':'/roles/';
 const fee=()=>state.currency==='CZK'?'250 Kč':t('€10','10 €');
 function examples(){
  const pairs=[
@@ -24,6 +24,7 @@ function examples(){
  ).join('')+'</div>';
 }
 function page(){
+ $('home').href=de?'/de/':'/';
  $('privacyLabel').textContent=t('Privacy for editing enquiries','Datenschutz für Lektoratsanfragen');
  $('privacyText').textContent=t('GTREC uses your email, optional target role and notes, service choices and eligibility confirmation to answer your request (Art. 6(1)(b) GDPR). Hosting and email providers process the request for delivery. It is separate from recruitment. Records are kept as needed for the enquiry and legal obligations. For access, correction, erasure, restriction or portability, contact gt@gtrec.de. You may complain to a data protection authority.','GTREC nutzt Ihre E-Mail-Adresse, optionale Angaben zu Zielposition und Hinweisen, Ihre Auswahl und Bestätigung zur Beantwortung Ihrer Anfrage (Art. 6 Abs. 1 lit. b DSGVO). Hosting- und E-Mail-Dienstleister übernehmen die Übermittlung. Die Anfrage bleibt getrennt von der Vermittlung. Die Daten bleiben so lange gespeichert, wie es für die Anfrage und gesetzliche Pflichten nötig ist. Für Auskunft, Berichtigung, Löschung, Einschränkung oder Übertragung wenden Sie sich an gt@gtrec.de. Sie können sich bei einer Datenschutzaufsichtsbehörde beschweren.');
  document.documentElement.lang=de?'de':'en';

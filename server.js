@@ -267,7 +267,7 @@ if (process.env.SERVE_LANDING === 'true') {
   });
   app.post('/api/enquiry', limitEnquiries, require('./routes/enquiry'));
   app.post('/api/cv-editing', limitEnquiries, require('./routes/cvEditing'));
-  app.get('/contact', (_req, res) => res.redirect(301, '/#contact'));
+  require('./routes/landingPages')(app);
   app.get('/de/index.html', (req, res) => {
     const query = req.originalUrl.indexOf('?');
     res.redirect(301, '/de/' + (query < 0 ? '' : req.originalUrl.slice(query)));

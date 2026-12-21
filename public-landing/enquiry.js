@@ -1,20 +1,16 @@
 (() => {
   const de = document.documentElement.lang === "de";
   const form = document.querySelector('#brief');
+  if (!form) return;
   const status = document.querySelector('#result');
   const draft = document.querySelector('#draft');
   const submit = form.querySelector('button');
   const topic = form.elements.topic;
   const guide = new URLSearchParams(location.search).get('guide');
-  if (guide === 'sap') topic.value = 'SAP consulting';
-  if (guide === 'sales') topic.value = 'Software sales';
-  document.querySelectorAll('[data-topic]').forEach(link => {
-    link.addEventListener('click', () => {
-      topic.value = link.dataset.topic;
-      status.textContent = '';
-      draft.hidden = true;
-    });
-  });
+  const source = guide || new URLSearchParams(location.search).get('topic');
+  if (source === 'career') topic.value = 'Career enquiry';
+  if (source === 'sap') topic.value = 'SAP consulting';
+  if (source === 'sales') topic.value = 'Software sales';
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit.disabled) return;

@@ -8,7 +8,7 @@
 <meta property="og:title" content="Personalvermittlung für SAP &amp; Softwarevertrieb | GTREC">
 <meta property="og:url" content="https://www.gtrec.de/de/">
 <link rel="alternate" hreflang="de" href="https://www.gtrec.de/de/">
-<link rel="alternate" hreflang="de" href="https://www.gtrec.de/">
+<link rel="alternate" hreflang="en" href="https://www.gtrec.de/">
 <link rel="alternate" hreflang="x-default" href="https://www.gtrec.de/">
 <link rel="canonical" href="https://www.gtrec.de/de/">
 <link rel="icon" href="/assets/gtrec-monogram.png" sizes="any" />
@@ -52,7 +52,7 @@
 
 <header class="nav">
   <div class="wrap nav-inner">
-    <a class="brand" href="#top" aria-label="GTREC Startseite">
+    <a class="brand" href="/de/" aria-label="GTREC Startseite">
       <svg viewBox="0 0 60 40" width="34" height="22" aria-hidden="true" style="flex-shrink:0">
         <g stroke="#0a0a0d" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 18 Q16 8 26 18 Q36 8 46 18"/>
@@ -65,11 +65,13 @@
       <span class="brand-sub">Seit 2021</span>
     </a>
     <nav class="menu" aria-label="Hauptnavigation">
-      <a href="#services">Unternehmen</a>
-      <a href="#roles">Jobs</a>
+      <a href="/de/unternehmen/">Unternehmen</a>
+      <a href="/de/jobs/">Jobs</a>
+      <a href="/projects/" lang="en">Projekte (EN)</a>
+      <a href="/cv-editing/#de">CV-Lektorat</a>
       <a href="/" hreflang="en" lang="en">English</a>
     </nav>
-    <a class="btn" href="#contact">Kontakt →</a>
+    <a class="btn" href="/de/kontakt/">Kontakt →</a>
   </div>
 </header>
 <main id="top" class="wrap">
@@ -80,8 +82,8 @@
    <h1 class="title">Recruiting für<br><em>Softwarevertrieb<br>&amp; SAP-Beratung.</em></h1>
    <p class="lede">GTREC vermittelt Account Executives für den SaaS-Vertrieb und SAP-Berater in Deutschland, Österreich und der Schweiz. Vom ersten Gespräch bis zum Angebot arbeiten Sie direkt mit mir.</p>
    <div class="hero-ctas">
-    <a class="btn" href="#contact" data-topic="">Personal suchen →</a>
-    <a class="btn btn-ghost" href="#roles">Jobs ansehen ↓</a>
+    <a class="btn" href="/de/kontakt/">Personal suchen →</a>
+    <a class="btn btn-ghost" href="/de/jobs/">Jobs ansehen →</a>
    </div>
   </div>
   <svg class="atlas" viewBox="0 0 600 525" role="img" aria-label="Deutschland, Österreich und die Schweiz im Fokus, außerdem Tschechien und der Balkan">
@@ -97,14 +99,14 @@
    <div class="mono">01 / Softwarevertrieb</div>
    <h2>Account Executives finden</h2>
    <p>Wer ein neues Vertriebsgebiet aufbaut, muss selbst Kunden gewinnen. Für den Verkauf an Großunternehmen prüfe ich anhand konkreter Abschlüsse, wie Kandidaten mit IT, Einkauf und Geschäftsführung verhandelt haben.</p>
-   <a href="#contact" data-topic="Software sales">Vertriebsposition besprechen →</a>
+   <a href="/de/kontakt/?topic=sales">Vertriebsposition besprechen →</a>
    <p class="reading"><a href="/de/saas-account-executive-einstellen/">Interviewleitfaden für SaaS-Vertrieb →</a></p>
   </article>
   <article>
    <div class="mono">02 / SAP-Personalvermittlung</div>
    <h2>SAP-Berater finden</h2>
    <p>Welche Aufgaben übernimmt die Person im Projekt? Bei einer S/4HANA-Einführung klären wir zuerst, wer Prozesse entwirft, das System konfiguriert und den Go-live begleitet. Danach suche ich gezielt nach der passenden Modulerfahrung.</p>
-   <a href="#contact" data-topic="SAP consulting">SAP-Stelle besprechen →</a>
+   <a href="/de/kontakt/?topic=sap">SAP-Stelle besprechen →</a>
    <p class="reading"><a href="/de/sap-berater-finden/">Leitfaden für die SAP-Suche →</a></p>
   </article>
  </div>
@@ -120,7 +122,7 @@
   <p>Für alle aktuellen Stellen arbeiten Sie remote innerhalb Deutschlands. Ihren Lebenslauf gebe ich erst mit Ihrer Zustimmung an das jeweilige Unternehmen weiter.</p>
  </div>
  <div class="sap-banner"><b>SaaS-Vertrieb</b> Welches Gebiet betreuen Sie und wie groß sind Ihre typischen Abschlüsse?
- <a href="#contact" data-topic="Career enquiry"><u>Kurz vorstellen →</u></a></div>
+ <a href="/de/kontakt/?topic=career"><u>Kurz vorstellen →</u></a></div>
  <p class="lede">Für die folgenden SAP-Profile benötigen Sie Deutschkenntnisse auf C1-Niveau. Fragen Sie per E-Mail nach offenen Stellen in Ihrem Fachgebiet.</p>
  <div class="roles">
   <article class="role">
@@ -203,13 +205,13 @@
 <script>
   const notice = document.getElementById('privacy');
   function showPrivacy() {
-    if (location.hash === '#privacy') {
+    if (notice && location.hash === '#privacy') {
       notice.open = true;
       notice.scrollIntoView();
     }
   }
   window.addEventListener('hashchange', showPrivacy);
-  document.querySelector('a[href="#privacy"]').addEventListener('click', () => { notice.open = true; });
+  document.querySelector('a[href="#privacy"]')?.addEventListener('click', () => { notice.open = true; });
   showPrivacy();
   document.getElementById('yr').textContent = new Date().getFullYear();
 

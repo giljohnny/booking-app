@@ -328,3 +328,15 @@ nav.menu a[hreflang]{font-weight:600;color:var(--purpleDk);opacity:1}
 .guide .intro{font-size:21px}
 .guide blockquote{padding:22px;border-left:3px solid var(--purple);background:var(--purpleSoft)}
 .guide .btn{margin:24px 0 54px}
+
+/* Section pages and compact navigation */
+[data-page] h1{font-size:clamp(32px,4vw,50px);letter-spacing:-.035em;line-height:1.13;font-weight:600;margin:8px 0 18px}
+[data-page=services] h1{margin-top:48px;max-width:28ch}
+[data-page] section{padding:44px 0}
+nav.menu a[aria-current]{opacity:1;text-decoration:underline;text-underline-offset:5px}
+@media(max-width:1100px){.brand-sub{display:none}nav.menu{gap:12px}}
+@media(max-width:900px){
+.nav-inner{flex-wrap:wrap;gap:12px}
+nav.menu{order:3;display:flex;flex-wrap:wrap;width:100%;justify-content:center;gap:8px 16px;font-size:13px}
+}
+@media(max-width:520px){nav.menu{gap:8px 14px}nav.menu a{white-space:nowrap}}

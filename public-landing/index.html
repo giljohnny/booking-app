@@ -53,7 +53,7 @@
 
 <header class="nav">
   <div class="wrap nav-inner">
-    <a class="brand" href="#top" aria-label="GTREC home">
+    <a class="brand" href="/" aria-label="GTREC home">
       <svg viewBox="0 0 60 40" width="34" height="22" aria-hidden="true" style="flex-shrink:0">
         <g stroke="#0a0a0d" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 18 Q16 8 26 18 Q36 8 46 18"/>
@@ -67,12 +67,13 @@
     </a>
     <nav class="menu" aria-label="Primary">
 
-      <a href="#services">For employers</a>
-      <a href="#roles">For candidates</a>
-      <a href="#projects">Projects</a>
+      <a href="/employers/">For employers</a>
+      <a href="/roles/">For candidates</a>
+      <a href="/projects/">Projects</a>
+      <a href="/cv-editing/">CV editing</a>
       <a href="/de/" hreflang="de" lang="de">Deutsch</a>
     </nav>
-    <a class="btn" href="#contact">Get in touch <span>→</span></a>
+    <a class="btn" href="/contact/">Get in touch <span>→</span></a>
   </div>
 </header>
 <main id="top" class="wrap">
@@ -83,8 +84,8 @@
    <h1 class="title">Recruiting for<br><em>software sales<br>&amp; SAP consulting.</em></h1>
    <p class="lede">GTREC helps teams in Germany, Austria and Switzerland hire SaaS Account Executives and SAP consultants. You work directly with me from the first call to the offer.</p>
    <div class="hero-ctas">
-    <a class="btn" href="#contact" data-topic="">I’m hiring <span>→</span></a>
-    <a class="btn btn-ghost" href="#roles">Explore roles <span>↓</span></a>
+    <a class="btn" href="/contact/">I’m hiring <span>→</span></a>
+    <a class="btn btn-ghost" href="/roles/">Explore roles <span>→</span></a>
    </div>
   </div>
   <svg class="atlas" viewBox="0 0 600 525" role="img" aria-label="DACH, Czechia and the Balkans, with Germany, Austria and Switzerland in dark teal">
@@ -98,11 +99,11 @@
  <article><div class="mono">01 / Software sales</div>
  <h2>Account Executives</h2>
  <p>For a new territory, I look for AEs who can build their own pipeline. For enterprise accounts, I ask how they handled procurement, technical evaluations and the final negotiation.</p>
- <a href="#contact" data-topic="Software sales">Discuss an AE search →</a></article>
+ <a href="/contact/?topic=sales">Discuss an AE search →</a></article>
  <article><div class="mono">02 / SAP consulting</div>
  <h2>SAP consultants</h2>
  <p>I match consultants to the work ahead, from finance configuration to warehouse rollouts. We’ll cover the module, project phase, German language level and time on site.</p>
- <a href="#contact" data-topic="SAP consulting">Discuss an SAP hire →</a></article>
+ <a href="/contact/?topic=sap">Discuss an SAP hire →</a></article>
  </div>
  <div id="about" role="group" aria-label="About GTREC">
       <div class="meta-row"><span class="k">Working across</span><span class="v">DACH · Czechia · Balkans</span></div>
@@ -117,7 +118,7 @@
   <p>You must be based in Germany to work remotely in these roles. I’ll ask for your consent before sharing your CV with an employer.</p>
  </div>
  <div class="sap-banner"><b>Software sales</b> Tell me about your territory, typical deal size and next move.
- <a href="#contact" data-topic="Career enquiry"><u>Introduce yourself →</u></a></div>
+ <a href="/contact/?topic=career"><u>Introduce yourself →</u></a></div>
  <p class="lede">SAP consulting profiles require C1 German. Choose your specialism to ask about current openings.</p>
  <div class="roles">
   <article class="role">
@@ -274,13 +275,13 @@
 <script>
   const notice = document.getElementById('privacy');
   function showPrivacy() {
-    if (location.hash === '#privacy') {
+    if (notice && location.hash === '#privacy') {
       notice.open = true;
       notice.scrollIntoView();
     }
   }
   window.addEventListener('hashchange', showPrivacy);
-  document.querySelector('a[href="#privacy"]').addEventListener('click', () => { notice.open = true; });
+  document.querySelector('a[href="#privacy"]')?.addEventListener('click', () => { notice.open = true; });
   showPrivacy();
   document.getElementById('yr').textContent = new Date().getFullYear();
 
@@ -325,7 +326,7 @@
   const gameCloseBtn = document.getElementById('gameCloseBtn');
   function openGame()  { gameModal.classList.add('open');    window._snipGame && window._snipGame.open(); }
   function closeGame() { gameModal.classList.remove('open'); window._snipGame && window._snipGame.close(); }
-  gameOpenBtn.addEventListener('click', openGame);
+  gameOpenBtn?.addEventListener('click', openGame);
   gameCloseBtn.addEventListener('click', closeGame);
   gameModal.addEventListener('click', e => { if (e.target === gameModal) closeGame(); });
 
