@@ -349,6 +349,7 @@ section+section{padding:64px 0;border-top:1px solid var(--line)}
 .about-quote{margin-top:16px}
 #contact{padding:50px 0}
 #contact h2{font-size:clamp(32px,4vw,52px);letter-spacing:-.04em;margin-bottom:16px}
+#privacy{scroll-margin-top:115px}
 summary{cursor:pointer;font-size:18px;font-weight:500}
 details .privacy{margin-top:24px}
 footer{margin-top:0}
@@ -563,53 +564,52 @@ section{scroll-margin-top:106px}
   <a hidden id="draft">Open email draft →</a>
  </form>
 </section>
-<details id="privacy"><summary>Privacy notice</summary>
+<details id="privacy"><summary>Recruitment privacy notice</summary>
     <div class="privacy">
       <div>
         <div class="mono">GTREC</div>
-        <h2>Your data rights</h2>
+        <h2>How I handle recruitment data</h2>
       </div>
       <div>
         <ul>
           <li>
             <span class="ico">01</span>
-            <div><b>The data belongs to the person it is about.</b>
-            <span>App users can view, export and delete their own data at any time, from inside the app. No email required, no waiting period.</span></div>
+            <div><b>When you apply for a role</b>
+            <span>I use your CV, contact details, availability and salary expectations to assess how the role fits your experience and to discuss next steps with you.</span></div>
           </li>
           <li>
             <span class="ico">02</span>
-            <div><b>Shops see only what they need.</b>
-            <span>Shop owners view bookings for their shop only. They cannot access data from other shops, and they cannot see your data outside their relationship with you.</span></div>
+            <div><b>When you’re hiring</b>
+            <span>I use your work contact details and hiring brief to understand the role, agree on search criteria and coordinate interviews.</span></div>
           </li>
           <li>
             <span class="ico">03</span>
-            <div><b>Marketing is opt-in, never assumed.</b>
-            <span>No newsletters, no cross-shop emails, no third-party trackers unless you explicitly tick the box. You can revoke consent at any time.</span></div>
+            <div><b>Who sees your CV</b>
+            <span>Before I send your CV to an employer, I’ll tell you which company and role it’s for and ask for your explicit consent. You can decline an introduction.</span></div>
           </li>
           <li>
             <span class="ico">04</span>
-            <div><b>Right to deletion is real, not theoretical.</b>
-            <span>One click on your account, full erasure of personal data within 30 days. Anonymised aggregate statistics may remain for service quality.</span></div>
+            <div><b>How enquiries reach me</b>
+            <span>The contact form sends your email address and message to GTREC. Hosting and email providers process the information to deliver your enquiry. Please leave out identity documents and bank details.</span></div>
           </li>
           <li>
             <span class="ico">05</span>
-            <div><b>Candidate CVs are confidential.</b>
-            <span>If you send your CV for a role, it is shared only with the specific client for that brief, after your explicit consent. Never sold, never added to a database without your knowledge.</span></div>
+            <div><b>How long I keep your details</b>
+            <span>I keep recruitment records for as long as needed for the search and any applicable legal obligations. I ask for your consent to keep your CV for future roles. You can withdraw that consent at any time.</span></div>
           </li>
           <li>
             <span class="ico">06</span>
-            <div><b>Lawful basis under GDPR.</b>
-            <span>Contract (Art. 6(1)(b)) for app and recruitment services, consent (Art. 6(1)(a)) for marketing and CV storage, legitimate interest (Art. 6(1)(f)) for fraud prevention and service security.</span></div>
+            <div><b>Legal grounds under the GDPR</b>
+            <span>I rely on Article 6(1)(b) for steps you request before a contract and for providing contracted recruitment services, Article 6(1)(a) for CV sharing and future opportunities, and Article 6(1)(f) for the legitimate interest of preventing fraud and protecting the site.</span></div>
           </li>
         </ul>
         <div class="privacy-foot">
-          <b>Data controller:</b> GTREC, contact <a href="mailto:gt@gtrec.de" style="color:var(--purple);font-weight:500">gt@gtrec.de</a>. A registered correspondence address is available on request to data subjects exercising GDPR rights.<br><br>
-          You have the right to access, rectify, erase, restrict or port your data, and the right to lodge a complaint with a supervisory authority (in Germany, the BfDI or the relevant Landesdatenschutzbeauftragte).
-          For any data request, email <a href="mailto:gt@gtrec.de?subject=GDPR%20request" style="color:var(--purple);font-weight:500">gt@gtrec.de</a> and I will respond within 30 days.
+          <b>Your rights</b><br>
+          Email GTREC, the data controller, at <a href="mailto:gt@gtrec.de?subject=Recruitment%20privacy%20request" style="text-decoration:underline">gt@gtrec.de</a> to request access, correction, deletion, restriction or a portable copy of your data. You can also object to processing based on legitimate interests or withdraw consent without affecting earlier lawful processing.<br><br>
+          I’ll respond within 30 days. You can request a postal address or lodge a complaint with your local data protection authority.
         </div>
       </div>
     </div>
-
 </details>
   <footer>
     <div class="foot">
@@ -651,6 +651,16 @@ section{scroll-margin-top:106px}
 </div>
 
 <script>
+  const notice = document.getElementById('privacy');
+  function showPrivacy() {
+    if (location.hash === '#privacy') {
+      notice.open = true;
+      notice.scrollIntoView();
+    }
+  }
+  window.addEventListener('hashchange', showPrivacy);
+  document.querySelector('a[href="#privacy"]').addEventListener('click', () => { notice.open = true; });
+  showPrivacy();
   document.getElementById('yr').textContent = new Date().getFullYear();
 
   const modal   = document.getElementById('cvModal');
