@@ -1,23 +1,27 @@
 const $=id=>document.getElementById(id);
-let de=location.hash==='#de', edited=true, step=1;
+let de=location.hash==='#de', step=1;
 const t=(en,ger)=>de?ger:en;
 const state={route:'',language:'',targetRole:'',notes:'',colour:'',layout:'',work:'both',currency:'EUR',email:''};
 const roles=()=> 'https://www.gtrec.de/'+(de?'de/':'')+'#roles';
 const fee=()=>state.currency==='CZK'?'250 Kč':t('€10','10 €');
-let hotel=true;
-$('hotel').onclick=()=>{hotel=true;example()};
-$('logistics').onclick=()=>{hotel=false;example()};
-function example(){
- $('hotel').textContent=t('Hospitality','Hotellerie');
- $('logistics').textContent=t('Logistics','Logistik');
- $('hotel').setAttribute('aria-pressed',hotel);
- $('logistics').setAttribute('aria-pressed',!hotel);
- $('before').textContent=t('Before','Vorher');$('after').textContent=t('After','Nachher');
- $('before').setAttribute('aria-pressed',!edited);$('after').setAttribute('aria-pressed',edited);
- const original=hotel?t('I worked at the front desk of a hotel with 120 rooms. On a typical shift I checked in around 45 guests and was also responsible for training four new receptionists.','Ich war am Empfang eines Hotels mit 120 Zimmern tätig. Pro Schicht habe ich etwa 45 Gäste eingecheckt und war auch für die Einarbeitung von vier neuen Kollegen zuständig.'):t('We used to have 18 picking errors a week. I introduced a second check on similar items and after six weeks we were down to 7 errors a week.','Wir hatten früher 18 Kommissionierfehler pro Woche. Ich führte bei ähnlichen Artikeln eine zweite Kontrolle ein und nach sechs Wochen waren es noch 7 Fehler pro Woche.');
- const revised=hotel?t('Checked in <mark>about 45 guests per shift</mark> at a 120-room hotel.<br>Trained <mark>four new receptionists</mark>.','In einem Hotel mit 120 Zimmern <mark>rund 45 Gäste pro Schicht</mark> eingecheckt.<br><mark>Vier neue Kollegen</mark> am Empfang eingearbeitet.'):t('Introduced a second check for similar items. Weekly picking errors fell <mark>from 18 to 7 in six weeks</mark>.','Zweitkontrolle für ähnliche Artikel eingeführt. Innerhalb von sechs Wochen sank die Zahl der Kommissionierfehler <mark>von 18 auf 7 pro Woche</mark>.');
- $('snippet').innerHTML=edited?revised:original;
- $('sample').textContent=hotel?t('Sample CV · Separate daily responsibilities from training experience.','Musterlebenslauf · Tagesgeschäft und Einarbeitung getrennt dargestellt.'):t('Sample CV · Keep the action, the result and the time frame together.','Musterlebenslauf · Maßnahme, Ergebnis und Zeitraum auf einen Blick.');
+function examples(){
+ const pairs=[
+  [t('Hospitality','Hotellerie'),
+   t('I worked at the front desk of a hotel with 120 rooms. On a typical shift I checked in around 45 guests and was also responsible for training four new receptionists.','Ich war am Empfang eines Hotels mit 120 Zimmern tätig. Pro Schicht habe ich etwa 45 Gäste eingecheckt und war auch für die Einarbeitung von vier neuen Kollegen zuständig.'),
+   t('Checked in <mark>about 45 guests per shift</mark> at a 120-room hotel.<br>Trained <mark>four new receptionists</mark>.','In einem Hotel mit 120 Zimmern <mark>rund 45 Gäste pro Schicht</mark> eingecheckt.<br><mark>Vier neue Kollegen</mark> am Empfang eingearbeitet.')],
+  [t('Logistics','Logistik'),
+   t('We used to have 18 picking errors a week. I introduced a second check on similar items and after six weeks we were down to 7 errors a week.','Wir hatten früher 18 Kommissionierfehler pro Woche. Ich führte bei ähnlichen Artikeln eine zweite Kontrolle ein und nach sechs Wochen waren es noch 7 Fehler pro Woche.'),
+   t('Introduced a second check for similar items. Weekly picking errors fell <mark>from 18 to 7 in six weeks</mark>.','Zweitkontrolle für ähnliche Artikel eingeführt. Innerhalb von sechs Wochen sank die Zahl der Kommissionierfehler <mark>von 18 auf 7 pro Woche</mark>.')],
+  [t('Retail','Einzelhandel'),
+   t('I closed the shop twice a week and had to make sure the money in the till matched the sales report before locking up.','Ich habe zweimal pro Woche den Laden geschlossen und vorher geprüft, ob das Geld in der Kasse mit dem Umsatzbericht übereinstimmte.'),
+   t('Reconciled the till with the daily sales report and closed the shop <mark>twice a week</mark>.','<mark>Zweimal pro Woche</mark> den Kassenbestand mit dem Tagesbericht abgeglichen und die Filiale abgeschlossen.')],
+  [t('Office administration','Büroorganisation'),
+   t('There were six technicians and I looked after their calendars. If a repair took longer, I called the next customers to agree a new time.','Ich habe die Kalender von sechs Technikern betreut. Wenn eine Reparatur länger dauerte, habe ich die nächsten Kunden angerufen und neue Termine vereinbart.'),
+   t('Scheduled repair visits for <mark>six technicians</mark> and arranged new appointment times with customers when jobs ran over.','Reparatureinsätze für <mark>sechs Techniker</mark> geplant und bei Verzögerungen telefonisch neue Termine mit Kunden vereinbart.')]
+ ];
+ $('examples').innerHTML='<h2 id="exampleTitle">'+t('CV editing examples','Beispiele für das Lektorat')+'</h2><div class="pairs">'+pairs.map(([title,before,after])=>
+  '<article class="example"><h3>'+title+'</h3><div class="mono">'+t('Before','Vorher')+'</div><p>'+before+'</p><div class="rewrite"><div class="mono">'+t('After','Nachher')+'</div><p>'+after+'</p></div></article>'
+ ).join('')+'</div>';
 }
 function page(){
  $('privacyLabel').textContent=t('Privacy for editing enquiries','Datenschutz für Lektoratsanfragen');
@@ -25,7 +29,7 @@ function page(){
  document.documentElement.lang=de?'de':'en';
  $('badge').textContent=t('CV editing','Lektorat');$('language').textContent=t('Deutsch','English');
  $('copy').innerHTML='<div class="mono">'+t('Independent editing service','Unabhängiger Lektoratsservice')+'</div><h1>'+t('CV editing <span>&amp; formatting.</span>','Lebenslauf-Lektorat <span>&amp; Formatierung.</span>')+'</h1><p class="intro">'+t('I’ll proofread your existing CV, tighten the wording and tidy the layout. You’ll receive the edited document by email. No call needed.','Ich korrigiere Ihren vorhandenen Lebenslauf, straffe die Formulierungen und vereinheitliche das Layout. Sie erhalten die überarbeitete Datei per E-Mail. Ein Gespräch ist nicht nötig.')+'</p>';
- $('sample').textContent=t('Example edit','Textbeispiel');example();
+ examples();
  $('fine').innerHTML='<div><b>'+t('Applying through GTREC?','Bewerbung über GTREC?')+'</b><p>'+t('Applying is always free. If you’re selected for a screening or introductory call, we’ll review your CV together and discuss any edits at no charge.','Ihre Bewerbung ist immer kostenlos. Wenn ich Sie zu einem Erst- oder Kennenlerngespräch einlade, gehen wir Ihren Lebenslauf gemeinsam durch und besprechen mögliche Änderungen kostenlos.')+'</p><a href="'+roles()+'">'+t('View roles','Stellen ansehen')+' →</a></div><div><b>'+t('What the fee covers','Was der Preis umfasst')+'</b><p>'+t('Editing one existing CV only. No career advice, job matching or employer introductions. A purchase has no effect on selection and guarantees neither an interview nor a job.','Nur die Bearbeitung eines vorhandenen Lebenslaufs. Keine Berufsberatung, Stellenvermittlung oder Vorstellung bei Arbeitgebern. Der Kauf hat keinen Einfluss auf die Auswahl und garantiert weder ein Gespräch noch eine Stelle.')+'</p></div>';
  render(false)
 }
@@ -144,5 +148,5 @@ $('card').onsubmit=async e=>{
  render();
 };
 $('language').onclick=()=>{de=!de;page()};
-$('before').onclick=()=>{edited=false;example()};$('after').onclick=()=>{edited=true;example()};
+
 page()
