@@ -36,10 +36,12 @@ b{font-weight:610}.small{display:block;margin-top:3px}
 .secondary{font-size:14px;padding:9px}
 .note{font-size:12px!important;text-align:center;margin-top:14px}
 .field{display:block;font-weight:550;font-size:14px;margin:14px 0}
-select,input[type=email]{background:white;width:100%;border:1px solid #bdceca;border-radius:8px;padding:10px;margin-top:5px;font-size:16px;font-weight:400}
+textarea,select,input[type=email],input[type=text]{background:white;width:100%;border:1px solid #bdceca;border-radius:8px;padding:10px;margin-top:5px;font-size:16px;font-weight:400}
 dl{margin:16px 0}dl div{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-bottom:1px solid var(--rule);padding:10px 0}dd{font-weight:600;margin:0;text-align:right;overflow-wrap:anywhere}
 footer{padding:24px 0 40px;border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 1fr;gap:7%;font-size:14px}footer p{margin:5px 0}
 @media(max-width:850px){main,footer{grid-template-columns:1fr;gap:28px}.wrap{max-width:570px}main{padding:32px 0}.example{margin-top:22px}.intro{font-size:16px}.card{padding:23px}nav{height:66px}}
 @media(max-width:480px){.example{padding:15px}.example p{font-size:15px}.mono{font-size:10px}.card{padding:18px}.option{padding:12px;gap:9px;font-size:15px}h2{font-size:23px}.row{flex-wrap:wrap}.money strong{font-size:18px}.money{flex-wrap:wrap}.toggle button{padding:4px 7px}.brand{font-size:19px}.lang{padding-left:8px}.wrap{width:92%}html[lang=de] h1{font-size:9vw}}
 details{padding:10px 0}summary{cursor:pointer}details p,[role=alert]{padding:12px 0;overflow-wrap:anywhere}
 .brand svg{flex-shrink:0}
+
+.field textarea{height:auto;resize:vertical;font:inherit;min-height:5rem}

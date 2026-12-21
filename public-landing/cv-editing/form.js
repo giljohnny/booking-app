@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 let de=location.hash==='#de', edited=true, step=1;
 const t=(en,ger)=>de?ger:en;
-const state={route:'',language:'',work:'both',currency:'EUR',email:''};
+const state={route:'',language:'',targetRole:'',notes:'',colour:'',layout:'',work:'both',currency:'EUR',email:''};
 const roles=()=> 'https://www.gtrec.de/'+(de?'de/':'')+'#roles';
 const fee=()=>state.currency==='CZK'?'250 Kč':t('€10','10 €');
 let hotel=true;
@@ -21,7 +21,7 @@ function example(){
 }
 function page(){
  $('privacyLabel').textContent=t('Privacy for editing enquiries','Datenschutz für Lektoratsanfragen');
- $('privacyText').textContent=t('GTREC uses your email, service choices and eligibility confirmation to answer your request (Art. 6(1)(b) GDPR). Hosting and email providers process the request for delivery. It is separate from recruitment. Records are kept as needed for the enquiry and legal obligations. For access, correction, erasure, restriction or portability, contact gt@gtrec.de. You may complain to a data protection authority.','GTREC nutzt Ihre E-Mail-Adresse, Auswahl und Bestätigung zur Beantwortung Ihrer Anfrage (Art. 6 Abs. 1 lit. b DSGVO). Hosting- und E-Mail-Dienstleister übernehmen die Übermittlung. Die Anfrage bleibt getrennt von der Vermittlung. Die Daten bleiben so lange gespeichert, wie es für die Anfrage und gesetzliche Pflichten nötig ist. Für Auskunft, Berichtigung, Löschung, Einschränkung oder Übertragung wenden Sie sich an gt@gtrec.de. Sie können sich bei einer Datenschutzaufsichtsbehörde beschweren.');
+ $('privacyText').textContent=t('GTREC uses your email, optional target role and notes, service choices and eligibility confirmation to answer your request (Art. 6(1)(b) GDPR). Hosting and email providers process the request for delivery. It is separate from recruitment. Records are kept as needed for the enquiry and legal obligations. For access, correction, erasure, restriction or portability, contact gt@gtrec.de. You may complain to a data protection authority.','GTREC nutzt Ihre E-Mail-Adresse, optionale Angaben zu Zielposition und Hinweisen, Ihre Auswahl und Bestätigung zur Beantwortung Ihrer Anfrage (Art. 6 Abs. 1 lit. b DSGVO). Hosting- und E-Mail-Dienstleister übernehmen die Übermittlung. Die Anfrage bleibt getrennt von der Vermittlung. Die Daten bleiben so lange gespeichert, wie es für die Anfrage und gesetzliche Pflichten nötig ist. Für Auskunft, Berichtigung, Löschung, Einschränkung oder Übertragung wenden Sie sich an gt@gtrec.de. Sie können sich bei einer Datenschutzaufsichtsbehörde beschweren.');
  document.documentElement.lang=de?'de':'en';
  $('badge').textContent=t('CV editing','Lektorat');$('language').textContent=t('Deutsch','English');
  $('copy').innerHTML='<div class="mono">'+t('Independent editing service','Unabhängiger Lektoratsservice')+'</div><h1>'+t('CV editing <span>&amp; formatting.</span>','Lebenslauf-Lektorat <span>&amp; Formatierung.</span>')+'</h1><p class="intro">'+t('I’ll proofread your existing CV, tighten the wording and tidy the layout. You’ll receive the edited document by email. No call needed.','Ich korrigiere Ihren vorhandenen Lebenslauf, straffe die Formulierungen und vereinheitliche das Layout. Sie erhalten die überarbeitete Datei per E-Mail. Ein Gespräch ist nicht nötig.')+'</p>';
@@ -30,9 +30,13 @@ function page(){
  render(false)
 }
 const work=()=>({both:t('Wording and layout','Text und Layout'),text:t('Wording only','Nur Text'),layout:t('Layout only','Nur Layout')});
-const languages=()=>({'':t('Choose a language','Sprache auswählen'),en:t('English','Englisch'),de:t('German','Deutsch')});
-function select(key,label,opts){
- return '<label class="field">'+label+'<select required name="'+key+'">'+Object.entries(opts).map(([v,n])=>'<option value="'+v+'" '+(state[key]===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+const languages=()=>({'':t('Choose a language','Sprache auswählen'),en:t('English','Englisch'),de:t('German','Deutsch'),sq:t('Albanian (Shqip)','Albanisch (Shqip)'),el:t('Greek (Ελληνικά)','Griechisch (Ελληνικά)')});
+const styles=()=>[
+ ['colour',t('Accent colour','Akzentfarbe'),{mono:t('Black and white','Schwarz-Weiß'),navy:t('Navy blue','Dunkelblau'),green:t('Forest green','Waldgrün'),keep:t('Keep current colours','Farben beibehalten')}],
+ ['layout',t('Layout','Layout'),{single:t('Classic · one column','Klassisch · eine Spalte'),split:t('Two columns with sidebar','Zwei Spalten mit Seitenleiste'),keep:t('Keep current layout','Layout beibehalten')}]
+];
+function select(key,label,opts,required=true){
+ return '<label class="field">'+label+'<select '+(required?'required ':'')+'name="'+key+'">'+Object.entries(opts).map(([v,n])=>'<option value="'+v+'" '+(state[key]===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
 }
 function option(v,label,hint){
  return '<label class="option"><input type="radio" name="route" required value="'+v+'" '+(state.route===v?'checked':'')+'><span><b>'+label+'</b><span class="small">'+hint+'</span></span></label>'
@@ -53,7 +57,12 @@ function render(focus=true){
  body='<p>'+t('Apply directly. If you’re invited to a screening or introductory call, we’ll review your CV together during the call. Any edits needed for your application are free.','Bewerben Sie sich direkt. Wenn ich Sie zu einem Erst- oder Kennenlerngespräch einlade, besprechen wir dabei Ihren Lebenslauf. Alle für die Bewerbung nötigen Änderungen sind kostenlos.')+'</p>';
  }else if(step===2){
  title=t('Your editing request','Ihr Lektoratswunsch');
- body=select('language',t('Current CV language','Sprache des Lebenslaufs'),languages())+select('work',t('What should I edit?','Was soll ich bearbeiten?'),work())+select('currency',t('Choose one fixed price','Festpreis auswählen'),{EUR:t('€10 · EUR','10 € · EUR'),CZK:'250 Kč · CZK'})+
+ body=select('language',t('Current CV language','Sprache des Lebenslaufs'),languages())+
+ '<label class="field">'+t('Target job title(s) (optional)','Angestrebte Position(en) (optional)')+'<input type="text" name="targetRole" maxlength="120" placeholder="'+t('e.g. Hotel receptionist','z. B. Empfangskraft im Hotel')+'"></label>'+
+ select('work',t('What should I edit?','Was soll ich bearbeiten?'),work())+
+ '<div id="styles" '+(state.work==='text'?'hidden':'')+'>'+styles().map(([key,label,choices])=>select(key,label+' (optional)',{'':t('No preference','Keine Präferenz'),...choices},false)).join('')+'</div>'+
+ '<label class="field">'+t('Notes (optional)','Hinweise (optional)')+'<textarea name="notes" rows="3" maxlength="500" placeholder="'+t('Please highlight my experience training new staff.','Bitte betonen Sie meine Erfahrung bei der Einarbeitung neuer Mitarbeitender.')+'"></textarea></label>'+
+ select('currency',t('Choose one fixed price','Festpreis auswählen'),{EUR:t('€10 · EUR','10 € · EUR'),CZK:'250 Kč · CZK'})+
  '<label class="field">'+t('Delivery email','E-Mail für die Zusendung')+'<input type="email" name="email" placeholder="name@example.com" maxlength="254" required></label><p>'+t('I’ll reply by email with next steps. Please wait before sharing your CV.','Ich melde mich per E-Mail zum weiteren Ablauf. Bitte senden Sie noch keinen Lebenslauf.')+'</p>';
  next=t('Review request','Anfrage prüfen')
  }else if(step===3){
@@ -67,12 +76,30 @@ function render(focus=true){
  }
  form.innerHTML='<div class="mono">'+(applicant?t('Free recruitment','Kostenlose Bewerbung'):step===4?t('Thank you','Vielen Dank'):t('Step ','Schritt ')+step+' / 3')+'</div><div class="steps">'+[1,2,3].map(i=>'<i class="'+(i<=step||applicant?'on':'')+'"></i>').join('')+'</div><h2 tabindex="-1">'+title+'</h2>'+body+price+'<div class="actions">'+(back?'<button type="button" class="secondary" id="back">'+t('Back','Zurück')+'</button>':'')+(applicant?'<a class="primary" href="'+roles()+'">'+t('View GTREC roles','Stellen ansehen')+'</a>':'<button class="primary">'+next+'</button>')+'</div><p class="note">'+t('Non-binding enquiry · No payment','Unverbindliche Anfrage · Keine Zahlung')+'</p>';
  if($('recipient'))$('recipient').textContent=state.email;
+ if(form.elements.targetRole)form.elements.targetRole.value=state.targetRole;
+ if(form.elements.notes)form.elements.notes.value=state.notes;
+ if($('recipient')) for(const [key,title,choices] of [['targetRole',t('Target role','Zielposition')],...styles(),['notes',t('Notes','Hinweise')]]){
+  if(!state[key].trim())continue;
+  const row=document.createElement('div');
+  const label=document.createElement('dt'), value=document.createElement('dd');
+  label.textContent=title;
+  value.textContent=choices?choices[state[key]]:state[key].trim();
+  value.style.whiteSpace='pre-wrap';
+  value.style.overflowWrap='anywhere';
+  row.append(label,value);
+  $('recipient').parentElement.before(row);
+ }
  if(form.elements.email)form.elements.email.value=state.email;
  if(back)$('back').onclick=()=>{step--;render()};
  if(focus) form.querySelector('h2').focus({preventScroll:true});
  if(focus&&innerWidth<=850) form.scrollIntoView({block:'start'});
 }
-$('card').oninput=e=>{if(Object.hasOwn(state,e.target.name))state[e.target.name]=e.target.value};
+$('card').oninput=e=>{if(Object.hasOwn(state,e.target.name))state[e.target.name]=e.target.value;
+ if(e.target.name==='work'){
+  $('styles').hidden=state.work==='text';
+  if($('styles').hidden)for(const [key] of styles())state[key]=e.target.form.elements[key].value='';
+ }
+};
 let pending=false;
 $('card').onsubmit=async e=>{
  e.preventDefault();
@@ -101,7 +128,7 @@ $('card').onsubmit=async e=>{
    error.textContent=t('Delivery unconfirmed. Email your request directly without attachments. ','Versand nicht bestätigt. Bitte senden Sie Ihre Anfrage ohne Anhang direkt an ');
    const link=document.createElement('a');
    link.textContent='gt@gtrec.de';
-   link.href='mailto:gt@gtrec.de?subject=GTREC%20CV%20editing&body='+encodeURIComponent([t('Independent editing only. I am not a GTREC applicant.','Nur Lektorat. Ich bewerbe mich nicht über GTREC.'),languages()[state.language],work()[state.work],fee(),state.email].join('\n'));
+   link.href='mailto:gt@gtrec.de?subject=GTREC%20CV%20editing&body='+encodeURIComponent([t('Independent editing only. I am not a GTREC applicant.','Nur Lektorat. Ich bewerbe mich nicht über GTREC.'),languages()[state.language],work()[state.work],fee(),...styles().filter(([key])=>state[key]).map(([key,label,choices])=>label+' – '+choices[state[key]]),state.targetRole.trim(),state.notes.trim(),state.email].join('\n'));
    error.append(link);
    form.append(error);
    return;
@@ -112,7 +139,7 @@ $('card').onsubmit=async e=>{
    btn.textContent=label;
   }
  }
- if(step>=3) Object.assign(state,{route:'',language:'',email:'',currency:'EUR',work:'both'});
+ if(step>=3) Object.assign(state,{route:'',language:'',targetRole:'',notes:'',colour:'',layout:'',email:'',currency:'EUR',work:'both'});
  step=step===4?1:step+1;
  render();
 };
