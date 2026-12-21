@@ -262,6 +262,10 @@ app.use(csrfProtection);
 // etc.) skip it and serve the booking app at `/`. Set SERVE_LANDING=true
 // only on the GTREC marketing service.
 if (process.env.SERVE_LANDING === 'true') {
+  const limitEnquiries = require('./middleware/rateLimit').rateLimit({
+    bucket: 'enquiries', max: 5, windowMs: 15 * 60 * 1000,
+  });
+  app.post('/api/enquiry', limitEnquiries, require('./routes/enquiry'));
   app.use(express.static(path.join(__dirname, 'public-landing')));
 }
 app.use(express.static(path.join(__dirname, 'public')));
