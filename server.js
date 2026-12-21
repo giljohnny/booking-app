@@ -266,6 +266,10 @@ if (process.env.SERVE_LANDING === 'true') {
     bucket: 'enquiries', max: 5, windowMs: 15 * 60 * 1000,
   });
   app.post('/api/enquiry', limitEnquiries, require('./routes/enquiry'));
+  app.get('/index.html', (req, res) => {
+    const query = req.originalUrl.indexOf('?');
+    res.redirect(301, '/' + (query < 0 ? '' : req.originalUrl.slice(query)));
+  });
   app.use(express.static(path.join(__dirname, 'public-landing')));
 }
 app.use(express.static(path.join(__dirname, 'public')));

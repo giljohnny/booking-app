@@ -25,6 +25,13 @@
 {
   "@context":"https://schema.org",
   "@type":"EmploymentAgency",
+  "@id":"https://www.gtrec.de/#agency",
+  "description":"Independent recruitment for software sales and SAP consulting in Germany, Austria and Switzerland.",
+  "contactPoint":{"@type":"ContactPoint","contactType":"Recruitment","email":"gt@gtrec.de","availableLanguage":["German","English","Greek","Albanian"]},
+  "hasOfferCatalog":{"@type":"OfferCatalog","name":"Recruitment services","itemListElement":[
+    {"@type":"Offer","itemOffered":{"@type":"Service","name":"SaaS Account Executive recruitment"}},
+    {"@type":"Offer","itemOffered":{"@type":"Service","name":"SAP consultant recruitment"}}
+  ]},
   "name":"GTREC",
   "url":"https://www.gtrec.de/",
   "logo":"https://www.gtrec.de/assets/gtrec-monogram.png",
@@ -202,31 +209,17 @@
   }
   .sap-banner .mono{color:var(--purple)}
   .sap-banner b{font-weight:600}
-  .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  @media (max-width:980px){.roles{grid-template-columns:1fr 1fr}}
-  @media (max-width:640px){.roles{grid-template-columns:1fr}}
-  .role{
-    background:var(--cardBg);border:1px solid var(--line);border-radius:14px;
-    padding:22px 20px;display:flex;flex-direction:column;gap:10px;
-    transition:transform .22s ease,box-shadow .22s ease,border-color .22s;
-  }
-  .role:hover{transform:translateY(-2px);box-shadow:0 14px 32px -22px rgba(79,179,179,.3);border-color:rgba(124,212,212,.3)}
-  .role-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-  .role-code{
-    font-family:var(--mono);font-size:11px;letter-spacing:.14em;
-    color:var(--purple);background:var(--purpleSoft);
-    padding:4px 10px;border-radius:999px;
-  }
-  .role-loc{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
-  .role h3{font-weight:600;font-size:18px;letter-spacing:-.01em;line-height:1.25}
-  .role p{font-size:13.5px;line-height:1.55;color:var(--text-body)}
-  .role .req{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px}
-  .role .req span{
-    font-size:11.5px;color:var(--mu);
-    border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--paper);
+  .role{display:grid;grid-template-columns:30% 1fr auto;gap:24px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}
+  .role h3{font-size:18px;font-weight:600;letter-spacing:-.02em}
+  .role p{font-size:15px;line-height:1.55;color:var(--text-body)}
+  .role small{display:block;color:var(--mu);margin-top:5px}
+  @media(max-width:720px){
+    .role{grid-template-columns:1fr auto;gap:10px}
+    .role p{grid-column:1/-1}
+    .role button{grid-row:1;grid-column:2}
   }
   .role .apply{
-    margin-top:12px;padding:11px 14px;border-radius:9px;
+    margin-top:0;padding:11px 14px;border-radius:9px;
     background:var(--ink);color:var(--paper);font-size:13px;font-weight:500;
     border:none;font-family:inherit;cursor:pointer;min-height:44px;
     display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -259,20 +252,10 @@
   .cv-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 
   /* ABOUT */
-  .about{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start}
-  @media (max-width:880px){.about{grid-template-columns:1fr;gap:36px}}
-  .about-quote{
-    font-weight:500;
-    font-size:clamp(24px,2.4vw,32px);line-height:1.3;letter-spacing:-.015em;
-  }
-  .about-quote em{color:var(--purple);font-style:normal}
-  .about-meta{display:grid;gap:14px;align-content:start}
-  .meta-row{
-    display:flex;justify-content:space-between;gap:20px;
-    padding:14px 0;border-bottom:1px dashed var(--line);
-  }
+  #about{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;scroll-margin-top:110px;border-top:1px solid var(--line);margin-top:40px;padding-top:26px}
+  .meta-row{display:grid;gap:6px}
   .meta-row .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
-  .meta-row .v{font-size:15px;text-align:right}
+  .meta-row .v{font-size:15px}
 
   /* PRIVACY */
   .privacy{
@@ -342,11 +325,11 @@ h1.title{font-size:min(5.55vw,67px);letter-spacing:-.055em;line-height:1.04}
 .atlas{width:115%;margin-left:-9%;display:block}
 section+section{padding:64px 0;border-top:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:4vw}
-.grid h3{font-size:clamp(24px,2.4vw,32px);letter-spacing:-.035em;font-weight:550;margin:12px 0}
+.grid h2,.grid h3{font-size:clamp(24px,2.4vw,32px);letter-spacing:-.035em;font-weight:550;margin:12px 0}
 .grid p,#contact p{line-height:1.65;color:var(--text-body);margin-bottom:20px;max-width:54ch}
 .grid a,.grid button{font:600 15px var(--sans);color:var(--purpleDk)}
 .grid :is(a,button):hover{text-decoration:underline}
-.about-quote{margin-top:16px}
+
 #contact{padding:50px 0}
 #contact h2{font-size:clamp(32px,4vw,52px);letter-spacing:-.04em;margin-bottom:16px}
 #privacy{scroll-margin-top:115px}
@@ -397,9 +380,8 @@ section{scroll-margin-top:106px}
     </a>
     <nav class="menu" aria-label="Primary">
 
-      <a href="#services">Specialisms</a>
-      <a href="#roles">Role profiles</a>
-      <a href="#about">About</a>
+      <a href="#services">For employers</a>
+      <a href="#roles">For candidates</a>
       <a href="#projects">Projects</a>
     </nav>
     <a class="btn" href="#contact">Get in touch <span>→</span></a>
@@ -411,7 +393,7 @@ section{scroll-margin-top:106px}
   <div class="fade">
    <div class="motto">Independent recruiter · DACH</div>
    <h1 class="title">Recruiting for<br><em>software sales<br>&amp; SAP consulting.</em></h1>
-   <p class="lede">I recruit SaaS Account Executives and SAP consultants for teams in Germany, Austria and Switzerland. From the first conversation to the offer, you work directly with me.</p>
+   <p class="lede">GTREC helps teams in Germany, Austria and Switzerland hire SaaS Account Executives and SAP consultants. You work directly with me from the first call to the offer.</p>
    <div class="hero-ctas">
     <a class="btn" href="#contact" data-topic="">I’m hiring <span>→</span></a>
     <a class="btn btn-ghost" href="#roles">Explore roles <span>↓</span></a>
@@ -423,127 +405,76 @@ section{scroll-margin-top:106px}
   </svg>
  </div>
 </section>
-<section class="grid" id="services" aria-label="Recruiting specialisms">
+<section id="services" aria-label="For employers">
+ <div class="grid">
  <article><div class="mono">01 / Software sales</div>
- <h3>Account Executives</h3>
+ <h2>Account Executives</h2>
  <p>For a new territory, I look for AEs who can build their own pipeline. For enterprise accounts, I ask how they handled procurement, technical evaluations and the final negotiation.</p>
  <a href="#contact" data-topic="Software sales">Discuss an AE search →</a></article>
  <article><div class="mono">02 / SAP consulting</div>
- <h3>SAP consultants</h3>
+ <h2>SAP consultants</h2>
  <p>I match consultants to the work ahead, from finance configuration to warehouse rollouts. We’ll cover the module, project phase, German language level and time on site.</p>
  <a href="#contact" data-topic="SAP consulting">Discuss an SAP hire →</a></article>
-</section>
-<section id="roles">
- <div class="section-head"><div><div class="mono">For candidates</div><h2>Role profiles</h2></div>
- <p>All current roles are remote and require you to work from Germany. Select a profile to ask about current openings and send your CV. I’ll ask for your consent before sharing it with a client.</p></div>
- <div class="sap-banner"><b>Working in software sales?</b> Tell me about your territory, typical deal size and next move.
- <a href="#contact" data-topic="Career enquiry"><u>Introduce yourself →</u></a></div>
- <p class="lede">German-speaking SAP roles · Remote within Germany only.</p>
-
-    <div class="roles">
-      <article class="role d1">
-        <div class="role-top">
-          <span class="role-code">SAP-FICO</span>
-          <span class="role-loc">Remote within Germany</span>
-        </div>
-        <h3>SAP FICO Consultant</h3>
-        <p>End-to-end FICO configuration for a mid-market manufacturing client. New GL, AA, CO-PA. Greenfield and brownfield mix.</p>
-        <div class="req">
-          <span>5+ yrs FICO</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
-        </div>
-        <button type="button" class="apply" data-role="SAP FICO Consultant" data-code="SAP-FICO">Send CV →</button>
-      </article>
-
-      <article class="role d2">
-        <div class="role-top">
-          <span class="role-code">SAP-EWM</span>
-          <span class="role-loc">Remote within Germany</span>
-        </div>
-        <h3>SAP EWM Consultant</h3>
-        <p>Embedded EWM rollout across three DCs. Wave management, slotting, RF, integration with TM. Long-running engagement.</p>
-        <div class="req">
-          <span>4+ yrs EWM</span><span>S/4HANA EWM</span><span>German C1</span><span>Remote</span>
-        </div>
-        <button type="button" class="apply" data-role="SAP EWM Consultant" data-code="SAP-EWM">Send CV →</button>
-      </article>
-
-      <article class="role d3">
-        <div class="role-top">
-          <span class="role-code">SAP-SD</span>
-          <span class="role-loc">Remote within Germany</span>
-        </div>
-        <h3>SAP SD Consultant</h3>
-        <p>Order-to-cash redesign, pricing, output management, EDI. Cross-module work with MM and FI on a complex retail account.</p>
-        <div class="req">
-          <span>5+ yrs SD</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
-        </div>
-        <button type="button" class="apply" data-role="SAP SD Consultant" data-code="SAP-SD">Send CV →</button>
-      </article>
-
-      <article class="role d4">
-        <div class="role-top">
-          <span class="role-code">SAP-PP</span>
-          <span class="role-loc">Remote within Germany</span>
-        </div>
-        <h3>SAP PP Consultant</h3>
-        <p>Production planning and shop-floor execution. Discrete and process manufacturing. PP-DS exposure a plus, not a must.</p>
-        <div class="req">
-          <span>4+ yrs PP</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
-        </div>
-        <button type="button" class="apply" data-role="SAP PP Consultant" data-code="SAP-PP">Send CV →</button>
-      </article>
-
-      <article class="role d5">
-        <div class="role-top">
-          <span class="role-code">SAP-MM</span>
-          <span class="role-loc">Remote within Germany</span>
-        </div>
-        <h3>SAP MM Consultant</h3>
-        <p>Procure-to-pay, inventory management, classic and embedded scenarios. Integration with SRM or Ariba a bonus.</p>
-        <div class="req">
-          <span>4+ yrs MM</span><span>S/4HANA</span><span>German C1</span><span>Remote</span>
-        </div>
-        <button type="button" class="apply" data-role="SAP MM Consultant" data-code="SAP-MM">Send CV →</button>
-      </article>
-
-      <article class="role d6">
-        <div class="role-top">
-          <span class="role-code">SAP-OTHER</span>
-          <span class="role-loc">Remote within Germany</span>
-        </div>
-        <h3>Other SAP modules</h3>
-        <p>Also placing for HCM/SuccessFactors, BW/4HANA, ABAP, Basis, BTP and CPI roles. Send your profile, I will route you to the right brief.</p>
-        <div class="req">
-          <span>3+ yrs SAP</span><span>German C1</span><span>Remote</span>
-        </div>
-        <button type="button" class="apply" data-role="SAP Other" data-code="SAP-OTHER">Send CV →</button>
-      </article>
-    </div>
-  </section>
-
-
-<section id="about" class="about">
- <div><h2 class="mono">About GTREC</h2>
- <p class="about-quote">As an independent recruiter, I like to start with <em>a real example.</em> Walk me through a deal you closed or an SAP rollout you worked on. Which decisions were yours?</p></div>
-    <div class="about-meta">
-      <div class="meta-row"><span class="k">Founded</span><span class="v">Independent, since 2021</span></div>
+ </div>
+ <div id="about" role="group" aria-label="About GTREC">
       <div class="meta-row"><span class="k">Working across</span><span class="v">DACH · Czechia · Balkans</span></div>
       <div class="meta-row"><span class="k">Languages</span><span class="v">English · German · Greek · Albanian</span></div>
 
  <div class="meta-row"><span class="k">Hiring models</span><span class="v">Retained · Success-based</span></div>
  </div>
 </section>
+<section id="roles">
+ <div class="section-head">
+  <div><div class="mono">For candidates</div><h2>Explore roles</h2></div>
+  <p>You must be based in Germany to work remotely in these roles. I’ll ask for your consent before sharing your CV with an employer.</p>
+ </div>
+ <div class="sap-banner"><b>Software sales</b> Tell me about your territory, typical deal size and next move.
+ <a href="#contact" data-topic="Career enquiry"><u>Introduce yourself →</u></a></div>
+ <p class="lede">SAP consulting profiles require C1 German. Choose your specialism to ask about current openings.</p>
+ <div class="roles">
+  <article class="role">
+   <div><h3>SAP FICO · Finance and controlling</h3><small>5+ years of experience</small></div>
+   <p>S/4HANA configuration for manufacturing, including New GL, Asset Accounting and CO-PA.</p>
+   <button type="button" class="apply" data-role="SAP FICO Consultant" data-code="SAP-FICO" aria-label="Send CV for SAP FICO Consultant">Send CV →</button>
+  </article>
+  <article class="role">
+   <div><h3>SAP EWM · Warehouse management</h3><small>4+ years of experience</small></div>
+   <p>Embedded EWM rollouts across distribution centres, with wave management, slotting, RF and transport integration.</p>
+   <button type="button" class="apply" data-role="SAP EWM Consultant" data-code="SAP-EWM" aria-label="Send CV for SAP EWM Consultant">Send CV →</button>
+  </article>
+  <article class="role">
+   <div><h3>SAP SD · Sales and distribution</h3><small>5+ years of experience</small></div>
+   <p>S/4HANA order-to-cash processes, pricing, output management and EDI integration in retail.</p>
+   <button type="button" class="apply" data-role="SAP SD Consultant" data-code="SAP-SD" aria-label="Send CV for SAP SD Consultant">Send CV →</button>
+  </article>
+  <article class="role">
+   <div><h3>SAP PP · Production planning</h3><small>4+ years of experience</small></div>
+   <p>S/4HANA shop floor execution in discrete or process manufacturing. PP/DS experience is welcome.</p>
+   <button type="button" class="apply" data-role="SAP PP Consultant" data-code="SAP-PP" aria-label="Send CV for SAP PP Consultant">Send CV →</button>
+  </article>
+  <article class="role">
+   <div><h3>SAP MM · Materials management</h3><small>4+ years of experience</small></div>
+   <p>S/4HANA procurement and inventory management, ideally with SRM or Ariba integration.</p>
+   <button type="button" class="apply" data-role="SAP MM Consultant" data-code="SAP-MM" aria-label="Send CV for SAP MM Consultant">Send CV →</button>
+  </article>
+  <article class="role">
+   <div><h3>Other SAP specialisms</h3><small>3+ years of experience</small></div>
+   <p>SuccessFactors, HCM, BW/4HANA, ABAP, Basis, BTP or Cloud Integration (CPI).</p>
+   <button type="button" class="apply" data-role="Other SAP specialisms" data-code="SAP-OTHER" aria-label="Send CV for Other SAP specialisms">Send CV →</button>
+  </article>
+ </div>
+</section>
 <section id="projects">
  <div class="section-head"><div><div class="mono">Side projects</div><h2>Software experiments</h2></div>
- <p>I use AI to turn ideas into working prototypes. I describe how I want something to work, try the first version and use what I learn to guide the next round of changes.</p></div>
+ <p>I describe an idea to an AI tool, test the prototype and use what I learn to refine it.</p></div>
  <div class="grid">
  <article id="booking"><h3>Booking app</h3><p>What happens on the staff calendar when a customer changes an appointment? I used that question to shape both sides of this booking prototype. The demo is for testing only.</p><a href="https://www.gtrec.de/book" rel="nofollow">Try the booking demo →</a></article>
- <article><h3>Snap &amp; Style</h3><p>The barbershop demo gave me an idea for a timing game. I wanted to see how much of a challenge I could create with a single control. Tap or press the space bar to time each cut.</p><button id="gameOpenBtn">Play the game →</button></article>
+ <article><h3>Snap &amp; Style</h3><p>A one-button timing game inspired by the barbershop demo. Tap or press the space bar to time each cut.</p><button id="gameOpenBtn">Play the game →</button></article>
  </div>
 </section>
 <section id="contact">
- <div><h2>Let’s talk.</h2><p>Hiring? Tell me about the role, location and salary range. I’ll follow up to discuss the search and how we could work together.</p>
- <p>Looking for a move? Choose “Career enquiry” and describe your next role.</p>
+ <div><h2>Let’s talk.</h2><p>For a hiring brief, include the role, location and salary range.</p>
+ <p>For career enquiries, tell me what you want to do next.</p>
  <div class="hero-ctas"><a class="btn" href="mailto:gt@gtrec.de">gt@gtrec.de →</a><a class="btn btn-ghost" href="tel:+4915781431880">+49 157 8143 1880</a></div>
  </div>
  <form hidden id="brief" method="post" action="/api/enquiry">
@@ -625,17 +556,7 @@ section{scroll-margin-top:106px}
     <button class="cv-close" aria-label="Close" id="cvClose">×</button>
     <div class="cv-role" id="cvRole">SAP role</div>
     <h3 id="cvTitle">Send your CV</h3>
-    <p>Two quick options. Pick whichever you prefer, the result is the same: your CV lands in my inbox.</p>
-
-    <div class="cv-step">
-      <b>Option 1 · Open mail with everything pre-filled</b><br>
-      Click below. Your mail app opens with the subject and a short template ready. Attach your CV, hit send.
-    </div>
-    <div class="cv-step">
-      <b>Option 2 · Just email gt@gtrec.de</b><br>
-      Put the role code in the subject line (shown at the top) so I can route it fast.
-    </div>
-
+    <p>Attach your CV to the draft, or email gt@gtrec.de with the role code in the subject line.</p>
     <div class="cv-actions">
       <a class="btn" id="cvMailto" href="#">Open mail draft <span class="arr">→</span></a>
       <button class="btn btn-ghost" id="cvCopy">Copy email address</button>
@@ -676,7 +597,7 @@ section{scroll-margin-top:106px}
       e.preventDefault();
       const role = a.dataset.role || 'SAP role';
       const code = a.dataset.code || 'SAP';
-      roleEl.textContent = code + ' · ' + role;
+      roleEl.textContent = code;
       titleEl.textContent = 'Enquire about: ' + role;
       const subject = encodeURIComponent('[' + code + '] ' + role + ' enquiry');
       const body = encodeURIComponent(
