@@ -36,9 +36,39 @@ function page(){
 const work=()=>({both:t('Wording and layout','Text und Layout'),text:t('Wording only','Nur Text'),layout:t('Layout only','Nur Layout')});
 const languages=()=>({'':t('Choose a language','Sprache auswählen'),en:t('English','Englisch'),de:t('German','Deutsch'),sq:t('Albanian (Shqip)','Albanisch (Shqip)'),el:t('Greek (Ελληνικά)','Griechisch (Ελληνικά)')});
 const styles=()=>[
- ['colour',t('Accent colour','Akzentfarbe'),{mono:t('Black and white','Schwarz-Weiß'),navy:t('Navy blue','Dunkelblau'),green:t('Forest green','Waldgrün'),keep:t('Keep current colours','Farben beibehalten')}],
+ ['colour',t('Accent colour','Akzentfarbe'),{mono:t('Black and white','Schwarz-Weiß'),navy:t('Navy blue','Dunkelblau'),green:t('Forest green','Waldgrün'),
+   slate:t('Slate grey','Schiefergrau'),
+   blue:t('Royal blue','Königsblau'),
+   sky:t('Sky blue','Himmelblau'),
+   teal:t('Teal','Petrol'),
+   sage:t('Sage green','Salbeigrün'),
+   wine:t('Burgundy','Bordeauxrot'),
+   purple:t('Plum','Pflaume'),
+   rose:t('Dusty rose','Altrosa'),
+   rust:t('Terracotta','Terrakotta'),
+   gold:t('Ochre','Ockergelb'),
+   sunset:t('Pink & orange','Pink & Orange'),
+   orchid:t('Pink & violet','Pink & Violett'),
+   berry:t('Berry & blush','Beere & Rosé'),
+   lavender:t('Indigo & lavender','Indigo & Lavendel'),
+   marine:t('Navy & sky','Dunkelblau & Himmelblau'),
+   lagoon:t('Teal & mint','Petrol & Mint'),
+   olive:t('Forest & sage','Waldgrün & Salbei'),
+   sand:t('Terracotta & sand','Terrakotta & Sand'),
+   honey:t('Charcoal & gold','Anthrazit & Gold'),
+   peach:t('Plum & peach','Pflaume & Pfirsich'),
+   other:t('Other – specify in notes','Andere – unter Hinweise angeben'),
+   keep:t('Keep current colours','Farben beibehalten')}],
  ['layout',t('Layout','Layout'),{single:t('Classic · one column','Klassisch · eine Spalte'),split:t('Two columns with sidebar','Zwei Spalten mit Seitenleiste'),keep:t('Keep current layout','Layout beibehalten')}]
 ];
+function palette(label,choices){
+ const options={'':t('No preference','Keine Präferenz'),...choices};
+ const buttons=Object.entries(options).map(([key,name])=>{
+  const swatch=key && key!=='keep' && key!=='other';
+  return '<label title="'+name+'"><input type="radio" name="colour" aria-label="'+name+'" value="'+key+'" '+(state.colour===key?'checked':'')+'><span class="'+(swatch?'chip hue-'+key:'plain')+'">'+(swatch?'':name)+'</span></label>';
+ });
+ return '<fieldset class="field palette"><legend>'+label+' (optional)</legend><div class="swatches">'+buttons.slice(1,14).join('')+'</div><div class="duo">'+t('Colour pairs','Farbkombinationen')+'</div><div class="swatches">'+buttons.slice(14,-2).join('')+'</div><div class="alternatives">'+buttons[0]+buttons.slice(-2).join('')+'</div></fieldset>';
+}
 function select(key,label,opts,required=true){
  return '<label class="field">'+label+'<select '+(required?'required ':'')+'name="'+key+'">'+Object.entries(opts).map(([v,n])=>'<option value="'+v+'" '+(state[key]===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
 }
@@ -64,7 +94,7 @@ function render(focus=true){
  body=select('language',t('Current CV language','Sprache des Lebenslaufs'),languages())+
  '<label class="field">'+t('Target job title(s) (optional)','Angestrebte Position(en) (optional)')+'<input type="text" name="targetRole" maxlength="120" placeholder="'+t('e.g. Hotel receptionist','z. B. Empfangskraft im Hotel')+'"></label>'+
  select('work',t('What should I edit?','Was soll ich bearbeiten?'),work())+
- '<div id="styles" '+(state.work==='text'?'hidden':'')+'>'+styles().map(([key,label,choices])=>select(key,label+' (optional)',{'':t('No preference','Keine Präferenz'),...choices},false)).join('')+'</div>'+
+ '<div id="styles" '+(state.work==='text'?'hidden':'')+'>'+styles().map(([key,label,choices])=>key==='colour'?palette(label,choices):select(key,label+' (optional)',{'':t('No preference','Keine Präferenz'),...choices},false)).join('')+'</div>'+
  '<label class="field">'+t('Notes (optional)','Hinweise (optional)')+'<textarea name="notes" rows="3" maxlength="500" placeholder="'+t('Please highlight my experience training new staff.','Bitte betonen Sie meine Erfahrung bei der Einarbeitung neuer Mitarbeitender.')+'"></textarea></label>'+
  select('currency',t('Choose one fixed price','Festpreis auswählen'),{EUR:t('€10 · EUR','10 € · EUR'),CZK:'250 Kč · CZK'})+
  '<label class="field">'+t('Delivery email','E-Mail für die Zusendung')+'<input type="email" name="email" placeholder="name@example.com" maxlength="254" required></label><p>'+t('I’ll reply by email with next steps. Please wait before sharing your CV.','Ich melde mich per E-Mail zum weiteren Ablauf. Bitte senden Sie noch keinen Lebenslauf.')+'</p>';
@@ -88,6 +118,11 @@ function render(focus=true){
   const label=document.createElement('dt'), value=document.createElement('dd');
   label.textContent=title;
   value.textContent=choices?choices[state[key]]:state[key].trim();
+  if(key==='colour' && !['keep','other'].includes(state.colour)){
+   const dot=document.createElement('span');
+   dot.className='chip hue-'+state.colour;
+   value.prepend(dot);
+  }
   value.style.whiteSpace='pre-wrap';
   value.style.overflowWrap='anywhere';
   row.append(label,value);
@@ -101,7 +136,11 @@ function render(focus=true){
 $('card').oninput=e=>{if(Object.hasOwn(state,e.target.name))state[e.target.name]=e.target.value;
  if(e.target.name==='work'){
   $('styles').hidden=state.work==='text';
-  if($('styles').hidden)for(const [key] of styles())state[key]=e.target.form.elements[key].value='';
+  if($('styles').hidden){
+   state.colour=state.layout='';
+   e.target.form.elements.layout.value='';
+   $('styles').querySelector('input[value=""]').checked=true;
+  }
  }
 };
 let pending=false;

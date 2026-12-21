@@ -55,3 +55,34 @@ details{padding:10px 0}summary{cursor:pointer}details p,[role=alert]{padding:12p
 .rewrite{background:var(--wash);padding:14px 16px;border-radius:10px;flex:1}
 .rewrite .mono{color:var(--teal)}
 @media(max-width:850px){.pairs{grid-template-columns:1fr}}
+.palette{border:0;padding:0;min-width:0}
+.palette legend{padding:0}
+.swatches,.alternatives{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.palette label{display:grid;position:relative;cursor:pointer;place-items:center;min-height:40px}
+.palette input[type=radio]{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip{display:inline-grid;place-items:center;background:var(--hue);border-radius:50%;width:34px;height:34px;box-shadow:inset 0 0 0 1px #0002}
+.swatches label{width:40px}
+.palette input:checked+span{outline:2px solid var(--ink);outline-offset:2px}
+.palette input:checked+.chip:after{content:'✓';color:white;background:#101818da;border-radius:50%;font:bold 14px/20px sans-serif;text-align:center;width:20px}
+.palette input:focus-visible+span{outline:3px dashed var(--teal);outline-offset:3px}
+.plain{font-size:13px;border:1px solid var(--rule);padding:6px 9px;border-radius:8px}
+.alternatives{gap:4px 10px}
+dd .chip{width:16px;height:16px;margin-right:6px;vertical-align:middle}
+.hue-mono{--hue:linear-gradient(135deg,#171717 50%,white 50%)}
+.hue-navy{--hue:#18365d}.hue-green{--hue:#24583e}.hue-slate{--hue:#59697d}
+.hue-blue{--hue:#3455cd}.hue-sky{--hue:#76c2ed}.hue-teal{--hue:#008582}
+.hue-sage{--hue:#94b593}.hue-wine{--hue:#86233e}.hue-purple{--hue:#783f80}
+.hue-rose{--hue:#d697a3}.hue-rust{--hue:#c35b39}.hue-gold{--hue:#c58b20}
+
+.duo{margin-top:12px}
+.hue-sunset{--hue:linear-gradient(135deg,#c02568 50%,#ff954f 50%)}
+.hue-orchid{--hue:linear-gradient(135deg,#7029ad 50%,#ff72b3 50%)}
+.hue-berry{--hue:linear-gradient(135deg,#8a2058 50%,#fac4d2 50%)}
+.hue-lavender{--hue:linear-gradient(135deg,#413682 50%,#c5b7ff 50%)}
+.hue-marine{--hue:linear-gradient(135deg,#163554 50%,#74c7ed 50%)}
+.hue-lagoon{--hue:linear-gradient(135deg,#00676a 50%,#91e3cc 50%)}
+.hue-olive{--hue:linear-gradient(135deg,#174e39 50%,#afd1aa 50%)}
+.hue-sand{--hue:linear-gradient(135deg,#a34426 50%,#f1d29e 50%)}
+.hue-honey{--hue:linear-gradient(135deg,#333a40 50%,#ebb84e 50%)}
+.hue-peach{--hue:linear-gradient(135deg,#682752 50%,#ffbb95 50%)}
+.swatches{gap:4px}

@@ -4,7 +4,29 @@ const { sendEnquiry } = require('../lib/email');
 
 const languages = { en: 'English', de: 'German', sq: 'Albanian', el: 'Greek' };
 
-const colours = { mono: 'Black and white', navy: 'Navy blue', green: 'Forest green', keep: 'Keep current colours' };
+const colours = { mono: 'Black and white', navy: 'Navy blue', green: 'Forest green',
+  slate: 'Slate grey',
+  blue: 'Royal blue',
+  sky: 'Sky blue',
+  teal: 'Teal',
+  sage: 'Sage green',
+  wine: 'Burgundy',
+  purple: 'Plum',
+  rose: 'Dusty rose',
+  rust: 'Terracotta',
+  gold: 'Ochre',
+  sunset: 'Pink & orange',
+  orchid: 'Pink & violet',
+  berry: 'Berry & blush',
+  lavender: 'Indigo & lavender',
+  marine: 'Navy & sky',
+  lagoon: 'Teal & mint',
+  olive: 'Forest & sage',
+  sand: 'Terracotta & sand',
+  honey: 'Charcoal & gold',
+  peach: 'Plum & peach',
+  other: 'Other – specify in notes',
+  keep: 'Keep current colours' };
 const layouts = { single: 'One column', split: 'Two columns with sidebar', keep: 'Keep current layout' };
 
 module.exports = async function cvEditing(req, res) {
